@@ -124,6 +124,10 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
 .c.l1 { background: var(--mint); color: #04221A; font-weight: 700 } .c.l2 { background: #4FA8FF; color: #fff; font-weight: 700 } .c.l3 { background: var(--ungu); color: #fff; font-weight: 700; box-shadow: 0 0 14px rgba(123,92,255,.7) }
 .c.nanti { background: transparent; border: 1px dashed rgba(255,255,255,.14); color: #6D769A }
 .c.ini { box-shadow: inset 0 0 0 2px var(--terang) }
+.c.bolong { background: transparent; border: 1.5px dashed rgba(255,122,184,.6); color: #FFB3D1 }
+.c.tanpa { position: relative }
+.c.tanpa::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pink) }
+.hariini.perlu { border-color: rgba(45,226,180,.55); box-shadow: 0 0 0 1px rgba(45,226,180,.25), 0 12px 30px -16px rgba(45,226,180,.6) }
 .c[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 1px }
 .lgd { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--redup) }
 .lgd i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
@@ -305,13 +309,19 @@ function hitung() {
   const perHari = {}; fl.forEach(f => (perHari[f.date] ||= []).push(f));
   const mHari = d => (perHari[d] || []).reduce((a, e) => a + (e.minutes || 0), 0);
   const menit = fl.reduce((a, e) => a + (e.minutes || 0), 0);
-  const hak = { fh: Math.round(menit * cfg.fhRate / 60), daily: hari.length * cfg.dailyRate, transport: cfg.transport || 0 };
+  const modeAbsen = cfg.dailyMode === 'absen';
+  const absen = new Map(ent.filter(e => e.kind === 'absen').map(e => [e.date, e]));
+  const dihitung = d => modeAbsen ? absen.has(d) : true;
+  const hariDA = hari.filter(dihitung);
+  const hak = { fh: Math.round(menit * cfg.fhRate / 60), daily: hariDA.length * cfg.dailyRate, transport: cfg.transport || 0 };
   const bayar = { fh: 0, daily: 0, transport: 0, mix: 0 };
   py.forEach(p => { bayar[p.comp in bayar ? p.comp : 'mix'] += p.amount || 0 });
   const hakT = hak.fh + hak.daily + hak.transport, bayarT = bayar.fh + bayar.daily + bayar.transport + bayar.mix;
-  return { cfg, t, hari, hariSet: new Set(hari), fl, py, perHari, mHari, menit, hak, bayar, hakT, bayarT, sisa: hakT - bayarT, tunda: ent.filter(e => e.tunda).length };
+  return { cfg, t, hari, hariSet: new Set(hari), modeAbsen, absen, dihitung, hariDA, fl, py, perHari, mHari, menit, hak, bayar, hakT, bayarT, sisa: hakT - bayarT, tunda: ent.filter(e => e.tunda).length };
 }
 const sisaK = (c, k) => c.hak[k] - c.bayar[k];
+const dmAktif = () => U.dmode || (cfgAktif() ? cfgAktif().dailyMode || 'otomatis' : 'absen');
+function simpanFormAtur() { const f = { s: $('#c-start'), e: $('#c-end'), b: $('#c-base'), fh: $('#c-fh'), da: $('#c-da'), tr: $('#c-tr') }; if (f.s) U.formAtur = { startDate: f.s.value, endDate: f.e.value, base: f.b.value, fhRate: num(f.fh.value), dailyRate: num(f.da.value), transport: num(f.tr.value) } }
 
 /* ---------- halaman ---------- */
 const H = {};
@@ -332,13 +342,20 @@ H.beranda = () => {
     <section class="kartu">
       <div class="orbit"><svg viewBox="0 0 250 250" aria-hidden="true"><defs>${ks.map(k => `<linearGradient id="o${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${KOMP[k][1][0]}"/><stop offset="1" stop-color="${KOMP[k][1][1]}"/></linearGradient>`).join('')}</defs>${ks.map(ring).join('')}</svg>
         <div class="pusat"><small class="redup">${sel ? KOMP[sel][0] : 'Belum cair'}</small><b class="grad uang angka" data-naik="${sel ? Math.max(0, sisaK(c, sel)) : c.sisa}">${rp(sel ? Math.max(0, sisaK(c, sel)) : c.sisa)}</b><small class="redup">${sel ? Math.round(pr(sel) * 100) : pctT}% udah cair</small></div></div>
-      <div style="display:grid;gap:2px;margin-top:10px">${ks.map(k => { const s = sisaK(c, k); return `<button type="button" class="lg" data-orbit="${k}" aria-pressed="${sel === k}"><i style="background:linear-gradient(135deg,${KOMP[k][1][0]},${KOMP[k][1][1]})"></i><span><b>${KOMP[k][0]}</b><small>${k === 'fh' ? dur(c.menit) + ' · ' + c.fl.length + ' sortie' : k === 'daily' ? nHari + ' hari' : 'sekali per proyek'}</small></span><span class="kn">${!c.hak[k] && !c.bayar[k] ? '–' : s > 0 ? uang(s) : s < 0 ? '+' + uang(-s) : 'Lunas'}</span></button>` }).join('')}</div>
+      <div style="display:grid;gap:2px;margin-top:10px">${ks.map(k => { const s = sisaK(c, k); return `<button type="button" class="lg" data-orbit="${k}" aria-pressed="${sel === k}"><i style="background:linear-gradient(135deg,${KOMP[k][1][0]},${KOMP[k][1][1]})"></i><span><b>${KOMP[k][0]}</b><small>${k === 'fh' ? dur(c.menit) + ' · ' + c.fl.length + ' sortie' : k === 'daily' ? (c.modeAbsen ? c.hariDA.length + ' hari absen' + (c.hariDA.length < nHari ? ' dari ' + nHari : '') : nHari + ' hari') : 'sekali per proyek'}</small></span><span class="kn">${!c.hak[k] && !c.bayar[k] ? '–' : s > 0 ? uang(s) : s < 0 ? '+' + uang(-s) : 'Lunas'}</span></button>` }).join('')}</div>
       ${sel ? `<a class="btn garis penuh" style="margin-top:10px" href="#transfer" data-tagih="${sel}">Catat transfer ${KOMP[sel][0].toLowerCase()}</a>` : ''}
     </section>
     <div class="tiga"><div class="stat"><small>Total hak</small><b class="uang angka">${jt(c.hakT)}</b></div><div class="stat"><small>Udah cair</small><b class="uang angka" style="color:var(--mint-t)">${jt(c.bayarT)}</b></div><div class="stat"><small>Jam terbang</small><b class="angka">${dur(c.menit)}</b></div></div>
-    <a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini</span><b>${nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : c.hariSet.has(c.t) ? 'Standby, belum ada sortie' : 'Di luar periode proyek'}</b><small class="redup">${c.hariSet.has(c.t) ? `daily ${rp(c.cfg.dailyRate)}${mIni ? ' + flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''}` : ''}</small></div><span class="btn mint">+ Sortie</span></a>
+    ${kartuHariIni(c, nIni, mIni)}
   </div>`;
 };
+function kartuHariIni(c, nIni, mIni) {
+  const t = c.t, proj = c.hariSet.has(t), a = c.absen.get(t);
+  const status = nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : proj ? 'Standby, belum ada sortie' : 'Di luar periode proyek';
+  if (c.modeAbsen && proj && !a) return `<div class="kartu hariini perlu"><div><span class="label">Hari ini · belum absen</span><b>${status}</b><small class="redup">Daily <span class="uang">${rp(c.cfg.dailyRate)}</span> kehitung setelah absen</small></div><button type="button" class="btn mint" data-absen="${t}">Absen</button></div>`;
+  const ket = proj ? [c.dihitung(t) ? 'daily ' + rp(c.cfg.dailyRate) : '', mIni ? 'flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''].filter(Boolean).join(' + ') : '';
+  return `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini${a ? ' · absen ✓' + (a.jam ? ' ' + a.jam : '') : ''}</span><b>${status}</b><small class="redup"><span class="uang">${ket}</span></small></div><span class="btn mint">+ Sortie</span></a>`;
+}
 
 H.kalender = () => {
   const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
@@ -349,22 +366,25 @@ H.kalender = () => {
   for (let i = 0; i < geserA; i++) sel += '<span class="c x"></span>';
   for (let d = 1; d <= jml; d++) {
     const k = `${y}-${pad(m)}-${pad(d)}`, mm = c.mHari(k), proj = c.hariSet.has(k);
-    mB += mm; if (proj) hB++;
-    const lv = mm ? (mm < 120 ? 'l1' : mm < 180 ? 'l2' : 'l3') : proj ? 'sb' : (k > c.t && k >= c.cfg.startDate && (!c.cfg.endDate || k <= c.cfg.endDate)) ? 'nanti' : '';
-    sel += `<button type="button" class="c ${lv} ${k === c.t ? 'ini' : ''}" data-hari="${k}" aria-pressed="${k === U.sel}" aria-label="${esc(tglP(k))}${mm ? ', terbang ' + dur(mm) : proj ? ', standby' : ''}">${d}</button>`;
+    mB += mm; if (proj && c.dihitung(k)) hB++;
+    const tanpa = proj && !c.dihitung(k);
+    const lv = mm ? (mm < 120 ? 'l1' : mm < 180 ? 'l2' : 'l3') : tanpa ? 'bolong' : proj ? 'sb' : (k > c.t && k >= c.cfg.startDate && (!c.cfg.endDate || k <= c.cfg.endDate)) ? 'nanti' : '';
+    sel += `<button type="button" class="c ${lv} ${tanpa ? 'tanpa' : ''} ${k === c.t ? 'ini' : ''}" data-hari="${k}" aria-pressed="${k === U.sel}" aria-label="${esc(tglP(k))}${mm ? ', terbang ' + dur(mm) : proj ? ', standby' : ''}">${d}</button>`;
   }
   const fl = c.perHari[U.sel] || [], mS = c.mHari(U.sel), proj = c.hariSet.has(U.sel);
-  const nilai = Math.round(mS * c.cfg.fhRate / 60) + (proj ? c.cfg.dailyRate : 0);
+  const daSel = proj && c.dihitung(U.sel), aSel = c.absen.get(U.sel);
+  const nilai = Math.round(mS * c.cfg.fhRate / 60) + (daSel ? c.cfg.dailyRate : 0);
   return `<div class="tumpuk">
     <section class="kartu">
       <div class="bulan"><h2>${esc(namaB)}</h2><button class="ikon" type="button" data-bulan="-1" aria-label="Bulan sebelumnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ikon" type="button" data-bulan="1" aria-label="Bulan berikutnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="kal">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<span class="hd">${h}</span>`).join('')}${sel}</div>
-      <div class="lgd"><span><i style="background:rgba(45,226,180,.25)"></i>standby</span><span><i style="background:var(--mint)"></i>&lt;2j</span><span><i style="background:#4FA8FF"></i>2–3j</span><span><i style="background:var(--ungu)"></i>&gt;3j</span></div>
+      <div class="lgd"><span><i style="background:rgba(45,226,180,.25)"></i>standby</span><span><i style="background:var(--mint)"></i>&lt;2j</span><span><i style="background:#4FA8FF"></i>2–3j</span><span><i style="background:var(--ungu)"></i>&gt;3j</span>${c.modeAbsen ? '<span><i style="border:1.5px dashed var(--pink)"></i>belum absen</span>' : ''}</div>
       <div class="baris redup" style="margin-top:10px;font-size:12.5px"><span>Bulan ini: <b style="color:var(--ink)">${hB} hari · ${dur(mB)}</b></span><span class="spasi"></span><b class="uang" style="color:var(--ink)">${rp(hB * c.cfg.dailyRate + mB * c.cfg.fhRate / 60)}</b></div>
     </section>
     <section class="kartu tumpuk" style="gap:10px">
-      <div><span class="label">${proj ? (fl.length ? fl.length + ' sortie' : 'Standby') : 'Di luar periode proyek'}</span><h2 style="font-size:20px;margin-top:4px">${esc(tglP(U.sel))}</h2></div>
-      ${proj || fl.length ? `<div class="duit"><span class="redup" style="font-size:12.5px">${proj ? 'Daily ' + rp(c.cfg.dailyRate) : ''}${proj && fl.length ? ' + ' : ''}${fl.length ? 'FH ' + dur(mS) : ''}</span><b class="uang angka">${rp(nilai)}</b></div>` : ''}
+      <div><span class="label">${proj ? (fl.length ? fl.length + ' sortie' : 'Standby') + (c.modeAbsen ? (aSel ? ' · absen ✓' : ' · belum absen') : '') : 'Di luar periode proyek'}</span><h2 style="font-size:20px;margin-top:4px">${esc(tglP(U.sel))}</h2></div>
+      ${daSel || fl.length ? `<div class="duit"><span class="redup" style="font-size:12.5px">${daSel ? 'Daily ' + rp(c.cfg.dailyRate) : ''}${daSel && fl.length ? ' + ' : ''}${fl.length ? 'FH ' + dur(mS) : ''}</span><b class="uang angka">${rp(nilai)}</b></div>` : ''}
+      ${c.modeAbsen && proj && U.sel <= c.t ? `<button type="button" class="btn ${aSel ? 'garis' : 'mint'}" data-absen="${U.sel}">${aSel ? 'Batalin absen' : 'Tandai udah absen'}</button>` : ''}
       ${fl.map((f, i) => itemSortie(f, i, c.cfg)).join('')}
       ${U.sel <= c.t ? `<a class="btn mint" href="#terbang" data-terbangdi="${U.sel}">+ Sortie di tanggal ini</a>` : '<p class="redup" style="font-size:12.5px">Tanggal ini belum lewat.</p>'}
     </section></div>`;
@@ -453,7 +473,7 @@ H.rekap = () => {
     <button type="button" class="btn garis penuh" data-salinrekap>Salin rekap lengkap</button>
   </div>`;
 };
-function horizonData(c) { let fh = 0; return c.hari.map((d, i) => { fh += c.mHari(d) * c.cfg.fhRate / 60; return c.cfg.transport + (i + 1) * c.cfg.dailyRate + fh }) }
+function horizonData(c) { let fh = 0, da = 0; return c.hari.map(d => { fh += c.mHari(d) * c.cfg.fhRate / 60; if (c.dihitung(d)) da += c.cfg.dailyRate; return c.cfg.transport + da + fh }) }
 function horizonSvg(c) {
   const v = horizonData(c), n = v.length, W = 330, Ht = 140, mx = v[n - 1] * 1.08, i = (U.hz || n) - 1;
   const pt = v.map((y, j) => [j / (n - 1) * W, Ht - y / mx * Ht]);
@@ -469,14 +489,16 @@ function simulasi() { const c = hitung(); if (!c || !$('#s-hak')) return; const 
 
 H.atur = () => {
   if (D.mode === 'memuat') return memuat();
-  const g = cfgAktif() || Object.assign({ startDate: hariIni(), endDate: '' }, BAWAAN);
+  const g = U.formAtur || cfgAktif() || Object.assign({ startDate: hariIni(), endDate: '' }, BAWAAN);
   const lokal = D.mode === 'lokal';
   return `<div class="tumpuk">
     <div class="judul"><span class="label">Pengaturan</span><h1>${cfgAktif() ? 'Proyek lu' : 'Selamat datang'}</h1></div>
     ${!cfgAktif() ? `<section class="kartu"><p>Ini tracker pribadi buat flight scientist OMC: flight hour, daily allowance, transport, dan transfer yang udah cair. Isi tanggal mulai proyek, cek tarifnya, terus simpan.</p>${lokal ? '<p class="redup" style="margin-top:8px;font-size:12.5px">Data lu disimpen di HP ini aja, ga ada orang lain yang bisa lihat.</p>' : ''}</section>` : ''}
     <section class="kartu tumpuk" style="gap:12px">
       <div class="dua"><label class="isi">Mulai proyek<input class="in" type="date" id="c-start" value="${esc(g.startDate || '')}"></label><label class="isi">Selesai<input class="in" type="date" id="c-end" value="${esc(g.endDate || '')}"></label></div>
-      <p class="redup" style="font-size:12px">Kosongin tanggal selesai selama proyek masih jalan. Daily allowance kehitung otomatis tiap hari sampai tanggal itu.</p>
+      <p class="redup" style="font-size:12px">Kosongin tanggal selesai selama proyek masih jalan.</p>
+      <div style="display:grid;gap:6px"><span style="font-size:12.5px;font-weight:600;color:var(--redup)">Daily allowance dihitung</span><div class="baris"><button type="button" class="chip" data-dmode="absen" aria-pressed="${dmAktif() === 'absen'}">Kalau udah absen</button><button type="button" class="chip" data-dmode="otomatis" aria-pressed="${dmAktif() === 'otomatis'}">Otomatis tiap hari</button></div>
+        <p class="redup" style="font-size:12px">${dmAktif() === 'absen' ? 'Tiap hari ketuk Absen di beranda. Hari tanpa absen ga dapat daily.' : 'Semua hari dari tanggal mulai sampai sekarang dapat daily.'}</p></div>
       <label class="isi">Base<input class="in" id="c-base" maxlength="12" value="${esc(g.base || '')}" placeholder="mis. DTB"></label>
       <div class="dua"><label class="isi">Flight hour / jam<input class="in angka" id="c-fh" inputmode="numeric" value="${(g.fhRate || 0).toLocaleString('id-ID')}"></label><label class="isi">Daily / hari<input class="in angka" id="c-da" inputmode="numeric" value="${(g.dailyRate || 0).toLocaleString('id-ID')}"></label></div>
       <label class="isi">Transport (sekali per proyek)<input class="in angka" id="c-tr" inputmode="numeric" value="${(g.transport || 0).toLocaleString('id-ID')}"></label>
@@ -510,7 +532,7 @@ function naik() {
   const kurangi = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $$('[data-naik]').forEach(el => { const ke = +el.dataset.naik, dari = U.tampil.naik ?? 0; U.tampil.naik = ke; if (kurangi || dari === ke) { el.textContent = rp(ke); return } const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = rp(dari + (ke - dari) * e); if (p < 1 && el.isConnected) requestAnimationFrame(f) }; requestAnimationFrame(f) });
 }
-window.addEventListener('hashchange', () => { U.ubah = null; render(true) });
+window.addEventListener('hashchange', () => { U.ubah = null; U.formAtur = null; U.dmode = null; render(true) });
 setInterval(() => { if (SW) $$('[data-swjam]').forEach(el => el.textContent = jamStop(Date.now() - SW.t0)) }, 500);
 
 /* ---------- aksi ---------- */
@@ -546,15 +568,22 @@ document.addEventListener('click', async e => {
   if (d.ubahd) { U.ubahM = Math.max(1, U.ubahM + +d.ubahd); render(); return }
   if (d.ubahsimpan) { const f = semuaEntri().find(x => x.id === d.ubahsimpan); if (f) { const data = Object.assign({}, f, { minutes: U.ubahM }); delete data.id; delete data.tunda; await tulis({ op: 'set', id: f.id, data }); toast('Durasi diubah jadi ' + dur(U.ubahM)) } U.ubah = null; render(); return }
   if (d.hapus) { hapus(d.hapus); return }
+  if (d.dmode) { U.dmode = d.dmode; simpanFormAtur(); render(); return }
+  if (d.absen) {
+    const tgl = d.absen, id = 'a-' + tgl, ada = semuaEntri().find(x => x.kind === 'absen' && x.date === tgl);
+    if (ada) { const data = Object.assign({}, ada); delete data.id; delete data.tunda; await tulis({ op: 'del', id: ada.id }); bunyi(300, .12); toast('Absen ' + tglK(tgl) + ' dibatalin', { label: 'Batalin', fn: () => tulis({ op: 'set', id: ada.id, data }) }) }
+    else { const sekarang = tgl === hariIni(); await tulis({ op: 'set', id, data: { kind: 'absen', date: tgl, ts: Date.now(), jam: sekarang ? jamDari(Date.now()) : '' } }); sukses(); toast(sekarang ? 'Absen kecatat, daily hari ini masuk' : 'Absen ' + tglK(tgl) + ' ditandai') }
+    return;
+  }
   if (d.komp) { U.pComp = d.komp; render(); return }
   if (d.isi) { U.amt = +d.isi; render(); return }
   if ('simpanpay' in d) { if (U.amt <= 0 || !U.pDate) { toast('Isi nominal dan tanggal dulu'); return } const a = U.amt; await tulis({ op: 'set', id: idBaru(), data: { kind: 'pay', date: U.pDate, amount: a, comp: U.pComp, note: U.pNote.trim(), ts: Date.now() } }); U.amt = 0; U.pNote = ''; sukses(); toast('Transfer ' + rp(a) + ' masuk'); render(); return }
   if (d.kd) { U.calc = Math.max(0, Math.min(480, U.calc + +d.kd)); const sl = $('#k-sl'); if (sl) sl.value = U.calc; kalk(); return }
   if ('salinrekap' in d) { salin(teksRekap(), 'Rekap disalin'); return }
   if ('simpancfg' in d) {
-    const cfg = { startDate: $('#c-start').value, endDate: $('#c-end').value || '', base: $('#c-base').value.trim(), fhRate: num($('#c-fh').value), dailyRate: num($('#c-da').value), transport: num($('#c-tr').value) };
+    const cfg = { startDate: $('#c-start').value, endDate: $('#c-end').value || '', base: $('#c-base').value.trim(), fhRate: num($('#c-fh').value), dailyRate: num($('#c-da').value), transport: num($('#c-tr').value), dailyMode: dmAktif() };
     if (!cfg.startDate) { toast('Isi tanggal mulai proyek'); return }
-    const ok = await simpanCfg(cfg); if (ok) { sukses(); toast('Pengaturan disimpan'); if (!location.hash || location.hash === '#atur') location.hash = 'beranda' } else toast('Gagal nyimpen, coba lagi');
+    const ok = await simpanCfg(cfg); if (ok) { U.formAtur = null; U.dmode = null; sukses(); toast('Pengaturan disimpan'); if (!location.hash || location.hash === '#atur') location.hash = 'beranda' } else toast('Gagal nyimpen, coba lagi');
     return;
   }
   if ('cadangan' in d) { salin(JSON.stringify({ omc: 1, cfg: cfgAktif(), ent: semuaEntri().map(x => { const y = Object.assign({}, x); delete y.tunda; return y }) }), 'Cadangan disalin'); return }
@@ -569,7 +598,7 @@ document.addEventListener('click', async e => {
 async function salin(t, pesan) { try { await navigator.clipboard.writeText(t); toast(pesan) } catch (e) { toast('Ga bisa nyalin di tampilan ini') } }
 function teksRekap() {
   const c = hitung(); if (!c) return '';
-  return [`OMC Sumut · ${c.cfg.base || ''} · per ${tglP(c.t)}`, `Flight hour: ${dur(c.menit)} (${c.fl.length} sortie) = ${rp(c.hak.fh)}, cair ${rp(c.bayar.fh)}`, `Daily allowance: ${c.hari.length} hari = ${rp(c.hak.daily)}, cair ${rp(c.bayar.daily)}`, `Transport: ${rp(c.hak.transport)}, cair ${rp(c.bayar.transport)}`, c.bayar.mix ? `Transfer campur: ${rp(c.bayar.mix)}` : null, `Total hak: ${rp(c.hakT)}`, `Udah cair: ${rp(c.bayarT)}`, `Belum cair: ${rp(c.sisa)}`].filter(Boolean).join('\n');
+  return [`OMC Sumut · ${c.cfg.base || ''} · per ${tglP(c.t)}`, `Flight hour: ${dur(c.menit)} (${c.fl.length} sortie) = ${rp(c.hak.fh)}, cair ${rp(c.bayar.fh)}`, `Daily allowance: ${c.hariDA.length} hari${c.modeAbsen ? ' absen' : ''} = ${rp(c.hak.daily)}, cair ${rp(c.bayar.daily)}`, `Transport: ${rp(c.hak.transport)}, cair ${rp(c.bayar.transport)}`, c.bayar.mix ? `Transfer campur: ${rp(c.bayar.mix)}` : null, `Total hak: ${rp(c.hakT)}`, `Udah cair: ${rp(c.bayarT)}`, `Belum cair: ${rp(c.sisa)}`].filter(Boolean).join('\n');
 }
 function kalk() { const c = hitung(); if (!c || !$('#k-dur')) return; $('#k-dur').textContent = dur(U.calc); $('#k-rp').textContent = rp(U.calc * c.cfg.fhRate / 60) }
 document.addEventListener('input', e => {
