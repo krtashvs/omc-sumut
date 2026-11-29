@@ -68,7 +68,7 @@ small { display: block }
 .kartu { background: var(--panel); border: 1px solid var(--garis); border-radius: 22px; padding: 16px; min-width: 0; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
 .judul { display: grid; gap: 4px; padding: 6px 0 2px }
 .judul h1 { font-size: clamp(24px, 7vw, 30px); font-weight: 700 }
-.label { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--redup-2) }
+.label { display: block; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--redup-2) }
 .baris { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .grad { background: linear-gradient(90deg, var(--mint-t), var(--ungu-t)); -webkit-background-clip: text; background-clip: text; color: transparent }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 16px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform .12s, opacity .15s }
@@ -105,7 +105,11 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
 .lg[aria-pressed="true"] { background: var(--panel-2) }
 .lg > i { width: 12px; height: 12px; border-radius: 4px }
 .lg b { display: block; font-weight: 600 } .lg small { color: var(--redup) } .lg .kn { text-align: right; font-weight: 600 }
-.hariini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center }
+.hariini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 16px 16px 18px }
+.hariini > div { display: grid; gap: 4px; min-width: 0 }
+.hariini > div > b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3 }
+.hariini > div > small { font-size: 12.5px }
+.hariini .btn { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 14px; white-space: nowrap }
 .denyut { width: 10px; height: 10px; border-radius: 50%; background: var(--pink); display: inline-block; box-shadow: 0 0 0 0 rgba(255,122,184,.6); animation: dn 1.4s infinite }
 @keyframes dn { 70% { box-shadow: 0 0 0 10px rgba(255,122,184,0) } 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0) } }
 
@@ -144,6 +148,9 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
 @keyframes dt { 50% { transform: scale(1.035) } }
 .durasi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
 .dial { display: grid; gap: 8px; justify-items: center; padding: 12px 6px; border-radius: 18px; background: var(--panel); border: 1px solid var(--garis) }
+.dial { align-content: start }
+.langkah { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; padding: 0 4px }
+.langkah .step { width: 100% }
 .dial .v { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1 }
 .dial .v small { display: inline; font-size: 16px; color: var(--redup) }
 .step { min-width: 40px; height: 38px; padding: 0 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); font: 700 13px var(--mono) }
@@ -310,7 +317,7 @@ const sisaK = (c, k) => c.hak[k] - c.bayar[k];
 const H = {};
 const memuat = () => `<div class="kosong" style="margin-top:24px">Memuat data...</div>`;
 const belumAtur = () => `<div class="tumpuk"><div class="judul"><span class="label">Mulai</span><h1>Atur proyek dulu</h1></div><div class="kartu tumpuk"><p class="redup">Isi tanggal mulai proyek dan tarif, abis itu semua hitungan jalan sendiri.</p><a class="btn utama" href="#atur">Buka pengaturan</a></div></div>`;
-const swKartu = () => SW ? `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label"><span class="denyut"></span>&nbsp; Lagi terbang · block off ${jamDari(SW.t0)}</span><b class="mono" style="font-size:24px" data-swjam>${jamStop(Date.now() - SW.t0)}</b></div><span class="btn garis" style="min-height:40px">Buka</span></a>` : '';
+const swKartu = () => SW ? `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label"><span class="denyut"></span>&nbsp; Lagi terbang · block off ${jamDari(SW.t0)}</span><b class="mono" style="font-size:24px" data-swjam>${jamStop(Date.now() - SW.t0)}</b></div><span class="btn garis">Buka</span></a>` : '';
 
 H.beranda = () => {
   const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
@@ -329,7 +336,7 @@ H.beranda = () => {
       ${sel ? `<a class="btn garis penuh" style="margin-top:10px" href="#transfer" data-tagih="${sel}">Catat transfer ${KOMP[sel][0].toLowerCase()}</a>` : ''}
     </section>
     <div class="tiga"><div class="stat"><small>Total hak</small><b class="uang angka">${jt(c.hakT)}</b></div><div class="stat"><small>Udah cair</small><b class="uang angka" style="color:var(--mint-t)">${jt(c.bayarT)}</b></div><div class="stat"><small>Jam terbang</small><b class="angka">${dur(c.menit)}</b></div></div>
-    <a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini</span><b style="font-size:16px">${nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : c.hariSet.has(c.t) ? 'Standby, belum ada sortie' : 'Di luar periode proyek'}</b><small class="redup">${c.hariSet.has(c.t) ? `daily ${rp(c.cfg.dailyRate)}${mIni ? ' + flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''}` : ''}</small></div><span class="btn mint" style="min-height:42px">+ Sortie</span></a>
+    <a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini</span><b>${nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : c.hariSet.has(c.t) ? 'Standby, belum ada sortie' : 'Di luar periode proyek'}</b><small class="redup">${c.hariSet.has(c.t) ? `daily ${rp(c.cfg.dailyRate)}${mIni ? ' + flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''}` : ''}</small></div><span class="btn mint">+ Sortie</span></a>
   </div>`;
 };
 
@@ -388,8 +395,8 @@ H.terbang = () => {
     <div class="atau">atau isi manual</div>
     <section class="kartu tumpuk" style="gap:12px">
       <div class="baris"><button type="button" class="chip" data-ftgl="${t}" aria-pressed="${U.fDate === t}">Hari ini</button><button type="button" class="chip" data-ftgl="${kmrn}" aria-pressed="${U.fDate === kmrn}">Kemarin</button><input class="in" type="date" id="f-date" value="${U.fDate}" max="${t}" style="width:auto;flex:1;min-width:150px;padding:8px 12px;font-size:14px" aria-label="Tanggal terbang"></div>
-      <div class="durasi"><div class="dial"><span class="label">Jam</span><span class="v angka">${U.h}<small>j</small></span><div class="baris"><button class="step" type="button" data-d="h:-1">−1</button><button class="step" type="button" data-d="h:1">+1</button></div></div>
-        <div class="dial"><span class="label">Menit</span><span class="v angka">${pad(U.m)}<small>m</small></span><div class="baris" style="justify-content:center"><button class="step" type="button" data-d="m:-5">−5</button><button class="step" type="button" data-d="m:-1">−1</button><button class="step" type="button" data-d="m:1">+1</button><button class="step" type="button" data-d="m:5">+5</button></div></div></div>
+      <div class="durasi"><div class="dial"><span class="label">Jam</span><span class="v angka">${U.h}<small>j</small></span><div class="langkah"><button class="step" type="button" data-d="h:-1">−1</button><button class="step" type="button" data-d="h:1">+1</button></div></div>
+        <div class="dial"><span class="label">Menit</span><span class="v angka">${pad(U.m)}<small>m</small></span><div class="langkah"><button class="step" type="button" data-d="m:-5">−5</button><button class="step" type="button" data-d="m:5">+5</button><button class="step" type="button" data-d="m:-1">−1</button><button class="step" type="button" data-d="m:1">+1</button></div></div></div>
       <div class="baris">${[90, 120, 150, 180, 210, 240].map(x => `<button type="button" class="chip" data-preset="${x}" aria-pressed="${m === x}">${x % 60 ? Math.floor(x / 60) + 'j ' + x % 60 + 'm' : x / 60 + 'j'}</button>`).join('')}</div>
       <label class="isi">Catatan (opsional)<input class="in" id="f-note" maxlength="80" value="${esc(U.note)}" placeholder="mis. target Cb barat Toba"></label>
       <div class="duit"><span class="redup" style="font-size:12.5px">Flight allowance</span><b class="uang angka">${rp(m * c.cfg.fhRate / 60)}</b></div>
