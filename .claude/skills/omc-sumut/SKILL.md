@@ -1,6 +1,6 @@
 ---
 name: omc-sumut
-description: Buka dan update tracker fee proyek OMC Hidromet Sumatra Utara (flight hour, daily allowance, transport, transfer). Pakai saat user ngetik /omc-sumut, nanya sisa fee OMC, atau mau nyatet sortie, standby, atau transfer.
+description: Buka dan update tracker fee proyek OMC Hidromet Sumatra Utara (flight hour, daily allowance, transport, transfer, absen harian). Pakai saat user ngetik /omc-sumut, nanya sisa fee OMC, atau mau nyatet sortie, absen, atau transfer.
 ---
 
 # /omc-sumut
@@ -24,23 +24,29 @@ Jawab pakai bahasa santai (gua/lu), Bahasa Indonesia.
 
 ## Kalau ada argumen
 
-Contoh: `/omc-sumut terbang 2j 24m`, `/omc-sumut 30 nov terbang 2j 10m dan 1j 55m`, `/omc-sumut transfer daily 700rb`.
+Contoh: `/omc-sumut absen`, `/omc-sumut terbang 2j 24m`, `/omc-sumut 30 nov terbang 2j 10m dan 1j 55m`, `/omc-sumut transfer daily 700rb`.
+
+- **Absen**: satu dokumen per tanggal, doc_id `a-YYYY-MM-DD` (jadi absen dua kali di tanggal yang sama nggak dobel):
+  `{ kind: "absen", date: "YYYY-MM-DD", ts: <epoch ms>, jam: "HH.MM" }`
+  Isi `jam` cuma kalau absennya buat hari ini; buat tanggal yang udah lewat, kosongin.
 
 - **Sortie**: tambah satu dokumen per sortie ke collection `entries` (pakai `set` dengan doc_id baru yang unik, misalnya `f-<timestamp ms>`):
   `{ kind: "flight", date: "YYYY-MM-DD", minutes: <int>, note: "", ts: <epoch ms> }`
   Tanggal default hari ini (WIB). Dua sortie berarti dua dokumen.
 - **Transfer**: `{ kind: "pay", date: "YYYY-MM-DD", amount: <int rupiah>, comp: "fh" | "daily" | "transport" | "mix", note: "", ts: <epoch ms> }`
   Kalau user nggak bilang komponennya, tanya dulu; kalau dia bilang nggak tau, pakai `mix`.
-- **Standby** nggak perlu dicatat: daily allowance dihitung otomatis tiap hari proyek.
+- **Standby** nggak perlu dicatat terpisah. Yang nentuin daily allowance itu absen (lihat aturan hitung).
+- Kalau user nyatet sortie di tanggal yang belum ada absennya dan mode-nya `absen`, ingetin dia buat absen; jangan otomatis bikin absen.
 - Abis nulis, tampilkan rekap terbaru.
 - Jangan pernah hapus atau ubah dokumen yang udah ada tanpa user minta jelas.
 
 ## Aturan hitung
 
-Dari `config/main`: `startDate`, `endDate` (kosong = proyek masih jalan), `base`, `fhRate`, `dailyRate`, `transport`.
+Dari `config/main`: `startDate`, `endDate` (kosong = proyek masih jalan), `base`, `fhRate`, `dailyRate`, `transport`, `dailyMode` (`absen` atau `otomatis`; kalau nggak ada, anggap `otomatis`).
 
 - Hari proyek = setiap tanggal dari `startDate` sampai hari ini (atau `endDate` kalau udah lewat), inklusif.
-- Hak daily = hari proyek × `dailyRate`.
+- Hari daily = kalau `dailyMode` `absen`: hari proyek yang punya dokumen `absen`; kalau `otomatis`: semua hari proyek.
+- Hak daily = hari daily × `dailyRate`. Sebutin juga hari proyek yang belum absen, biar user bisa ngecek.
 - Hak flight hour = total menit semua sortie × `fhRate` / 60, dibulatkan ke rupiah terdekat di totalnya (prorata per menit).
 - Hak transport = `transport` (sekali per proyek).
 - Sudah dibayar per komponen = jumlah `amount` transfer dengan `comp` itu. Transfer `mix` cuma ngurangin total.
