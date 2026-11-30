@@ -2068,13 +2068,13 @@ H.cuaca = () => {
       <a class="btn garis" href="https://www.windy.com/?${CU.windy},${(BASE_OMC[baseRadial() || 'KNO']).lat},${(BASE_OMC[baseRadial() || 'KNO']).lon},7" target="_blank" rel="noopener">Buka di Windy ↗</a>
       <p class="redup" style="font-size:12px">Peta Windy di sini ga bisa ditumpuk radial kita. Buat numpuk radial di Windy (kayak link Tahta), pakai tombol di bawah.</p></section>
     <section class="kartu tumpuk" style="gap:10px"><span class="label">Radial di atas Windy</span>
-      <p class="redup" style="font-size:12.5px;line-height:1.5">1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/upload</b> → pilih file-nya.<br>3. Windy nampilin lingkaran NM & radial ${baseRadial() || 'KNO'} di atas radar/satelit, dan ngasih link yang bisa di-share ke grup.</p>
+      <p class="redup" style="font-size:12.5px;line-height:1.5">1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/uploader</b> (login akun Windy kalau diminta) → <b>Choose a file</b> → pilih file-nya.<br>3. Windy nampilin lingkaran NM & radial ${baseRadial() || 'KNO'} di atas radar/satelit, dan ngasih link yang bisa di-share ke grup.</p>
       ${(() => { const rk = baseRadial() || 'KNO', id = (ls.get('omc-windy-up', {}) || {})[rk], B = BASE_OMC[rk];
         return id ? `<div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<a class="chip" href="https://www.windy.com/upload/${esc(id)}?${k},${B.lat},${B.lon},8" target="_blank" rel="noopener">${n} + radial ${rk} ↗</a>`).join('')}</div>
           <p class="redup" style="font-size:12px">Link radial ${rk} udah kesimpen. Ketuk salah satu, Windy kebuka lengkap sama radialnya. <button type="button" class="chip" data-windyhapus="${rk}" style="min-height:28px">Ganti link</button></p>`
           : `<label class="isi">Udah upload? Tempel link Windy-nya di sini (radial ${rk})<input class="in" id="windy-link" placeholder="https://www.windy.com/upload/..." style="font-size:16px"></label>` })()}
       <div class="dua"><button class="btn mint" type="button" data-kml="0">Simpan radial ${baseRadial() || 'KNO'}</button><button class="btn garis" type="button" data-kml="1" ${TRK.pts.length > 1 ? '' : 'disabled'}>Radial + track</button></div>
-      <a class="btn garis" href="https://www.windy.com/upload" target="_blank" rel="noopener">Buka windy.com/upload ↗</a></section>
+      <a class="btn garis" href="https://www.windy.com/uploader" target="_blank" rel="noopener">Buka windy.com/uploader ↗</a></section>
   </div>`;
 };
 
@@ -2276,7 +2276,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-001524';
+const VERSI = '20261201-004157';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
