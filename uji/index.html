@@ -69,6 +69,8 @@ small { display: block }
 .ikon.rek::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 0 2px var(--bg); animation: kedip 1.2s ease-in-out infinite }
 @keyframes kedip { 50% { opacity: .35 } }
 .trk-wrap { position: relative }
+.caption-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--garis) }
+.caption-box pre { margin: 0; white-space: pre-wrap; font: 600 13.5px/1.4 var(--f, system-ui) }
 .radial-box { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 8px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,90,90,.16), rgba(255,90,90,.05)); border: 1px solid rgba(255,120,120,.3) }
 .radial-box b { display: block; font-size: 26px; margin-top: 4px; letter-spacing: -.01em }
 .radial-box b i { font-style: normal; color: var(--redup-2) }
@@ -1277,31 +1279,7 @@ function gambarTrack() {
     }
     c.restore(); c.fillStyle = 'rgba(7,11,26,.35)'; c.fillRect(0, 0, W, Hh);
   }
-  // radial & lingkaran nm dari base, kayak peta kerja
-  if (RB) {
-    const ctr = XY(RB.lat, RB.lon), pxNm = 1852 / (156543.03 * Math.cos(RB.lat * Math.PI / 180) / sk);
-    const langkah = pxNm * 10 >= 14 ? 10 : pxNm * 50 >= 14 ? 50 : 100, maks = 250;
-    c.save(); c.strokeStyle = 'rgba(255,90,90,.5)'; c.lineWidth = 1;
-    for (let d = langkah; d <= maks; d += langkah) { c.beginPath(); for (let a = 0; a <= 360; a += 6) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); a ? c.lineTo(xy[0], xy[1]) : c.moveTo(xy[0], xy[1]) } c.stroke() }
-    c.font = '700 10px ui-monospace, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const dalam = xy => xy[0] > 16 && xy[0] < W - 16 && xy[1] > 16 && xy[1] < Hh - 26;
-    for (let a = 0; a < 360; a += 30) {
-      let akhir = null; c.beginPath(); c.moveTo(ctr[0], ctr[1]);
-      for (let d = 2; d <= maks; d += 2) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); c.lineTo(xy[0], xy[1]); if (dalam(xy)) akhir = xy }
-      c.stroke();
-      if (akhir && Math.hypot(akhir[0] - ctr[0], akhir[1] - ctr[1]) > 40) { const t = a + '°'; c.fillStyle = 'rgba(7,11,26,.8)'; c.fillRect(akhir[0] - 15, akhir[1] - 7, 30, 14); c.fillStyle = '#FF8A8A'; c.fillText(t, akhir[0], akhir[1]) }
-    }
-    // angka nm di sepanjang radial yang paling kosong (ke arah tengah layar)
-    const tengah = { lon: PETA.cx / 256 * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * PETA.cy / 256))) * 180 / Math.PI };
-    const bt = Math.hypot(W / 2 - ctr[0], Hh / 2 - ctr[1]) < 30 ? 45 : (arahDari(RB, tengah) + 15) % 360;
-    c.fillStyle = 'rgba(255,170,170,.85)'; c.font = '600 9.5px ui-monospace, monospace';
-    for (let d = langkah; d <= maks; d += langkah) { if (pxNm * langkah < 22 && d % (langkah * 2)) continue; const q = tujuan(RB.lat, RB.lon, bt, d * 1852), xy = XY(q[0], q[1]); if (dalam(xy)) c.fillText(d, xy[0], xy[1]) }
-    c.textBaseline = 'alphabetic';
-    // bandara
-    c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 2; c.beginPath(); c.rect(ctr[0] - 5, ctr[1] - 5, 10, 10); c.fill(); c.stroke();
-    c.fillStyle = '#fff'; c.font = '700 10.5px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(rk, ctr[0] + 9, ctr[1] - 7);
-    c.restore();
-  }
+  if (RB) gambarRadial(c, W, Hh, XY, sk, rk, { cx: PETA.cx, cy: PETA.cy, f: 1 });
   // skala
   const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk;
   const km = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 50) || 100, px = km * 1000 / mPerPx;
@@ -1321,6 +1299,112 @@ function gambarTrack() {
   if (P.length) { titik(P[0], '#fff', 5); titik(P[P.length - 1], TRK.aktif ? (TRK.jeda ? '#FFB86B' : '#FF3B30') : '#7B5CFF', 6) }
   else if (g) titik([g.lat, g.lon], '#4A8DF0', 6);
 }
+/* gambar radial + lingkaran NM (dipakai di peta track & gambar track seeding) */
+function gambarRadial(c, W, Hh, XY, sk, rk, o) {
+  const RB = BASE_OMC[rk], f = o.f || 1, terang = !!o.terang;
+  const ctr = XY(RB.lat, RB.lon), pxNm = 1852 / (156543.03 * Math.cos(RB.lat * Math.PI / 180) / sk);
+  const langkah = pxNm * 10 >= 14 * f ? 10 : pxNm * 50 >= 14 * f ? 50 : 100, maks = 250;
+  c.save(); c.strokeStyle = terang ? 'rgba(220,0,0,.55)' : 'rgba(255,90,90,.5)'; c.lineWidth = f;
+  for (let d = langkah; d <= maks; d += langkah) { c.beginPath(); for (let a = 0; a <= 360; a += 4) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); a ? c.lineTo(xy[0], xy[1]) : c.moveTo(xy[0], xy[1]) } c.stroke() }
+  c.font = `700 ${10 * f}px ui-monospace, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const dalam = xy => xy[0] > 16 * f && xy[0] < W - 16 * f && xy[1] > 16 * f && xy[1] < Hh - 26 * f;
+  for (let a = 0; a < 360; a += 30) {
+    let akhir = null; c.beginPath(); c.moveTo(ctr[0], ctr[1]);
+    for (let d = 2; d <= maks; d += 2) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); c.lineTo(xy[0], xy[1]); if (dalam(xy)) akhir = xy }
+    c.stroke();
+    if (akhir && Math.hypot(akhir[0] - ctr[0], akhir[1] - ctr[1]) > 40 * f) { c.fillStyle = terang ? 'rgba(255,255,255,.9)' : 'rgba(7,11,26,.8)'; c.fillRect(akhir[0] - 15 * f, akhir[1] - 7 * f, 30 * f, 14 * f); c.fillStyle = terang ? '#C00000' : '#FF8A8A'; c.fillText(a + '°', akhir[0], akhir[1]) }
+  }
+  const tengah = { lon: o.cx / 256 * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * o.cy / 256))) * 180 / Math.PI };
+  const bt = Math.hypot(W / 2 - ctr[0], Hh / 2 - ctr[1]) < 30 * f ? 45 : (arahDari(RB, tengah) + 15) % 360;
+  c.fillStyle = terang ? 'rgba(170,0,0,.9)' : 'rgba(255,170,170,.85)'; c.font = `600 ${9.5 * f}px ui-monospace, monospace`;
+  for (let d = langkah; d <= maks; d += langkah) { if (pxNm * langkah < 22 * f && d % (langkah * 2)) continue; const q = tujuan(RB.lat, RB.lon, bt, d * 1852), xy = XY(q[0], q[1]); if (dalam(xy)) c.fillText(d, xy[0], xy[1]) }
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 2 * f; c.beginPath(); c.rect(ctr[0] - 5 * f, ctr[1] - 5 * f, 10 * f, 10 * f); c.fill(); c.stroke();
+  c.fillStyle = terang ? '#7A0010' : '#fff'; c.font = `700 ${10.5 * f}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillText(rk, ctr[0] + 9 * f, ctr[1] - 7 * f);
+  c.restore();
+}
+
+/* gambar "track seeding" ala Garmin BaseCamp buat dikirim ke grup */
+const GT = Object.assign({ radial: false, reg: '' }, ls.get('omc-gt', {}));
+const simpanGT = () => ls.set('omc-gt', { radial: GT.radial, reg: GT.reg });
+const tglPanjang = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+const captionTrack = () => `Track Seeding${GT.reg.trim() ? ' ' + GT.reg.trim().toUpperCase() : ''} Sortie ${TRK.s}\n${tglPanjang(TRK.t0)}${TRK.bahan ? ' ' + TRK.bahan : ''}`;
+function gambarPanah(c, x, y, sudut, u) {
+  c.save(); c.translate(x, y); c.rotate(sudut);
+  c.fillStyle = '#C8102E'; c.strokeStyle = '#4A0010'; c.lineWidth = u * .18;
+  c.beginPath(); c.moveTo(u, 0); c.lineTo(-u * .75, -u * .7); c.lineTo(-u * .35, 0); c.lineTo(-u * .75, u * .7); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function gambarBendera(c, x, y, u) {
+  c.save();
+  c.strokeStyle = '#333'; c.lineWidth = u * .12; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - u * 1.6); c.stroke();
+  const g = c.createLinearGradient(x, y - u * 1.6, x + u, y - u * .8); g.addColorStop(0, '#6FA8FF'); g.addColorStop(1, '#1D4FC4');
+  c.fillStyle = g; c.strokeStyle = '#0B2A72'; c.lineWidth = u * .08;
+  c.beginPath(); c.moveTo(x, y - u * 1.6); c.lineTo(x + u * 1.05, y - u * 1.45); c.lineTo(x + u * .95, y - u * .95); c.lineTo(x, y - u * .85); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+async function buatGambarTrack() {
+  const P = TRK.pts; if (P.length < 2) { toast('Track-nya masih kependekan'); return }
+  U.gbr = { proses: true }; render();
+  try {
+    const W = 1600, H = 1200, M = 120, f = 2.2;
+    const rk = GT.radial ? baseRadial() : null;
+    let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const q of P.concat(TRK.wpt)) { la0 = Math.min(la0, q[0]); la1 = Math.max(la1, q[0]); lo0 = Math.min(lo0, q[1]); lo1 = Math.max(lo1, q[1]) }
+    const a0 = merc(la1, lo0, 0), b0 = merc(la0, lo1, 0), spX = Math.max(b0[0] - a0[0], 1e-7), spY = Math.max(b0[1] - a0[1], 1e-7);
+    const zf = Math.min(Math.log2((W - 2 * M) / spX), Math.log2((H - 2 * M) / spY), 15.5);
+    const zmax = navigator.onLine ? 14 : PETA_OFF_ZMAX, zi = Math.max(0, Math.min(zmax, Math.round(zf))), k = 2 ** (zf - zi), sk = 2 ** zf;
+    const cx0 = (a0[0] + b0[0]) / 2, cy0 = (a0[1] + b0[1]) / 2;
+    const XY = (la, lo) => { const m = merc(la, lo, 0); return [W / 2 + (m[0] - cx0) * sk, H / 2 + (m[1] - cy0) * sk] };
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    c.fillStyle = '#F2EFE9'; c.fillRect(0, 0, W, H);
+    // ubin peta
+    const ox = cx0 * 2 ** zi, oy = cy0 * 2 ** zi, n = 2 ** zi, ts = 256 * k, daftar = [];
+    for (let x = Math.floor((ox - W / 2 / k) / 256); x <= Math.floor((ox + W / 2 / k) / 256); x++) for (let y = Math.max(0, Math.floor((oy - H / 2 / k) / 256)); y <= Math.min(n - 1, Math.floor((oy + H / 2 / k) / 256)); y++) daftar.push({ x, y, xw: ((x % n) + n) % n });
+    daftar.forEach(d => { d.t = ubin(d.xw, d.y, zi) });
+    await Promise.race([Promise.all(daftar.map(d => d.t.p)), new Promise(r => setTimeout(r, 12000))]);
+    let kosong = 0;
+    for (const d of daftar) {
+      const dx = W / 2 + (d.x * 256 - ox) * k, dy = H / 2 + (d.y * 256 - oy) * k;
+      if (d.t.ok) { c.drawImage(d.t.img, dx, dy, ts + .5, ts + .5); continue }
+      let ada = false;
+      for (let e = 1; e <= 9 && zi - e >= 0; e++) { const ta = UBIN.get((zi - e) + '/' + (d.xw >> e) + '/' + (d.y >> e)); if (!ta || !ta.ok) continue; const sz = 256 >> e; c.drawImage(ta.img, (d.xw & ((1 << e) - 1)) * sz, (d.y & ((1 << e) - 1)) * sz, sz, sz, dx, dy, ts + .5, ts + .5); ada = true; break }
+      if (!ada) kosong++;
+    }
+    if (rk) gambarRadial(c, W, H, XY, sk, rk, { cx: cx0, cy: cy0, f, terang: true });
+    // jalur: magenta tebal ala Garmin, ga nyambung lewat jeda
+    const seg = []; let cur = [];
+    P.forEach((q, i) => { if (i && TRK.seg.includes(i)) { seg.push(cur); cur = [] } cur.push(XY(q[0], q[1])) }); seg.push(cur);
+    c.lineJoin = c.lineCap = 'round';
+    for (const [lw, warna] of [[13, '#3A0040'], [8, '#E21FE0']]) { c.strokeStyle = warna; c.lineWidth = lw; for (const s2 of seg) { c.beginPath(); s2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke() } }
+    // panah arah tiap ±170 px
+    for (const s2 of seg) { let jalan = 85; for (let i = 1; i < s2.length; i++) { const a = s2[i - 1], b = s2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (L > 0 && jalan <= L) { const t = jalan / L; gambarPanah(c, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]), 15); jalan += 170 } jalan -= L } }
+    // tanda tempat: bendera biru
+    TRK.wpt.forEach(w => { const q = XY(w[0], w[1]); gambarBendera(c, q[0], q[1], 26) });
+    // bandara base kalau kelihatan
+    const bb = baseRadial(); if (bb && !rk) { const q = XY(BASE_OMC[bb].lat, BASE_OMC[bb].lon); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) { c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 5; c.fillRect(q[0] - 13, q[1] - 13, 26, 26); c.strokeRect(q[0] - 13, q[1] - 13, 26, 26); c.fillStyle = '#B00020'; c.font = '700 28px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(bb, q[0] + 20, q[1] - 14) } }
+    // skala + sumber peta
+    const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk, km = [1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 120) || 100, px = km * 1000 / mPerPx;
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(20, H - 64, px + 36, 46);
+    c.strokeStyle = '#222'; c.lineWidth = 4; c.beginPath(); c.moveTo(38, H - 30); c.lineTo(38 + px, H - 30); c.moveTo(38, H - 40); c.lineTo(38, H - 30); c.moveTo(38 + px, H - 40); c.lineTo(38 + px, H - 30); c.stroke();
+    c.fillStyle = '#222'; c.font = '600 20px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(km + ' km', 44, H - 40);
+    c.fillStyle = 'rgba(60,60,60,.55)'; c.font = '15px system-ui, sans-serif'; c.textAlign = 'right'; c.fillText('© OpenStreetMap', W - 12, H - 10);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+    const d0 = new Date(TRK.t0), nama = `Track_Seeding_S${TRK.s}_${d0.getDate()}_${BULAN_EN[d0.getMonth()]}${TRK.bahan ? '_' + TRK.bahan : ''}.jpg`;
+    if (U.gbr && U.gbr.url) URL.revokeObjectURL(U.gbr.url);
+    U.gbr = { url: URL.createObjectURL(blob), blob, nama, t0: TRK.t0, kosong };
+    if (kosong) toast(navigator.onLine ? 'Sebagian peta belum kemuat, coba bikin ulang' : 'Offline: peta dari unduhan, agak buram');
+  } catch (e) { U.gbr = null; toast('Gambar track gagal dibikin') }
+  render();
+}
+async function simpanGambarTrack() {
+  const g = U.gbr; if (!g || !g.blob) return;
+  const file = new File([g.blob], g.nama, { type: 'image/jpeg' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: g.nama, data: g.blob }); toast('Gambar disimpan') } catch (e) { toast('Gambarnya ga jadi disimpan') } return }
+  const a = document.createElement('a'); a.href = g.url; a.download = g.nama; document.body.append(a); a.click(); a.remove();
+}
+async function salinTeks(t) { try { await navigator.clipboard.writeText(t); toast('Caption disalin') } catch (e) { toast('Ga bisa nyalin otomatis, tahan teksnya terus Salin') } }
 function trackStatHtml() {
   const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
   const kotak = (l, v, k) => `<div class="tstat"><span class="label">${l}</span><b class="mono">${v}</b>${k ? `<small class="redup">${k}</small>` : ''}</div>`;
@@ -1378,6 +1462,15 @@ H.track = () => {
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Bahan</span><div class="baris">${['NaCl', 'CaO', ''].map(b => `<button type="button" class="chip" data-tbahan="${b}" aria-pressed="${TRK.bahan === b}">${b || 'Tanpa'}</button>`).join('')}</div></div>
       <div class="duit"><span class="redup" style="font-size:12.5px">Nama file</span><b class="mono" style="font-size:15px">${esc(namaTrack())}.gpx</b></div>
       <button class="btn mint penuh" type="button" data-tgpx>${TRK.disimpan ? 'Simpan GPX lagi' : 'Simpan GPX'}</button>
+    </section>
+    <section class="kartu tumpuk" style="gap:12px"><span class="label">Gambar track seeding</span>
+      <label class="isi">Registrasi pesawat<input class="in" id="gt-reg" maxlength="12" value="${esc(GT.reg)}" placeholder="mis. PK-SNM" style="font-size:16px;text-transform:uppercase"></label>
+      <div class="baris"><button type="button" class="chip" data-gtrad aria-pressed="${GT.radial}">Pakai radial ${baseRadial() || ''}</button></div>
+      ${U.gbr && U.gbr.proses ? '<div class="kosong">Lagi ngegambar peta & jalur...</div>' : U.gbr && U.gbr.t0 === TRK.t0 ? `<img class="hasilfoto" src="${U.gbr.url}" alt="Gambar track seeding">
+        <div class="caption-box"><pre id="gt-cap">${esc(captionTrack())}</pre><button type="button" class="chip" data-gtsalin>Salin caption</button></div>
+        <div class="dua"><button class="btn mint" type="button" data-gtsimpan>Simpan / kirim</button><button class="btn garis" type="button" data-gtbuat>Bikin ulang</button></div>`
+        : '<button class="btn utama penuh" type="button" data-gtbuat>Bikin gambar track</button>'}
+      <p class="redup" style="font-size:12px">Jalur magenta + panah arah, tanda tempat jadi bendera biru, kayak yang biasa dikirim ke grup. ${navigator.onLine ? '' : 'Lagi offline: petanya dari unduhan peta Sumut, jadi lebih kasar.'}</p>
       ${hitung() ? `<div class="dua"><button class="btn garis" type="button" data-tcatat="track">Jadi sortie (durasi track)</button>${adaUdara ? '<button class="btn garis" type="button" data-tcatat="udara">Jadi sortie (waktu di udara)</button>' : ''}</div>` : ''}
     </section>` : ''}
     ${(() => { const rw = riwayat().filter(r => r.t0 !== TRK.t0 || TRK.aktif); if (!rw.length) return ''; return `<section class="tumpuk" style="gap:8px"><span class="label">Riwayat track</span>${rw.map(r => { const n = r.pts.length, jr = r.pts.reduce((a, p, i) => i && !(r.seg || []).includes(i) ? a + jarakM({ lat: r.pts[i - 1][0], lon: r.pts[i - 1][1] }, { lat: p[0], lon: p[1] }) : a, 0); const d = new Date(r.t0); return `<div class="kartu trk-rw"><button type="button" class="trk-rw-buka" data-trw="${r.t0}"><b>${d.getDate()} ${BULAN_EN[d.getMonth()]} · S${r.s}${r.bahan ? ' ' + esc(r.bahan) : ''}</b><small class="redup">${jamDari(r.t0)}–${jamDari(r.t1 || r.t0)} · ${dur(((r.t1 || r.t0) - r.t0) / 60000)} · ${(jr / 1000).toFixed(1)} km · ${r.wpt.length} tanda</small></button><button type="button" class="ikon" data-trwhapus="${r.t0}" aria-label="Hapus track ini">✕</button></div>` }).join('')}<p class="redup" style="font-size:12px">Nyimpen ${RIWAYAT_MAX} track terakhir di HP ini. Ketuk buat buka & simpan GPX-nya lagi.</p></section>` })()}
@@ -1455,6 +1548,10 @@ document.addEventListener('click', async e => {
   if ('ttanda' in d) { trackTanda(); return }
   if ('tjeda' in d) { trackJeda(); return }
   if (d.trad) { RAD.base = d.trad; ls.set('omc-radial', RAD); PETA.manual = false; render(); return }
+  if ('gtbuat' in d) { buatGambarTrack(); return }
+  if ('gtsimpan' in d) { simpanGambarTrack(); return }
+  if ('gtsalin' in d) { salinTeks(captionTrack()); return }
+  if ('gtrad' in d) { GT.radial = !GT.radial; simpanGT(); U.gbr = null; render(); return }
   if ('tpetaoff' in d) { unduhPetaOffline(); return }
   if ('tpas' in d) { PETA.manual = false; gambarTrack(); return }
   if ('tinfo' in d) { const a = $('#trk-atr'); a.hidden = !a.hidden; clearTimeout(a._t); a._t = setTimeout(() => { a.hidden = true }, 4000); return }
@@ -1536,6 +1633,7 @@ document.addEventListener('input', e => {
   else if (id === 'k-teks') { KAM.teks = el.value; simpanKAM() }
   else if (id === 'live-cat') { U.kCat = el.value }
   else if (id === 'live-teks') { KAM.teks = el.value; simpanKAM() }
+  else if (id === 'gt-reg') { GT.reg = el.value.toUpperCase(); simpanGT(); const cp = $('#gt-cap'); if (cp) cp.textContent = captionTrack() }
   else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
   else if (id === 'pulih') { U.pulih = el.value; const b = $('[data-pulih]'); if (b) b.disabled = !el.value.trim() }
   else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
@@ -1544,7 +1642,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-115329';
+const VERSI = '20261130-121124';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
