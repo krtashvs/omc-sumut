@@ -259,6 +259,8 @@ video.hasilfoto { background: #000; max-height: 70vh }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 99px; font-weight: 700; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
 .toast button { padding: 7px 12px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
 .toast span:only-child { padding-right: 6px }
+.versi-baru { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: grid; gap: 1px; padding: 10px 20px; border-radius: 16px; background: var(--terang); color: var(--bg); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 14px; white-space: nowrap }
+.versi-baru span { font-size: 12px; opacity: .75 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 </style>
 
@@ -1334,6 +1336,26 @@ document.addEventListener('input', e => {
 });
 $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains('tutup')));
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
+
+/* ---------- cek versi baru (versi GitHub) ---------- */
+const VERSI = '20261130-093702';
+let versiT = 0;
+async function cekVersi() {
+  if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
+  versiT = Date.now();
+  try {
+    const r = await fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = (await r.text()).match(/const VERSI = '([^']+)'/);
+    if (m && m[1] !== VERSI) {
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'versi-baru'; b.className = 'versi-baru';
+      b.innerHTML = '<b>Ada versi baru</b><span>Ketuk buat update</span>';
+      b.onclick = async () => { b.disabled = true; try { const rg = await navigator.serviceWorker?.getRegistration(); if (rg) await rg.update() } catch (e) {} location.reload() };
+      document.body.append(b);
+    }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cekVersi() });
+addEventListener('online', cekVersi); setInterval(cekVersi, 10 * 60000); setTimeout(cekVersi, 3000);
 
 /* ---------- mulai ---------- */
 function modeLokal(alasan) {
