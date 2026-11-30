@@ -1454,7 +1454,7 @@ function trackStatHtml() {
   ${TRK.jeda ? '<p class="trk-layar">Lagi dijeda. Ketuk Lanjut buat nyatet lagi.</p>' : TRK.aktif ? `<p class="trk-layar ${kunciLayar ? 'ok' : ''}">${kunciLayar ? 'Layar ditahan biar ga mati sendiri.' : bisaKunciLayar() ? 'Layar belum ketahan nyala. Ketuk di mana aja di layar.' : 'HP ini ga bisa nahan layar nyala dari aplikasi. Set Auto-Lock ke Never.'}</p>` : ''}`;
 }
 function trackUi() {
-  if (view() !== 'track') return;
+  try { if (view() !== 'track') return } catch (e) { return }
   if (!TRK.aktif && !TRK.pts.length) { jadwalGambarTrack(); return }
   const el = $('#trk-stat'); if (el) el.innerHTML = trackStatHtml();
   if (Date.now() - trkUiT > 2500 || !TRK.aktif) { trkUiT = Date.now(); gambarTrack() }
@@ -1505,7 +1505,8 @@ H.track = () => {
     <p class="redup" style="font-size:12px;line-height:1.5">${TRK.aktif ? 'Track jalan terus selama aplikasi ini kebuka, termasuk pas pindah ke Kamera, Kalender, atau Rekap. Track bakal putus kalau layar mati atau lu buka aplikasi lain; begitu balik, nyambung lagi.' : 'Mulai pas mau block off, stop pas block on. Layar HP harus tetap nyala selama terbang (pakai power bank). Foto & video pakai <b>Buka kamera</b> di aplikasi ini biar track ga putus.'}</p>
   </div>`;
 };
-if (TRK.aktif) { if (TRK.sembunyi) balikKelihatan(); else cekPutus(3000); setTimeout(() => { gpsMulai(); layarNyala() }, 0) }
+// dijalanin abis seluruh script kebaca (fungsi tampilan belum siap di titik ini)
+setTimeout(() => { if (!TRK.aktif) return; try { if (TRK.sembunyi) balikKelihatan(); else cekPutus(3000) } catch (e) {} gpsMulai(); layarNyala() }, 0);
 
 /* ---------- laporan sortie (broadcast ke grup koordinasi) ---------- */
 const LAPG = Object.assign({ fs: '', pt: 'PT. Smart Cakrawala Aviation' }, ls.get('omc-lap', {}));
@@ -1663,7 +1664,8 @@ const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) 
 function render(gulir) {
   const v = view();
   const fokus = document.activeElement && document.activeElement.id;
-  hal.innerHTML = H[v]();
+  try { hal.innerHTML = H[v]() }
+  catch (e) { console.error(e); hal.innerHTML = `<div class="tumpuk"><div class="judul"><span class="label">Ada yang error</span><h1>Halaman ini gagal kebuka</h1></div><div class="kartu tumpuk" style="gap:10px"><p class="redup" style="font-size:13px">Data lu aman. Coba buka halaman lain, atau tutup lalu buka lagi aplikasinya. Kalau masih, screenshot ini & kirim ke yang bikin.</p><pre class="lap-teks" style="max-height:120px">${esc(String(e && e.message || e))}</pre><a class="btn garis" href="#beranda">Ke Beranda</a></div></div>` }
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
   if (v === 'atur') $('#ke-atur').setAttribute('aria-current', 'page'); else $('#ke-atur').removeAttribute('aria-current');
   if (v === 'kamera') $('#ke-kamera').setAttribute('aria-current', 'page'); else $('#ke-kamera').removeAttribute('aria-current');
@@ -1838,7 +1840,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-133104';
+const VERSI = '20261130-185815';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
