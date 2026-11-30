@@ -69,6 +69,14 @@ small { display: block }
 .ikon.rek::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 0 2px var(--bg); animation: kedip 1.2s ease-in-out infinite }
 @keyframes kedip { 50% { opacity: .35 } }
 .trk-wrap { position: relative }
+.radial-box { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 8px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,90,90,.16), rgba(255,90,90,.05)); border: 1px solid rgba(255,120,120,.3) }
+.radial-box b { display: block; font-size: 26px; margin-top: 4px; letter-spacing: -.01em }
+.radial-box b i { font-style: normal; color: var(--redup-2) }
+.radial-box small { font-size: 12px; white-space: nowrap }
+.tanda-list { display: grid; gap: 4px; margin-top: 8px; font-size: 12.5px }
+.tanda-list div { display: grid; grid-template-columns: 22px auto 1fr; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255,210,63,.07) }
+.tanda-list b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #FFD23F; color: #1A1300; font-size: 11px }
+.tanda-list span:last-child { text-align: right }
 .peta-off { display: grid; gap: 4px; font-size: 13.5px }
 .peta-off span { font-size: 12.5px }
 .pbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px }
@@ -609,6 +617,14 @@ const HEAD = { deg: null };
 let ORI = 'p', ORI_PAKSA = null, sensorJalan = false, gpsWatch = null;
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const arah8 = h => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((h % 360) + 360) % 360 / 45) % 8];
+/* radial & jarak (nm) dari bandara base, kayak peta kerja OMC */
+const BASE_OMC = { DTB: { nama: 'Silangit', lat: 2.2600, lon: 98.9911 }, KNO: { nama: 'Kualanamu', lat: 3.6425, lon: 98.8853 } };
+const RAD = Object.assign({ base: null }, ls.get('omc-radial', {}));
+function baseRadial() { if (RAD.base === 'mati') return null; if (RAD.base && BASE_OMC[RAD.base]) return RAD.base; try { const b = (cfgAktif() || {}).base || ''; const k = Object.keys(BASE_OMC).find(x => b.toUpperCase().includes(x)); if (k) return k } catch (e) {} return 'DTB' }
+function arahDari(a, b) { const r = Math.PI / 180, p1 = a.lat * r, p2 = b.lat * r, dl = (b.lon - a.lon) * r; return (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r + 360) % 360 }
+function tujuan(la, lo, brg, dm) { const r = Math.PI / 180, d = dm / 6371000, b = brg * r, p1 = la * r, l1 = lo * r; const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b)); return [p2 / r, (l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2))) / r] }
+function radialDari(g, k = baseRadial()) { if (!g || !k) return null; const B = BASE_OMC[k], nm = jarakM(B, g) / 1852; return { base: k, brg: nm < .05 ? 0 : arahDari(B, g), nm } }
+const radialTeks = (r, pemisah = '/') => r ? `${r.base} ${pad(Math.round(r.brg) % 360).padStart(3, '0')}°${pemisah}${r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)} NM` : '';
 const jarakM = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) };
 
 /* alamat dari koordinat (OpenStreetMap) */
@@ -736,6 +752,7 @@ function barisWM(d) {
     if (d.g) b.push(`${d.g.lat >= 0 ? '+' : ''}${d.g.lat.toFixed(6)},${d.g.lon >= 0 ? '+' : ''}${d.g.lon.toFixed(6)}` + (KAM.akurasi && d.g.acc != null ? ` ±${d.g.acc.toFixed(2)}m` : ''));
     if (d.heading != null) b.push(`${Math.round(d.heading) % 360}° ${arah8(d.heading)}`);
     if (d.wilayah) b.push(d.wilayah);
+    if (KAM.radial && d.g) { const r = radialDari(d.g); if (r) b.push(radialTeks(r)) }
     if (d.g && d.g.alt != null) b.push(`${d.g.alt.toFixed(1)} m a.s.l.`);
     if (KAM.speed && d.g) b.push(`Speed:${((d.g.spd || 0) * 3.6).toFixed(1)}km/h`);
   } else {
@@ -937,7 +954,7 @@ function liveLabel() {
 function sheetHtml() {
   return `<div class="baris"><b style="font-size:16px">Watermark</b><span class="spasi"></span><button type="button" class="chip" data-lsetel>Selesai</button></div>
     <div class="baris">${[['koordinat', 'Koordinat'], ['alamat', 'Alamat']].map(([k, n]) => `<button type="button" class="chip" data-lsf="${k}" aria-pressed="${KAM.template === k}">${n}</button>`).join('')}</div>
-    <div class="baris"><button type="button" class="chip" data-lsk="kompas" aria-pressed="${KAM.kompas}">Kompas</button><button type="button" class="chip" data-lsk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-lsk="alamat" aria-pressed="${KAM.alamat}">Nama tempat</button>` : `<button type="button" class="chip" data-lsk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-lsk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-lsk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+    <div class="baris"><button type="button" class="chip" data-lsk="kompas" aria-pressed="${KAM.kompas}">Kompas</button><button type="button" class="chip" data-lsk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-lsk="alamat" aria-pressed="${KAM.alamat}">Nama tempat</button>` : `<button type="button" class="chip" data-lsk="radial" aria-pressed="${!!KAM.radial}">Radial/NM</button><button type="button" class="chip" data-lsk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-lsk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-lsk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
     <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
     <label class="isi">Teks bawah<input class="in" id="live-teks" maxlength="60" value="${esc(KAM.teks)}" style="font-size:16px"></label>
     <label class="isi">Catatan<input class="in" id="live-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:16px"></label>
@@ -1030,7 +1047,7 @@ H.kamera = () => {
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Format</span><div class="baris"><button type="button" class="chip" data-ktpl="koordinat" aria-pressed="${KAM.template === 'koordinat'}">Koordinat</button><button type="button" class="chip" data-ktpl="alamat" aria-pressed="${KAM.template === 'alamat'}">Alamat</button></div>
         <p class="redup" style="font-size:12px">${KAM.template === 'koordinat' ? 'Tanggal & jam, koordinat, arah, ketinggian, teks bawah. Bisa ditambah akurasi, kabupaten, dan kecepatan (buat di pesawat).' : 'Tanggal & jam, nama desa sampai provinsi (lewat OpenStreetMap, butuh internet sekali per lokasi baru), teks bawah.'}</p></div>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Rasio</span><div class="baris">${Object.keys(RASIO).map(k => `<button type="button" class="chip" data-krasio="${k}" aria-pressed="${KAM.rasio === k}">${k}</button>`).join('')}</div></div>
-      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button><button type="button" class="chip" data-ksk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : `<button type="button" class="chip" data-ksk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-ksk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-ksk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button><button type="button" class="chip" data-ksk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : `<button type="button" class="chip" data-ksk="radial" aria-pressed="${!!KAM.radial}">Radial/NM</button><button type="button" class="chip" data-ksk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-ksk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-ksk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
       <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
       <label class="isi">Teks bawah<input class="in" id="k-teks" maxlength="60" value="${esc(KAM.teks)}" placeholder="mis. PT. SMART CAKRAWALA AVIATION" style="font-size:14px"></label>
       <label class="isi">Catatan (opsional, di baris paling bawah)<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:14px"></label>
@@ -1121,7 +1138,7 @@ function buatGPX() {
   const nm = namaTrack(), ele = e => e == null ? '' : `\n            <ele>${e}</ele>`;
   let o = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="OMC Sumut" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">\n<metadata>\n    <name>${nm}</name>\n    <time>${isoLokal(TRK.t0)}</time>\n</metadata>\n`;
   const tglEn = t => { const d = new Date(t); return `${BULAN_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} at ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` };
-  TRK.wpt.forEach((w, i) => { o += `<wpt lat="${w[0]}" lon="${w[1]}">${ele(w[2]).replace(/\n {12}/, '\n    ')}\n    <time>${isoLokal(w[3])}</time>\n    <name>Tanda tempat ${i + 1}</name>\n    <desc>${tglEn(w[3])}</desc>\n</wpt>\n` });
+  TRK.wpt.forEach((w, i) => { o += `<wpt lat="${w[0]}" lon="${w[1]}">${ele(w[2]).replace(/\n {12}/, '\n    ')}\n    <time>${isoLokal(w[3])}</time>\n    <name>Tanda tempat ${i + 1}</name>\n    <desc>${tglEn(w[3])}${(r => r ? ' · ' + radialTeks(r) : '')(radialDari({ lat: w[0], lon: w[1] }))}</desc>\n</wpt>\n` });
   o += `<trk>\n    <name>${nm}</name>\n    <trkseg>\n`;
   TRK.pts.forEach((p, i) => { if (i && TRK.seg.includes(i)) o += `    </trkseg>\n    <trkseg>\n`; o += `        <trkpt lat="${p[0]}" lon="${p[1]}">${ele(p[2])}\n            <time>${isoLokal(p[3])}</time>\n        </trkpt>\n` });
   return o + `    </trkseg>\n</trk>\n</gpx>\n`;
@@ -1230,6 +1247,8 @@ function gambarTrack() {
   const c = cv.getContext('2d'); c.scale(dpr, dpr); petaGestur(cv); petaTombol();
   const P = TRK.pts, g = gpsSegar(), semua = P.concat(TRK.wpt);
   if (!semua.length && g) semua.push([g.lat, g.lon]);
+  const rk = baseRadial(), RB = rk && BASE_OMC[rk];
+  if (RB && semua.length) semua.push([RB.lat, RB.lon]);
   if (!semua.length) { c.fillStyle = 'rgba(255,255,255,.45)'; c.font = '13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(TRK.aktif ? 'Nunggu titik GPS...' : 'Jalur bakal muncul di sini', W / 2, Hh / 2); return }
   let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const p of semua) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]) }
   // tampilan peta: otomatis pas sama jalur, atau sesuai cubit/geser user
@@ -1258,6 +1277,31 @@ function gambarTrack() {
     }
     c.restore(); c.fillStyle = 'rgba(7,11,26,.35)'; c.fillRect(0, 0, W, Hh);
   }
+  // radial & lingkaran nm dari base, kayak peta kerja
+  if (RB) {
+    const ctr = XY(RB.lat, RB.lon), pxNm = 1852 / (156543.03 * Math.cos(RB.lat * Math.PI / 180) / sk);
+    const langkah = pxNm * 10 >= 14 ? 10 : pxNm * 50 >= 14 ? 50 : 100, maks = 250;
+    c.save(); c.strokeStyle = 'rgba(255,90,90,.5)'; c.lineWidth = 1;
+    for (let d = langkah; d <= maks; d += langkah) { c.beginPath(); for (let a = 0; a <= 360; a += 6) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); a ? c.lineTo(xy[0], xy[1]) : c.moveTo(xy[0], xy[1]) } c.stroke() }
+    c.font = '700 10px ui-monospace, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const dalam = xy => xy[0] > 16 && xy[0] < W - 16 && xy[1] > 16 && xy[1] < Hh - 26;
+    for (let a = 0; a < 360; a += 30) {
+      let akhir = null; c.beginPath(); c.moveTo(ctr[0], ctr[1]);
+      for (let d = 2; d <= maks; d += 2) { const q = tujuan(RB.lat, RB.lon, a, d * 1852), xy = XY(q[0], q[1]); c.lineTo(xy[0], xy[1]); if (dalam(xy)) akhir = xy }
+      c.stroke();
+      if (akhir && Math.hypot(akhir[0] - ctr[0], akhir[1] - ctr[1]) > 40) { const t = a + '°'; c.fillStyle = 'rgba(7,11,26,.8)'; c.fillRect(akhir[0] - 15, akhir[1] - 7, 30, 14); c.fillStyle = '#FF8A8A'; c.fillText(t, akhir[0], akhir[1]) }
+    }
+    // angka nm di sepanjang radial yang paling kosong (ke arah tengah layar)
+    const tengah = { lon: PETA.cx / 256 * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * PETA.cy / 256))) * 180 / Math.PI };
+    const bt = Math.hypot(W / 2 - ctr[0], Hh / 2 - ctr[1]) < 30 ? 45 : (arahDari(RB, tengah) + 15) % 360;
+    c.fillStyle = 'rgba(255,170,170,.85)'; c.font = '600 9.5px ui-monospace, monospace';
+    for (let d = langkah; d <= maks; d += langkah) { if (pxNm * langkah < 22 && d % (langkah * 2)) continue; const q = tujuan(RB.lat, RB.lon, bt, d * 1852), xy = XY(q[0], q[1]); if (dalam(xy)) c.fillText(d, xy[0], xy[1]) }
+    c.textBaseline = 'alphabetic';
+    // bandara
+    c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 2; c.beginPath(); c.rect(ctr[0] - 5, ctr[1] - 5, 10, 10); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 10.5px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(rk, ctr[0] + 9, ctr[1] - 7);
+    c.restore();
+  }
   // skala
   const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk;
   const km = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 50) || 100, px = km * 1000 / mPerPx;
@@ -1281,7 +1325,13 @@ function trackStatHtml() {
   const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
   const kotak = (l, v, k) => `<div class="tstat"><span class="label">${l}</span><b class="mono">${v}</b>${k ? `<small class="redup">${k}</small>` : ''}</div>`;
   const jamL = s => { s = Math.round(s); return `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` };
-  return `<div class="tgrid">
+  const posisi = g && (TRK.aktif || !TRK.pts.length) ? g : TRK.pts.length ? { lat: TRK.pts[TRK.pts.length - 1][0], lon: TRK.pts[TRK.pts.length - 1][1] } : g;
+  const rd = radialDari(posisi);
+  const radialBox = rd ? `<div class="radial-box"><div><span class="label">${posisi === g ? 'Posisi sekarang' : 'Posisi terakhir'} dari ${rd.base} (${BASE_OMC[rd.base].nama})</span>
+      <b class="mono">R${String(Math.round(rd.brg) % 360).padStart(3, '0')}° <i>/</i> ${rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(0)} NM</b></div>
+      <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>` : '';
+  const daftarTanda = TRK.wpt.length ? `<div class="tanda-list">${TRK.wpt.map((w, i) => { const r = radialDari({ lat: w[0], lon: w[1] }); return `<div><b>${i + 1}</b><span class="mono">${jamDtk(w[3])}</span><span class="mono">${r ? 'R' + String(Math.round(r.brg) % 360).padStart(3, '0') + '° / ' + (r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)) + ' NM' : ''}</span></div>` }).join('')}</div>` : '';
+  return `${radialBox}<div class="tgrid">
     ${kotak('Durasi', jamL(st.lama), TRK.t0 ? 'mulai ' + jamDari(TRK.t0) + (TRK.aktif ? '' : ' · stop ' + jamDari(TRK.t1)) : '')}
     ${kotak('Jarak', (st.jarak / 1000).toFixed(1) + ' km', st.n + ' titik')}
     ${(() => { const a = skr && g.alt != null ? g.alt : st.altMax; return kotak(skr ? 'Ketinggian' : 'Tinggi maks', a != null ? Math.round(a) + ' m' : '–', a != null ? ftDari(a) + ' ft' + (skr && st.altMax != null ? ' · maks ' + Math.round(st.altMax) + ' m' : '') : '') })()}
@@ -1289,6 +1339,7 @@ function trackStatHtml() {
     ${kotak('Di udara', st.naik ? dur((st.turun - st.naik) / 60000) : '–', st.naik ? jamDari(st.naik) + '–' + jamDari(st.turun) : 'kebaca pas > 100 km/j')}
     ${kotak('Tanda tempat', TRK.wpt.length, TRK.wpt.length ? 'terakhir ' + jamDari(TRK.wpt[TRK.wpt.length - 1][3]) : 'belum ada')}
   </div>
+  ${daftarTanda}
   ${TRK.putus.length ? `<p class="trk-putus">Sempat putus ${TRK.putus.length}x: ${TRK.putus.slice(-4).map(([a, b]) => `${jamDari(a)} (${lamaDetik((b - a) / 1000)})`).join(', ')}${TRK.putus.length > 4 ? ', ...' : ''}</p>` : TRK.aktif ? '<p class="redup" style="font-size:12px">Belum pernah putus.</p>' : ''}
   ${TRK.jeda ? '<p class="trk-layar">Lagi dijeda. Ketuk Lanjut buat nyatet lagi.</p>' : TRK.aktif ? `<p class="trk-layar ${kunciLayar ? 'ok' : ''}">${kunciLayar ? 'Layar ditahan biar ga mati sendiri.' : bisaKunciLayar() ? 'Layar belum ketahan nyala. Ketuk di mana aja di layar.' : 'HP ini ga bisa nahan layar nyala dari aplikasi. Set Auto-Lock ke Never.'}</p>` : ''}`;
 }
@@ -1311,6 +1362,7 @@ H.track = () => {
     <div class="judul"><span class="label">Track GPS</span><h1>${TRK.jeda ? 'Track dijeda' : TRK.aktif ? 'Lagi ngerekam jalur' : ada ? 'Track terakhir' : 'Rekam jalur terbang'}</h1></div>
     <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
     <section class="kartu tumpuk" style="gap:12px">
+      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600;margin-right:2px">Radial dari</span>${['DTB', 'KNO', 'mati'].map(k => `<button type="button" class="chip" data-trad="${k}" aria-pressed="${(baseRadial() || 'mati') === k}">${k === 'mati' ? 'Mati' : k}</button>`).join('')}</div>
       <div class="trk-wrap"><canvas class="trk-peta" id="trk-peta" aria-label="Peta jalur. Cubit buat zoom, geser buat pindah."></canvas>
         <button type="button" class="trk-pas" id="trk-pas" data-tpas hidden>⌖ Pas</button>
         <button type="button" class="trk-info" data-tinfo aria-label="Sumber peta">i</button><span class="trk-atr" id="trk-atr" hidden>Peta © OpenStreetMap contributors</span></div>
@@ -1402,6 +1454,7 @@ document.addEventListener('click', async e => {
   if ('tstop' in d) { trackStop(); return }
   if ('ttanda' in d) { trackTanda(); return }
   if ('tjeda' in d) { trackJeda(); return }
+  if (d.trad) { RAD.base = d.trad; ls.set('omc-radial', RAD); PETA.manual = false; render(); return }
   if ('tpetaoff' in d) { unduhPetaOffline(); return }
   if ('tpas' in d) { PETA.manual = false; gambarTrack(); return }
   if ('tinfo' in d) { const a = $('#trk-atr'); a.hidden = !a.hidden; clearTimeout(a._t); a._t = setTimeout(() => { a.hidden = true }, 4000); return }
@@ -1491,7 +1544,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-105247';
+const VERSI = '20261130-115329';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
