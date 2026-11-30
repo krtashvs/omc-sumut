@@ -65,6 +65,32 @@ small { display: block }
 .spasi { flex: 1 }
 .ikon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--redup) }
 .ikon[aria-pressed="true"], .ikon[aria-current="page"] { background: var(--panel-2); color: var(--ink) }
+.ikon { position: relative }
+.ikon.rek::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 0 2px var(--bg); animation: kedip 1.2s ease-in-out infinite }
+@keyframes kedip { 50% { opacity: .35 } }
+.trk-wrap { position: relative }
+.peta-off { display: grid; gap: 4px; font-size: 13.5px }
+.peta-off span { font-size: 12.5px }
+.pbar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px }
+.pbar i { display: block; height: 100%; background: var(--mint); transition: width .2s }
+.trk-pas { position: absolute; top: 8px; right: 8px; padding: 6px 11px; border-radius: 99px; background: rgba(7,11,26,.75); border: 1px solid var(--garis); font-size: 12.5px; font-weight: 700 }
+.trk-info { position: absolute; right: 8px; bottom: 8px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); font: italic 700 11px Georgia, serif; color: rgba(255,255,255,.6); background: rgba(7,11,26,.5) }
+.trk-atr { position: absolute; right: 34px; bottom: 9px; padding: 2px 8px; border-radius: 6px; background: rgba(7,11,26,.85); font-size: 11px; color: var(--redup) }
+.trk-peta { touch-action: none; cursor: grab }
+.trk-peta { display: block; width: 100%; height: 300px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, rgba(45,226,180,.08), transparent 70%), rgba(0,0,0,.25); border: 1px solid var(--garis) }
+.tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.tstat { display: grid; gap: 3px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--garis); min-width: 0 }
+.tstat b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tstat small { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.trk-putus { font-size: 12px; color: var(--merah); margin-top: 8px }
+.trk-layar { font-size: 12px; margin-top: 6px; color: #FFB86B }
+.trk-layar.ok { color: var(--mint) }
+.btn.merah { background: #FF3B30; color: #fff }
+.trk-tombol .btn { padding: 0 8px; font-size: 14px }
+.trk-rw { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 16px }
+.trk-rw-buka { display: grid; gap: 3px; text-align: left; min-width: 0 }
+.trk-rw-buka b { font-size: 14px }
+.trk-rw-buka small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .tumpuk { display: grid; gap: 14px }
 .kartu { background: var(--panel); border: 1px solid var(--garis); border-radius: 22px; padding: 16px; min-width: 0; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
 .judul { display: grid; gap: 4px; padding: 6px 0 2px }
@@ -247,6 +273,10 @@ video.hasilfoto { background: #000; max-height: 70vh }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 99px; font-weight: 700; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
 .toast button { padding: 7px 12px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
 .toast span:only-child { padding-right: 6px }
+.offline-bar { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 0 0 12px; padding: 9px 14px; border-radius: 14px; background: rgba(255,184,107,.12); border: 1px solid rgba(255,184,107,.35); color: #FFD2A1 }
+.offline-bar i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: #FFB86B; box-shadow: 0 0 0 3px rgba(255,184,107,.25) }
+.offline-bar b { font-size: 13.5px }
+.offline-bar span { font-size: 11.5px; color: var(--redup) }
 .versi-baru { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: grid; gap: 1px; padding: 10px 20px; border-radius: 16px; background: var(--terang); color: var(--bg); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 14px; white-space: nowrap }
 .versi-baru span { font-size: 12px; opacity: .75 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
@@ -258,9 +288,11 @@ video.hasilfoto { background: #000; max-height: 70vh }
     <a class="logo" href="#beranda">OMC Sumut</a><span class="badge" id="base">DTB · FS</span>
     <span class="spasi"></span>
     <a class="ikon" href="#kamera" id="ke-kamera" aria-label="Kamera OMC"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg></a>
+    <a class="ikon" href="#track" id="ke-track" aria-label="Track GPS"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/><path d="M18 2.5 20.5 5 18 7.5"/></svg></a>
     <button class="ikon" id="mata" type="button" aria-pressed="false" aria-label="Sembunyiin nominal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <a class="ikon" href="#atur" id="ke-atur" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </header>
+  <div id="offline" class="offline-bar" role="status" hidden></div>
   <div id="status" class="banner" hidden></div>
   <main id="hal"></main>
 </div>
@@ -615,12 +647,12 @@ function gpsMulai() {
     gpsWatch = navigator.geolocation.watchPosition(p => {
       const sk = { lat: p.coords.latitude, lon: p.coords.longitude }, lama = U.gps, now = Date.now();
       let spd = p.coords.speed; if ((spd == null || isNaN(spd) || spd < 0) && lama) { const dt = (now - lama.t) / 1000; spd = dt > .5 && dt < 30 ? jarakM(lama, sk) / dt : lama.spd }
-      U.gps = { lat: sk.lat, lon: sk.lon, alt: p.coords.altitude, acc: p.coords.accuracy, spd: spd == null || isNaN(spd) ? null : spd, t: now }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
+      U.gps = { lat: sk.lat, lon: sk.lon, alt: p.coords.altitude, acc: p.coords.accuracy, spd: spd == null || isNaN(spd) ? null : spd, ts: p.timestamp || now, t: now }; if (TRK.aktif) trackTambah(U.gps); trackUi(); U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
       er => { U.gpsErr = er.code === 1 ? 'Izin lokasi ditolak. Nyalain di pengaturan browser.' : er.code === 3 ? 'GPS belum ngunci, coba ke tempat terbuka' : 'Lokasi ga kebaca di tampilan ini'; gpsTampil() },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   } catch (e) { U.gpsErr = 'Lokasi ga kebaca di tampilan ini'; gpsTampil() }
 }
-function gpsStop() { if (gpsWatch != null && !LIVE.aktif) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
+function gpsStop() { if (gpsWatch != null && !LIVE.aktif && !TRK.aktif) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
 const gpsSegar = () => U.gps && Date.now() - U.gps.t < 120000 ? U.gps : null;
 function gpsHtml() {
   const g = gpsSegar();
@@ -667,8 +699,8 @@ function gambarKompas(c, cx, cy, R, h) {
 }
 /* peta mini di dalam foto (ubin OpenStreetMap) */
 const UBIN = new Map(), PZ = 17, PV = 230;
-function ubin(x, y) {
-  const k = PZ + '/' + x + '/' + y; let t = UBIN.get(k);
+function ubin(x, y, z = PZ) {
+  const k = z + '/' + x + '/' + y; let t = UBIN.get(k);
   if (!t) {
     t = { img: new Image(), ok: false }; UBIN.set(k, t);
     t.p = new Promise(res => { t.img.onload = () => { t.ok = true; res() }; t.img.onerror = () => { setTimeout(() => UBIN.delete(k), 20000); res() } });
@@ -743,7 +775,7 @@ async function selesaiFoto(cv, waktu, d) {
 }
 function tambahGaleri(item) {
   U.foto = item;
-  U.galeri = [item].concat(U.galeri || []); U.galeri.slice(12).forEach(x => URL.revokeObjectURL(x.url)); U.galeri = U.galeri.slice(0, 12);
+  U.galeri = [item].concat(U.galeri || []); U.galeri.slice(40).forEach(x => URL.revokeObjectURL(x.url)); U.galeri = U.galeri.slice(0, 40);
   sukses();
 }
 const namaBerkas = (w, ext) => `OMC_${w.getFullYear()}${pad(w.getMonth() + 1)}${pad(w.getDate())}_${pad(w.getHours())}${pad(w.getMinutes())}${pad(w.getSeconds())}.${ext}`;
@@ -1011,6 +1043,297 @@ H.kamera = () => {
   </div>`;
 };
 
+/* ---------- track GPS (pengganti GPX Tracker; layar harus tetap nyala) ---------- */
+const TRK = Object.assign({ aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], s: 1, bahan: 'NaCl', disimpan: false }, ls.get('omc-track', {}));
+if (!TRK.seg) TRK.seg = [];
+const RIWAYAT_MAX = 10;
+const riwayat = () => ls.get('omc-track-riwayat', []);
+function simpanRiwayat(list) { for (let n = list.length; n >= 0; n--) { try { localStorage.setItem('omc-track-riwayat', JSON.stringify(list.slice(0, n))); return } catch (e) {} } }
+const ftDari = m => Math.round(m * 3.28084).toLocaleString('id-ID');
+let trkSimpanT = 0, kunciLayar = null, trkStopT = 0, trkBuangT = 0, trkUiT = 0;
+const trkSimpan = paksa => { if (paksa || Date.now() - trkSimpanT > 10000) { trkSimpanT = Date.now(); ls.set('omc-track', TRK) } };
+// catat putus: dari jarak waktu sejak aplikasi terakhir kelihatan jalan
+function cekPutus(batas) {
+  if (!TRK.aktif) return;
+  const now = Date.now();
+  if (TRK.jeda) { TRK.hidup = now; return }
+  if (TRK.hidup && now - TRK.hidup > batas) {
+    TRK.putus.push([TRK.hidup, now]); TRK.hidup = now; trkSimpan(true); bunyi(300, .15);
+    toast(`Track putus ${lamaDetik((TRK.putus[TRK.putus.length - 1][1] - TRK.putus[TRK.putus.length - 1][0]) / 1000)} (aplikasi sempat berhenti)`); trackUi();
+  }
+  TRK.hidup = now;
+}
+function trackTambah(g) {
+  if (!TRK.aktif || TRK.jeda || !g || (g.acc != null && g.acc > 150)) return;
+  if (!document.hidden) cekPutus(12000);
+  const t = g.ts || Date.now(), last = TRK.pts[TRK.pts.length - 1];
+  if (last && t - last[3] < 1000) return;
+  TRK.pts.push([+g.lat.toFixed(7), +g.lon.toFixed(7), g.alt == null ? null : Math.round(g.alt * 10) / 10, t, g.spd == null ? null : Math.round(g.spd * 10) / 10]);
+  trkSimpan();
+}
+async function layarNyala() {
+  if (!TRK.aktif || TRK.jeda || kunciLayar || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+  try { kunciLayar = await navigator.wakeLock.request('screen'); kunciLayar.addEventListener('release', () => { kunciLayar = null; trackUi() }) } catch (e) { kunciLayar = null }
+  trackUi();
+}
+function layarLepas() { if (kunciLayar) { kunciLayar.release().catch(() => {}); kunciLayar = null } }
+const bisaKunciLayar = () => 'wakeLock' in navigator;
+// detak tiap 3 detik: kalau jarak antar detak > 20 detik, berarti aplikasi sempat berhenti (layar mati / pindah aplikasi)
+setInterval(() => { if (!TRK.aktif || document.hidden) return; cekPutus(12000); if (Date.now() - trkSimpanT > 10000) trkSimpan(true); trackUi() }, 3000);
+// layar dikunci / pindah aplikasi = halaman ketutup; begitu balik, jedanya dicatat putus (kalau > 3 detik)
+function balikKelihatan() {
+  if (!TRK.aktif || !TRK.sembunyi) return;
+  const now = Date.now(), dari = TRK.sembunyi, adaTitik = TRK.pts.some(q => q[3] > dari + 1500);
+  TRK.sembunyi = 0;
+  if (!TRK.jeda && !adaTitik && now - dari > 3000) { TRK.putus.push([dari, now]); trkSimpan(true); bunyi(300, .15); toast(`Track putus ${lamaDetik((now - dari) / 1000)} (layar mati / pindah aplikasi)`) }
+  TRK.hidup = now; trackUi();
+}
+document.addEventListener('visibilitychange', () => { if (!TRK.aktif) return; if (document.hidden) { cekPutus(12000); TRK.sembunyi = Date.now(); trkSimpan(true) } else { balikKelihatan(); layarNyala() } });
+addEventListener('pageshow', balikKelihatan);
+document.addEventListener('click', () => { if (TRK.aktif && !TRK.jeda && !kunciLayar) layarNyala() }, true);
+const lamaDetik = s => s < 60 ? Math.round(s) + ' dtk' : s < 3600 ? Math.floor(s / 60) + ' mnt ' + pad(Math.round(s % 60)) + ' dtk' : dur(s / 60);
+const jamDtk = t => { const d = new Date(t); return pad(d.getHours()) + '.' + pad(d.getMinutes()) + '.' + pad(d.getSeconds()) };
+function trackStat() {
+  const P = TRK.pts, n = P.length, ll = p => ({ lat: p[0], lon: p[1] });
+  let jarak = 0, altMax = null, vMax = 0, naik = null, turun = null, j = 0, jw = 0;
+  for (let i = 0; i < n; i++) {
+    const p = P[i];
+    if (p[2] != null && (altMax == null || p[2] > altMax)) altMax = p[2];
+    const awalSeg = TRK.seg.includes(i);
+    if (i && !awalSeg) jarak += jarakM(ll(P[i - 1]), ll(p));
+    if (awalSeg) j = i;
+    // kecepatan dirata-rata minimal 6 detik biar lonjakan GPS ga kebaca
+    while (j < i && p[3] - P[j + 1][3] >= 6000) { jw += jarakM(ll(P[j]), ll(P[j + 1])); j++ }
+    if (i > j && p[3] - P[j][3] >= 6000) {
+      let d = 0; for (let k = j; k < i; k++) d += jarakM(ll(P[k]), ll(P[k + 1]));
+      const v = d / ((p[3] - P[j][3]) / 1000);
+      if (v > vMax) vMax = v;
+      if (v > 100 / 3.6) { if (naik == null) naik = P[j][3]; turun = p[3] }
+    }
+  }
+  const akhir = TRK.aktif ? Date.now() : TRK.t1 || (n ? P[n - 1][3] : TRK.t0);
+  return { jarak, altMax, vMax, naik, turun, lama: TRK.t0 ? (akhir - TRK.t0) / 1000 : 0, n };
+}
+const BULAN_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const namaTrack = () => { const d = new Date(TRK.t0 || Date.now()); return `${d.getDate()}_${BULAN_EN[d.getMonth()]}_S${TRK.s}${TRK.bahan ? '_' + TRK.bahan : ''}` };
+function isoLokal(t) { const d = new Date(t), o = -d.getTimezoneOffset(), a = Math.abs(o); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${o >= 0 ? '+' : '-'}${pad(Math.floor(a / 60))}:${pad(a % 60)}` }
+function buatGPX() {
+  const nm = namaTrack(), ele = e => e == null ? '' : `\n            <ele>${e}</ele>`;
+  let o = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="OMC Sumut" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">\n<metadata>\n    <name>${nm}</name>\n    <time>${isoLokal(TRK.t0)}</time>\n</metadata>\n`;
+  const tglEn = t => { const d = new Date(t); return `${BULAN_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} at ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` };
+  TRK.wpt.forEach((w, i) => { o += `<wpt lat="${w[0]}" lon="${w[1]}">${ele(w[2]).replace(/\n {12}/, '\n    ')}\n    <time>${isoLokal(w[3])}</time>\n    <name>Tanda tempat ${i + 1}</name>\n    <desc>${tglEn(w[3])}</desc>\n</wpt>\n` });
+  o += `<trk>\n    <name>${nm}</name>\n    <trkseg>\n`;
+  TRK.pts.forEach((p, i) => { if (i && TRK.seg.includes(i)) o += `    </trkseg>\n    <trkseg>\n`; o += `        <trkpt lat="${p[0]}" lon="${p[1]}">${ele(p[2])}\n            <time>${isoLokal(p[3])}</time>\n        </trkpt>\n` });
+  return o + `    </trkseg>\n</trk>\n</gpx>\n`;
+}
+async function simpanGPX() {
+  const nama = namaTrack() + '.gpx', isi = buatGPX();
+  for (const type of ['application/gpx+xml', 'application/octet-stream', 'text/xml']) {
+    const f = new File([isi], nama, { type });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); TRK.disimpan = true; trkSimpan(true); render(); return } } catch (e) { if (e && e.name === 'AbortError') return; break }
+  }
+  const blob = new Blob([isi], { type: 'application/gpx+xml' });
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: nama, data: blob }); TRK.disimpan = true; trkSimpan(true); toast('GPX disimpan'); render() } catch (e) { toast('GPX-nya ga jadi disimpan') } return }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.append(a); a.click(); a.remove();
+  TRK.disimpan = true; trkSimpan(true); render();
+}
+function trackMulai() {
+  if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
+  const tgl = hariIni(), c = ls.get('omc-track-n', {}), s = c.tgl === tgl ? c.n + 1 : 1; ls.set('omc-track-n', { tgl, n: s });
+  Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], s, disimpan: false });
+  PETA.manual = false; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); sukses(); render();
+}
+function trackStop() {
+  if (Date.now() - trkStopT > 3000) { trkStopT = Date.now(); toast('Ketuk Stop sekali lagi buat ngakhirin track'); return }
+  TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
+  if (TRK.pts.length) simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat().filter(r => r.t0 !== TRK.t0)).slice(0, RIWAYAT_MAX)); bunyi(500, .12); if (view() !== 'kamera') gpsStop(); render();
+}
+function trackJeda() {
+  if (!TRK.aktif) return;
+  TRK.jeda = !TRK.jeda;
+  if (TRK.jeda) { layarLepas(); toast('Track dijeda. Titik GPS ga dicatat sampai lu ketuk Lanjut.') }
+  else { if (TRK.pts.length) TRK.seg.push(TRK.pts.length); TRK.hidup = Date.now(); layarNyala(); trackTambah(gpsSegar()); toast('Track lanjut') }
+  trkSimpan(true); bunyi(TRK.jeda ? 500 : 880, .08); render();
+}
+function bukaRiwayat(t0) {
+  if (TRK.aktif) { toast('Stop track yang lagi jalan dulu'); return }
+  const r = riwayat().find(x => x.t0 === +t0); if (!r) return;
+  Object.assign(TRK, r, { aktif: false, jeda: false }); if (!TRK.seg) TRK.seg = []; PETA.manual = false; trkSimpan(true); render(true);
+}
+let hapusRT = 0, hapusRId = 0;
+function hapusRiwayat(t0) {
+  if (hapusRId !== +t0 || Date.now() - hapusRT > 3000) { hapusRId = +t0; hapusRT = Date.now(); toast('Ketuk hapus sekali lagi buat yakin'); return }
+  simpanRiwayat(riwayat().filter(x => x.t0 !== +t0)); render();
+}
+function trackTanda() {
+  const g = gpsSegar(); if (!g) { toast('GPS belum kebaca'); return }
+  TRK.wpt.push([+g.lat.toFixed(7), +g.lon.toFixed(7), g.alt == null ? null : Math.round(g.alt * 10) / 10, g.ts || Date.now()]); trkSimpan(true);
+  bunyi(990, .08); toast(`Tanda tempat ${TRK.wpt.length} · ${jamDtk(Date.now())}`); trackUi();
+}
+let gtJadwal = 0;
+const PETA = { manual: false, z: 10, cx: 128, cy: 128 };
+function petaGestur(cv) {
+  if (cv._gestur) return; cv._gestur = true;
+  const jari = new Map(); let awal = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } };
+  const geser = (z1, m0, m1) => { const W = cv.clientWidth, Hh = cv.clientHeight, s0 = 2 ** PETA.z; const wx = PETA.cx + (m0.x - W / 2) / s0, wy = PETA.cy + (m0.y - Hh / 2) / s0; PETA.z = Math.max(2, Math.min(19, z1)); const s1 = 2 ** PETA.z; PETA.cx = wx - (m1.x - W / 2) / s1; PETA.cy = wy - (m1.y - Hh / 2) / s1; PETA.manual = true; petaTombol(); requestAnimationFrame(gambarTrack) };
+  const ringkas = () => { const a = [...jari.values()]; if (a.length >= 2) return { m: { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; return a.length ? { m: a[0], d: 0 } : null };
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId) } catch (er) {} jari.set(e.pointerId, pos(e)); awal = ringkas() });
+  cv.addEventListener('pointermove', e => {
+    if (!jari.has(e.pointerId)) return; jari.set(e.pointerId, pos(e)); const skr = ringkas(); if (!awal || !skr) return;
+    const z1 = jari.size >= 2 && awal.d > 10 ? PETA.z + Math.log2(skr.d / awal.d) : PETA.z;
+    geser(z1, awal.m, skr.m); awal = skr;
+  });
+  const lepas = e => { jari.delete(e.pointerId); awal = ringkas() };
+  cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas);
+  cv.addEventListener('dblclick', e => { const m = pos(e); geser(PETA.z + 1, m, m) });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const m = pos(e); geser(PETA.z - e.deltaY / 300, m, m) }, { passive: false });
+  cv.addEventListener('gesturestart', e => e.preventDefault());
+}
+/* peta offline: unduh ubin wilayah Sumut (zoom kecil aja, sesuai aturan OpenStreetMap) */
+const PETA_OFF_ZMAX = 11;
+let PETA_OFF = { jalan: false, n: 0, total: 0, gagal: 0 };
+function daftarUbinSumut() {
+  const L = [], kotak = (z, la0, la1, lo0, lo1) => { const a = merc(la1, lo0, z), b = merc(la0, lo1, z); for (let x = Math.floor(a[0] / 256); x <= Math.floor(b[0] / 256); x++) for (let y = Math.floor(a[1] / 256); y <= Math.floor(b[1] / 256); y++) L.push(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`) };
+  for (let z = 5; z <= 10; z++) kotak(z, -0.6, 4.6, 97, 100.6);
+  kotak(11, 1, 4.5, 97.5, 100.5);
+  return L;
+}
+const petaOffBisa = () => 'caches' in window && !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+function petaOffHtml() {
+  const info = ls.get('omc-peta-off', null);
+  if (PETA_OFF.jalan) return `<b>Ngunduh peta... ${PETA_OFF.n}/${PETA_OFF.total}</b><div class="pbar"><i style="width:${Math.round(PETA_OFF.n / PETA_OFF.total * 100)}%"></i></div>`;
+  if (!petaOffBisa()) return '<span class="redup">Peta offline cuma bisa di versi GitHub yang dipasang di Home Screen.</span>';
+  return info ? `<b>✓ Peta Sumut kesimpen</b><span class="redup">Diunduh ${tglK(info.tgl)} · ${info.n} bagian${info.gagal ? ` · ${info.gagal} gagal, unduh ulang` : ''}</span>` : '<span class="redup">Belum diunduh. Tanpa ini, peta ilang pas ga ada sinyal (jalurnya tetap kegambar).</span>';
+}
+const petaOffUi = () => { const el = $('#peta-off'); if (el) el.innerHTML = petaOffHtml() };
+async function unduhPetaOffline() {
+  if (PETA_OFF.jalan) return;
+  if (!navigator.onLine) { toast('Butuh internet buat ngunduh peta'); return }
+  if (!petaOffBisa()) { toast('Buka versi GitHub di Home Screen dulu'); return }
+  const L = daftarUbinSumut(), c = await caches.open('omc-peta');
+  PETA_OFF = { jalan: true, n: 0, total: L.length, gagal: 0 }; render();
+  let i = 0;
+  const kerja = async () => { while (i < L.length) { const u = L[i++]; try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); else PETA_OFF.gagal++ } } catch (e) { PETA_OFF.gagal++ } PETA_OFF.n++; petaOffUi() } };
+  await Promise.all([kerja(), kerja()]);
+  PETA_OFF.jalan = false; ls.set('omc-peta-off', { tgl: hariIni(), n: L.length - PETA_OFF.gagal, gagal: PETA_OFF.gagal });
+  toast(PETA_OFF.gagal ? `Peta keunduh, ${PETA_OFF.gagal} bagian gagal. Coba unduh ulang.` : 'Peta Sumut udah kesimpen buat offline'); render();
+}
+function petaTombol() { const b = $('#trk-pas'); if (b) b.hidden = !PETA.manual }
+const jadwalGambarTrack = () => { clearTimeout(gtJadwal); gtJadwal = setTimeout(gambarTrack, 120) };
+const merc = (lat, lon, z) => { const n = 256 * 2 ** z, lr = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return [(lon + 180) / 360 * n, (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n] };
+function gambarTrack() {
+  const cv = $('#trk-peta'); if (!cv) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, Hh = cv.clientHeight; if (!W) return;
+  cv.width = W * dpr; cv.height = Hh * dpr;
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); petaGestur(cv); petaTombol();
+  const P = TRK.pts, g = gpsSegar(), semua = P.concat(TRK.wpt);
+  if (!semua.length && g) semua.push([g.lat, g.lon]);
+  if (!semua.length) { c.fillStyle = 'rgba(255,255,255,.45)'; c.font = '13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(TRK.aktif ? 'Nunggu titik GPS...' : 'Jalur bakal muncul di sini', W / 2, Hh / 2); return }
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const p of semua) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]) }
+  // tampilan peta: otomatis pas sama jalur, atau sesuai cubit/geser user
+  if (!PETA.manual) {
+    let z = 17; while (z > 2) { const a = merc(la1, lo0, z), b = merc(la0, lo1, z); if (b[0] - a[0] <= W - 40 && b[1] - a[1] <= Hh - 40) break; z-- }
+    const tl = merc(la1, lo0, 0), br = merc(la0, lo1, 0); PETA.z = z; PETA.cx = (tl[0] + br[0]) / 2; PETA.cy = (tl[1] + br[1]) / 2;
+  }
+  const z = PETA.z, sk = 2 ** z, cx = PETA.cx * sk, cy = PETA.cy * sk;
+  const XY = (la, lo) => { const m = merc(la, lo, 0); return [W / 2 + m[0] * sk - cx, Hh / 2 + m[1] * sk - cy] };
+  // peta dasar OpenStreetMap: dari internet, atau dari peta offline yang udah diunduh
+  {
+    const zi = Math.max(0, Math.min(19, Math.round(z))), k = 2 ** (z - zi), ts = 256 * k, ox = PETA.cx * 2 ** zi, oy = PETA.cy * 2 ** zi, n = 2 ** zi;
+    c.save(); c.globalAlpha = .5;
+    const x0 = Math.floor((ox - W / 2 / k) / 256), x1 = Math.floor((ox + W / 2 / k) / 256), y0 = Math.max(0, Math.floor((oy - Hh / 2 / k) / 256)), y1 = Math.min(n - 1, Math.floor((oy + Hh / 2 / k) / 256));
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 40) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const xw = ((x % n) + n) % n, dx = W / 2 + (x * 256 - ox) * k, dy = Hh / 2 + (y * 256 - oy) * k;
+      const t = navigator.onLine || zi <= PETA_OFF_ZMAX ? ubin(xw, y, zi) : null;
+      if (t && t.ok) { c.drawImage(t.img, dx, dy, ts + .5, ts + .5); continue }
+      if (t) t.p.then(() => { if (t.ok) jadwalGambarTrack() });
+      // belum ada: pinjam ubin zoom lebih kecil (mis. dari peta offline), diperbesar
+      if (zi > PETA_OFF_ZMAX) { const d = zi - PETA_OFF_ZMAX, ta = ubin(xw >> d, y >> d, PETA_OFF_ZMAX); if (!ta.ok) ta.p.then(() => { if (ta.ok) jadwalGambarTrack() }) }
+      for (let d = 1; d <= 9 && zi - d >= 0; d++) {
+        const ta = UBIN.get((zi - d) + '/' + (xw >> d) + '/' + (y >> d)); if (!ta || !ta.ok) continue;
+        const sz = 256 >> d; c.drawImage(ta.img, (xw & ((1 << d) - 1)) * sz, (y & ((1 << d) - 1)) * sz, sz, sz, dx, dy, ts + .5, ts + .5); break;
+      }
+    }
+    c.restore(); c.fillStyle = 'rgba(7,11,26,.35)'; c.fillRect(0, 0, W, Hh);
+  }
+  // skala
+  const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk;
+  const km = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 50) || 100, px = km * 1000 / mPerPx;
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(12, Hh - 12); c.lineTo(12 + px, Hh - 12); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.65)'; c.font = '10px ui-monospace, monospace'; c.textAlign = 'left'; c.fillText((km < 1 ? km * 1000 + ' m' : km + ' km'), 12, Hh - 17);
+  c.lineJoin = c.lineCap = 'round'; c.lineWidth = 2.6;
+  for (let i = 1; i < P.length; i++) {
+    const awalSeg = TRK.seg.includes(i);
+    const loncat = awalSeg || (P[i][3] - P[i - 1][3] > 30000 && jarakM({ lat: P[i][0], lon: P[i][1] }, { lat: P[i - 1][0], lon: P[i - 1][1] }) > 300);
+    c.setLineDash(loncat ? [5, 6] : []); c.strokeStyle = awalSeg ? 'rgba(255,255,255,.35)' : loncat ? 'rgba(255,107,122,.85)' : '#2DE2B4';
+    const a = XY(P[i - 1][0], P[i - 1][1]), b = XY(P[i][0], P[i][1]);
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  }
+  c.setLineDash([]);
+  const titik = (p, warna, r) => { const q = XY(p[0], p[1]); c.fillStyle = warna; c.beginPath(); c.arc(q[0], q[1], r, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#0B0F1E'; c.lineWidth = 2; c.stroke(); return q };
+  TRK.wpt.forEach((w, i) => { const q = titik(w, '#FFD23F', 8); c.fillStyle = '#1A1300'; c.font = '700 10px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, q[0], q[1] + .5); c.textBaseline = 'alphabetic' });
+  if (P.length) { titik(P[0], '#fff', 5); titik(P[P.length - 1], TRK.aktif ? (TRK.jeda ? '#FFB86B' : '#FF3B30') : '#7B5CFF', 6) }
+  else if (g) titik([g.lat, g.lon], '#4A8DF0', 6);
+}
+function trackStatHtml() {
+  const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
+  const kotak = (l, v, k) => `<div class="tstat"><span class="label">${l}</span><b class="mono">${v}</b>${k ? `<small class="redup">${k}</small>` : ''}</div>`;
+  const jamL = s => { s = Math.round(s); return `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` };
+  return `<div class="tgrid">
+    ${kotak('Durasi', jamL(st.lama), TRK.t0 ? 'mulai ' + jamDari(TRK.t0) + (TRK.aktif ? '' : ' · stop ' + jamDari(TRK.t1)) : '')}
+    ${kotak('Jarak', (st.jarak / 1000).toFixed(1) + ' km', st.n + ' titik')}
+    ${(() => { const a = skr && g.alt != null ? g.alt : st.altMax; return kotak(skr ? 'Ketinggian' : 'Tinggi maks', a != null ? Math.round(a) + ' m' : '–', a != null ? ftDari(a) + ' ft' + (skr && st.altMax != null ? ' · maks ' + Math.round(st.altMax) + ' m' : '') : '') })()}
+    ${kotak('Kecepatan', skr && g.spd != null ? Math.round(g.spd * 3.6) + ' km/j' : Math.round(st.vMax * 3.6) + ' km/j', skr ? 'maks ' + Math.round(st.vMax * 3.6) + ' km/j' : 'maksimal')}
+    ${kotak('Di udara', st.naik ? dur((st.turun - st.naik) / 60000) : '–', st.naik ? jamDari(st.naik) + '–' + jamDari(st.turun) : 'kebaca pas > 100 km/j')}
+    ${kotak('Tanda tempat', TRK.wpt.length, TRK.wpt.length ? 'terakhir ' + jamDari(TRK.wpt[TRK.wpt.length - 1][3]) : 'belum ada')}
+  </div>
+  ${TRK.putus.length ? `<p class="trk-putus">Sempat putus ${TRK.putus.length}x: ${TRK.putus.slice(-4).map(([a, b]) => `${jamDari(a)} (${lamaDetik((b - a) / 1000)})`).join(', ')}${TRK.putus.length > 4 ? ', ...' : ''}</p>` : TRK.aktif ? '<p class="redup" style="font-size:12px">Belum pernah putus.</p>' : ''}
+  ${TRK.jeda ? '<p class="trk-layar">Lagi dijeda. Ketuk Lanjut buat nyatet lagi.</p>' : TRK.aktif ? `<p class="trk-layar ${kunciLayar ? 'ok' : ''}">${kunciLayar ? 'Layar ditahan biar ga mati sendiri.' : bisaKunciLayar() ? 'Layar belum ketahan nyala. Ketuk di mana aja di layar.' : 'HP ini ga bisa nahan layar nyala dari aplikasi. Set Auto-Lock ke Never.'}</p>` : ''}`;
+}
+function trackUi() {
+  if (view() !== 'track') return;
+  if (!TRK.aktif && !TRK.pts.length) { jadwalGambarTrack(); return }
+  const el = $('#trk-stat'); if (el) el.innerHTML = trackStatHtml();
+  if (Date.now() - trkUiT > 2500 || !TRK.aktif) { trkUiT = Date.now(); gambarTrack() }
+  const ik = $('#ke-track'); if (ik) ik.classList.toggle('rek', TRK.aktif);
+}
+function catatDariTrack(jenis) {
+  const st = trackStat(), off = jenis === 'udara' ? st.naik : TRK.t0, on = jenis === 'udara' ? st.turun : TRK.t1;
+  if (!off || !on) { toast('Waktunya belum kebaca'); return }
+  const d = new Date(off), tgl = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  U.hasil = { m: Math.max(1, Math.round((on - off) / 60000)), off, on, tgl }; location.hash = 'terbang';
+}
+H.track = () => {
+  const ada = TRK.pts.length > 0, adaUdara = ada && !TRK.aktif && trackStat().naik;
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Track GPS</span><h1>${TRK.jeda ? 'Track dijeda' : TRK.aktif ? 'Lagi ngerekam jalur' : ada ? 'Track terakhir' : 'Rekam jalur terbang'}</h1></div>
+    <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
+    <section class="kartu tumpuk" style="gap:12px">
+      <div class="trk-wrap"><canvas class="trk-peta" id="trk-peta" aria-label="Peta jalur. Cubit buat zoom, geser buat pindah."></canvas>
+        <button type="button" class="trk-pas" id="trk-pas" data-tpas hidden>⌖ Pas</button>
+        <button type="button" class="trk-info" data-tinfo aria-label="Sumber peta">i</button><span class="trk-atr" id="trk-atr" hidden>Peta © OpenStreetMap contributors</span></div>
+      <div id="trk-stat">${trackStatHtml()}</div>
+      ${TRK.aktif ? `<div class="tiga trk-tombol"><button class="btn garis" type="button" data-ttanda>📍 Tandai</button><button class="btn garis" type="button" data-tjeda>${TRK.jeda ? '▶ Lanjut' : '⏸ Jeda'}</button><button class="btn merah" type="button" data-tstop>Stop</button></div>`
+        : `<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
+    </section>
+    ${TRK.aktif ? '' : `<section class="kartu tumpuk" style="gap:10px"><span class="label">Peta offline</span><div class="peta-off" id="peta-off">${petaOffHtml()}</div>
+      <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang peta Sumut' : 'Unduh peta Sumut (±8 MB)'}</button>
+      <p class="redup" style="font-size:12px">Unduh sekali pas ada wifi, sebelum terbang. Isinya peta Sumut sampai level jalan besar & kota; kalau di-zoom lebih dalam pas offline, gambarnya agak buram.</p></section>`}
+    ${ada && !TRK.aktif ? `<section class="kartu tumpuk" style="gap:12px"><span class="label">Simpan GPX</span>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Sortie ke</span><div class="baris">${[1, 2, 3, 4].map(n => `<button type="button" class="chip" data-ts="${n}" aria-pressed="${TRK.s === n}">S${n}</button>`).join('')}</div></div>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Bahan</span><div class="baris">${['NaCl', 'CaO', ''].map(b => `<button type="button" class="chip" data-tbahan="${b}" aria-pressed="${TRK.bahan === b}">${b || 'Tanpa'}</button>`).join('')}</div></div>
+      <div class="duit"><span class="redup" style="font-size:12.5px">Nama file</span><b class="mono" style="font-size:15px">${esc(namaTrack())}.gpx</b></div>
+      <button class="btn mint penuh" type="button" data-tgpx>${TRK.disimpan ? 'Simpan GPX lagi' : 'Simpan GPX'}</button>
+      ${hitung() ? `<div class="dua"><button class="btn garis" type="button" data-tcatat="track">Jadi sortie (durasi track)</button>${adaUdara ? '<button class="btn garis" type="button" data-tcatat="udara">Jadi sortie (waktu di udara)</button>' : ''}</div>` : ''}
+    </section>` : ''}
+    ${(() => { const rw = riwayat().filter(r => r.t0 !== TRK.t0 || TRK.aktif); if (!rw.length) return ''; return `<section class="tumpuk" style="gap:8px"><span class="label">Riwayat track</span>${rw.map(r => { const n = r.pts.length, jr = r.pts.reduce((a, p, i) => i && !(r.seg || []).includes(i) ? a + jarakM({ lat: r.pts[i - 1][0], lon: r.pts[i - 1][1] }, { lat: p[0], lon: p[1] }) : a, 0); const d = new Date(r.t0); return `<div class="kartu trk-rw"><button type="button" class="trk-rw-buka" data-trw="${r.t0}"><b>${d.getDate()} ${BULAN_EN[d.getMonth()]} · S${r.s}${r.bahan ? ' ' + esc(r.bahan) : ''}</b><small class="redup">${jamDari(r.t0)}–${jamDari(r.t1 || r.t0)} · ${dur(((r.t1 || r.t0) - r.t0) / 60000)} · ${(jr / 1000).toFixed(1)} km · ${r.wpt.length} tanda</small></button><button type="button" class="ikon" data-trwhapus="${r.t0}" aria-label="Hapus track ini">✕</button></div>` }).join('')}<p class="redup" style="font-size:12px">Nyimpen ${RIWAYAT_MAX} track terakhir di HP ini. Ketuk buat buka & simpan GPX-nya lagi.</p></section>` })()}
+    <p class="redup" style="font-size:12px;line-height:1.5">${TRK.aktif ? 'Track jalan terus selama aplikasi ini kebuka, termasuk pas pindah ke Kamera, Kalender, atau Rekap. Track bakal putus kalau layar mati atau lu buka aplikasi lain; begitu balik, nyambung lagi.' : 'Mulai pas mau block off, stop pas block on. Layar HP harus tetap nyala selama terbang (pakai power bank). Foto & video pakai <b>Buka kamera</b> di aplikasi ini biar track ga putus.'}</p>
+  </div>`;
+};
+if (TRK.aktif) { if (TRK.sembunyi) balikKelihatan(); else cekPutus(3000); setTimeout(() => { gpsMulai(); layarNyala() }, 0) }
+
 /* ---------- render ---------- */
 const VIEWS = Object.keys(H);
 const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'beranda' };
@@ -1020,7 +1343,11 @@ function render(gulir) {
   hal.innerHTML = H[v]();
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
   if (v === 'atur') $('#ke-atur').setAttribute('aria-current', 'page'); else $('#ke-atur').removeAttribute('aria-current');
-  if (v === 'kamera') { $('#ke-kamera').setAttribute('aria-current', 'page'); gpsMulai() } else { $('#ke-kamera').removeAttribute('aria-current'); gpsStop() }
+  if (v === 'kamera') $('#ke-kamera').setAttribute('aria-current', 'page'); else $('#ke-kamera').removeAttribute('aria-current');
+  if (v === 'track') $('#ke-track').setAttribute('aria-current', 'page'); else $('#ke-track').removeAttribute('aria-current');
+  $('#ke-track').classList.toggle('rek', TRK.aktif);
+  if (v === 'kamera' || v === 'track') gpsMulai(); else gpsStop();
+  if (v === 'track') requestAnimationFrame(gambarTrack);
   $('#tab-terbang').classList.toggle('jalan', !!SW);
   const cfg = cfgAktif(); $('#base').textContent = (cfg && cfg.base ? cfg.base + ' · ' : '') + 'FS';
   if (v === 'rekap') simulasi();
@@ -1071,6 +1398,19 @@ document.addEventListener('click', async e => {
   if (d.kcat) { U.kCat = U.kCat === d.kcat ? '' : d.kcat; render(); return }
   if ('kalamat' in d) { KAM.alamat = !KAM.alamat; ls.set('omc-kam', KAM); if (KAM.alamat && U.gps) cariAlamat(U.gps); render(); return }
   if (d.logohapus) { LOGO = LOGO.filter((_, i) => i !== +d.logohapus); ls.set('omc-logo', LOGO); muatLogo(); render(); return }
+  if ('tmulai' in d) { trackMulai(); return }
+  if ('tstop' in d) { trackStop(); return }
+  if ('ttanda' in d) { trackTanda(); return }
+  if ('tjeda' in d) { trackJeda(); return }
+  if ('tpetaoff' in d) { unduhPetaOffline(); return }
+  if ('tpas' in d) { PETA.manual = false; gambarTrack(); return }
+  if ('tinfo' in d) { const a = $('#trk-atr'); a.hidden = !a.hidden; clearTimeout(a._t); a._t = setTimeout(() => { a.hidden = true }, 4000); return }
+  if (d.trw) { bukaRiwayat(d.trw); return }
+  if (d.trwhapus) { hapusRiwayat(d.trwhapus); return }
+  if ('tgpx' in d) { simpanGPX(); return }
+  if (d.ts) { TRK.s = +d.ts; trkSimpan(true); render(); return }
+  if ('tbahan' in d) { TRK.bahan = d.tbahan; trkSimpan(true); render(); return }
+  if (d.tcatat) { catatDariTrack(d.tcatat); return }
   if ('livebuka' in d) { liveBuka(); return }
   if (LIVE.rekam && ['lflip', 'lzoom', 'lrasio', 'lmode', 'lsetel', 'lthumb', 'livetpl', 'ltimer'].some(k => k in d)) { toast('Stop rekam dulu'); return }
   if (d.lmode) { if (LIVE.mode !== 'video') { LIVE.mode = 'video'; liveLabel(); bukaStream().catch(() => toast('Kamera video ga bisa dibuka')) } return }
@@ -1151,13 +1491,13 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-093702';
+const VERSI = '20261130-105247';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
   versiT = Date.now();
   try {
-    const r = await fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const r = await fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }); SINYAL.gagal = false; sinyalUi(); if (!r.ok) return;
     const m = (await r.text()).match(/const VERSI = '([^']+)'/);
     if (m && m[1] !== VERSI) {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'versi-baru'; b.className = 'versi-baru';
@@ -1165,8 +1505,20 @@ async function cekVersi() {
       b.onclick = async () => { b.disabled = true; try { const rg = await navigator.serviceWorker?.getRegistration(); if (rg) await rg.update() } catch (e) {} location.reload() };
       document.body.append(b);
     }
-  } catch (e) {}
+  } catch (e) { if (navigator.onLine) { SINYAL.gagal = true; sinyalUi() } }
 }
+/* penanda offline */
+const SINYAL = { gagal: false };
+function sinyalUi() {
+  const el = $('#offline'); if (!el) return;
+  const off = !navigator.onLine, lemah = !off && SINYAL.gagal;
+  el.hidden = !off && !lemah;
+  if (el.hidden) return;
+  el.innerHTML = `<i></i><b>${off ? 'Offline · ga ada sinyal' : 'Internet ga nyambung'}</b><span>Aplikasi tetap jalan. Yang butuh internet (nama tempat, peta yang belum diunduh) nunggu sinyal balik.</span>`;
+}
+addEventListener('offline', () => { sinyalUi(); toast('Lagi offline. Aplikasi tetap jalan.') });
+addEventListener('online', () => { SINYAL.gagal = false; sinyalUi(); versiT = 0; cekVersi() });
+sinyalUi();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cekVersi() });
 addEventListener('online', cekVersi); setInterval(cekVersi, 10 * 60000); setTimeout(cekVersi, 3000);
 

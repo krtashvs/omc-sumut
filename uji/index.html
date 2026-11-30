@@ -273,6 +273,10 @@ video.hasilfoto { background: #000; max-height: 70vh }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 99px; font-weight: 700; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
 .toast button { padding: 7px 12px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
 .toast span:only-child { padding-right: 6px }
+.offline-bar { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 0 0 12px; padding: 9px 14px; border-radius: 14px; background: rgba(255,184,107,.12); border: 1px solid rgba(255,184,107,.35); color: #FFD2A1 }
+.offline-bar i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: #FFB86B; box-shadow: 0 0 0 3px rgba(255,184,107,.25) }
+.offline-bar b { font-size: 13.5px }
+.offline-bar span { font-size: 11.5px; color: var(--redup) }
 .versi-baru { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: grid; gap: 1px; padding: 10px 20px; border-radius: 16px; background: var(--terang); color: var(--bg); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 14px; white-space: nowrap }
 .versi-baru span { font-size: 12px; opacity: .75 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
@@ -288,6 +292,7 @@ video.hasilfoto { background: #000; max-height: 70vh }
     <button class="ikon" id="mata" type="button" aria-pressed="false" aria-label="Sembunyiin nominal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <a class="ikon" href="#atur" id="ke-atur" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </header>
+  <div id="offline" class="offline-bar" role="status" hidden></div>
   <div id="status" class="banner" hidden></div>
   <main id="hal"></main>
 </div>
@@ -1486,13 +1491,13 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-104714';
+const VERSI = '20261130-105247';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
   versiT = Date.now();
   try {
-    const r = await fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const r = await fetch(location.pathname + '?cek=' + Date.now(), { cache: 'no-store' }); SINYAL.gagal = false; sinyalUi(); if (!r.ok) return;
     const m = (await r.text()).match(/const VERSI = '([^']+)'/);
     if (m && m[1] !== VERSI) {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'versi-baru'; b.className = 'versi-baru';
@@ -1500,8 +1505,20 @@ async function cekVersi() {
       b.onclick = async () => { b.disabled = true; try { const rg = await navigator.serviceWorker?.getRegistration(); if (rg) await rg.update() } catch (e) {} location.reload() };
       document.body.append(b);
     }
-  } catch (e) {}
+  } catch (e) { if (navigator.onLine) { SINYAL.gagal = true; sinyalUi() } }
 }
+/* penanda offline */
+const SINYAL = { gagal: false };
+function sinyalUi() {
+  const el = $('#offline'); if (!el) return;
+  const off = !navigator.onLine, lemah = !off && SINYAL.gagal;
+  el.hidden = !off && !lemah;
+  if (el.hidden) return;
+  el.innerHTML = `<i></i><b>${off ? 'Offline · ga ada sinyal' : 'Internet ga nyambung'}</b><span>Aplikasi tetap jalan. Yang butuh internet (nama tempat, peta yang belum diunduh) nunggu sinyal balik.</span>`;
+}
+addEventListener('offline', () => { sinyalUi(); toast('Lagi offline. Aplikasi tetap jalan.') });
+addEventListener('online', () => { SINYAL.gagal = false; sinyalUi(); versiT = 0; cekVersi() });
+sinyalUi();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cekVersi() });
 addEventListener('online', cekVersi); setInterval(cekVersi, 10 * 60000); setTimeout(cekVersi, 3000);
 
