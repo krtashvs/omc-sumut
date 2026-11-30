@@ -21,6 +21,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}))</script>
 </head>
 <body>
 <title>OMC Sumut Tracker</title>
@@ -175,6 +176,16 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
 /* horizon */
 .horizon svg { display: block; width: 100%; height: auto; overflow: visible }
 
+/* kamera */
+.gpsbar { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 12px; align-items: center }
+.gpsbar b { display: block; font-size: 13.5px; overflow-wrap: anywhere }
+.titikgps { width: 12px; height: 12px; border-radius: 50%; background: var(--redup-2) }
+.titikgps.ok { background: var(--mint); box-shadow: 0 0 0 4px rgba(45,226,180,.2), 0 0 12px var(--mint) }
+.titikgps.cari { background: #FFB224; animation: dt 1.2s ease-in-out infinite }
+.titikgps.mati { background: var(--merah) }
+.hasilfoto { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--garis) }
+label.btn { cursor: pointer }
+
 /* tab bar & toast */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(9,13,32,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--garis);
   padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) }
@@ -195,6 +206,7 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
   <header class="atas">
     <a class="logo" href="#beranda">OMC Sumut</a><span class="badge" id="base">DTB · FS</span>
     <span class="spasi"></span>
+    <a class="ikon" href="#kamera" id="ke-kamera" aria-label="Kamera OMC"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg></a>
     <button class="ikon" id="mata" type="button" aria-pressed="false" aria-label="Sembunyiin nominal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <a class="ikon" href="#atur" id="ke-atur" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </header>
@@ -244,7 +256,7 @@ let OB = ls.get('omc-outbox', []);          // antrean tulis yang belum kekirim 
 let L = ls.get('omc-lokal', { cfg: null, ent: [] }); // data mode lokal (teman)
 let SW = ls.get('omc-sw', null);            // stopwatch block time yang lagi jalan
 const now0 = hariIni();
-const U = { orbit: null, sel: now0, bulan: now0.slice(0, 7), fDate: now0, h: 2, m: 0, note: '', hasil: null, amt: 0, pDate: now0, pComp: 'fh', pNote: '', hz: null, calc: 150, rp2: '', sJam: 10, sHari: 7, ubah: null, ubahM: 0, pulih: '', tampil: {} };
+const U = { orbit: null, sel: now0, bulan: now0.slice(0, 7), fDate: now0, h: 2, m: 0, note: '', hasil: null, amt: 0, pDate: now0, pComp: 'fh', pNote: '', hz: null, calc: 150, rp2: '', sJam: 10, sHari: 7, ubah: null, ubahM: 0, pulih: '', tampil: {}, kCat: '', gps: null, gpsErr: '', foto: null };
 document.body.classList.toggle('tutup', !!ls.get('omc-tutup', false));
 
 /* ---------- suara & toast ---------- */
@@ -512,6 +524,97 @@ H.atur = () => {
     </section></div>`;
 };
 
+/* ---------- kamera OMC ---------- */
+const zona = () => { const o = -new Date().getTimezoneOffset() / 60; return o === 7 ? 'WIB' : o === 8 ? 'WITA' : o === 9 ? 'WIT' : 'GMT' + (o >= 0 ? '+' : '') + o };
+const dms = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60; return `${d}°${pad(m)}'${s.toFixed(1).padStart(4, '0')}"${v >= 0 ? p : n}` };
+const PRESET_K = ['Absen', 'Block off', 'Block on', 'Loading NaCl', 'Briefing', 'Cuaca'];
+let gpsWatch = null;
+function gpsMulai() {
+  if (gpsWatch != null) return;
+  if (!('geolocation' in navigator)) { U.gpsErr = 'HP ini ga dukung GPS di browser'; gpsTampil(); return }
+  try {
+    gpsWatch = navigator.geolocation.watchPosition(p => { U.gps = { lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy, t: Date.now() }; U.gpsErr = ''; gpsTampil() },
+      er => { U.gpsErr = er.code === 1 ? 'Izin lokasi ditolak. Nyalain di pengaturan browser.' : er.code === 3 ? 'GPS belum ngunci, coba ke tempat terbuka' : 'Lokasi ga kebaca di tampilan ini'; gpsTampil() },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  } catch (e) { U.gpsErr = 'Lokasi ga kebaca di tampilan ini'; gpsTampil() }
+}
+function gpsStop() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
+function gpsHtml() {
+  const g = U.gps, segar = g && Date.now() - g.t < 120000;
+  if (segar) return `<span class="titikgps ok"></span><span><b class="mono">${dms(g.lat, 'N', 'S')} ${dms(g.lon, 'E', 'W')}</b><small class="redup">akurasi ±${Math.round(g.acc)} m${g.alt != null ? ' · ketinggian ' + Math.round(g.alt).toLocaleString('id-ID') + ' m' : ''}</small></span>`;
+  if (U.gpsErr) return `<span class="titikgps mati"></span><span><b>GPS ga aktif</b><small class="redup">${esc(U.gpsErr)}. Foto tetap bisa, tanpa koordinat.</small></span>`;
+  return `<span class="titikgps cari"></span><span><b>Nyari sinyal GPS...</b><small class="redup">Izinin akses lokasi kalau diminta</small></span>`;
+}
+function gpsTampil() { const el = $('#gps'); if (el) el.innerHTML = gpsHtml() }
+function muatGambar(file) { return new Promise((ok, gagal) => { const img = new Image(); img.onload = () => ok(img); img.onerror = gagal; img.src = URL.createObjectURL(file) }) }
+async function prosesFoto(file) {
+  U.foto = { proses: true }; render();
+  try {
+    const waktu = new Date(file.lastModified && Math.abs(Date.now() - file.lastModified) < 600000 ? file.lastModified : Date.now());
+    const g = U.gps && Math.abs(waktu - U.gps.t) < 120000 ? U.gps : null;
+    let src; try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch (e) { src = await muatGambar(file) }
+    const sk = Math.min(1, 2560 / Math.max(src.width, src.height)), W = Math.round(src.width * sk), Ht = Math.round(src.height * sk);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Ht;
+    const c = cv.getContext('2d'); c.drawImage(src, 0, 0, W, Ht);
+    try { await Promise.all([document.fonts.load('700 100px Sora'), document.fonts.load('400 30px Sora'), document.fonts.load('500 30px "Geist Mono"')]) } catch (e) {}
+    const u = Math.min(W, Ht) / 1080, x = 44 * u;
+    const cfg = cfgAktif() || {};
+    const baris = [];
+    baris.push([g ? `${dms(g.lat, 'N', 'S')}  ${dms(g.lon, 'E', 'W')}` : 'Lokasi GPS ga kebaca', 30, '500', '"Geist Mono", monospace', 1]);
+    if (g) baris.push([`Akurasi ±${Math.round(g.acc)} m${g.alt != null ? '  ·  Ketinggian ' + Math.round(g.alt).toLocaleString('id-ID') + ' m' : ''}`, 26, '400', 'Sora, sans-serif', .85]);
+    if (cfg.base) baris.push(['Base ' + cfg.base, 28, '600', 'Sora, sans-serif', 1]);
+    if (U.kCat.trim()) baris.push([U.kCat.trim(), 32, '700', 'Sora, sans-serif', 1]);
+    baris.push(['OMC Hidromet Sumut  ·  Flight Scientist', 24, '400', 'Sora, sans-serif', .75]);
+    const jarak = 1.5, tinggiBaris = baris.reduce((a, b) => a + b[1] * jarak * u, 0), tinggiJam = 120 * u, blok = tinggiJam + 18 * u + tinggiBaris + 44 * u;
+    const gr = c.createLinearGradient(0, Ht - blok * 1.5, 0, Ht); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.7)');
+    c.fillStyle = gr; c.fillRect(0, Ht - blok * 1.5, W, blok * 1.5);
+    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 8 * u; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
+    let y = Ht - blok + tinggiJam;
+    const jam = pad(waktu.getHours()) + ':' + pad(waktu.getMinutes());
+    c.font = `700 ${130 * u}px Sora, sans-serif`; c.fillText(jam, x, y);
+    const lebarJam = c.measureText(jam).width, bx = x + lebarJam + 22 * u;
+    c.shadowBlur = 0; c.fillStyle = '#2DE2B4'; c.fillRect(bx, y - 100 * u, 7 * u, 100 * u); c.shadowBlur = 8 * u; c.fillStyle = '#fff';
+    c.font = `700 ${36 * u}px Sora, sans-serif`; c.fillText(waktu.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), bx + 22 * u, y - 56 * u);
+    c.font = `400 ${32 * u}px Sora, sans-serif`; c.fillText(waktu.toLocaleDateString('id-ID', { weekday: 'long' }) + '  ·  ' + pad(waktu.getSeconds()) + ' dtk ' + zona(), bx + 22 * u, y - 8 * u);
+    y += 18 * u;
+    for (const [t, s, w, f, a] of baris) { y += s * jarak * u; c.globalAlpha = a; c.font = `${w} ${s * u}px ${f}`; c.fillText(t, x, y - s * .35 * u) }
+    c.globalAlpha = 1;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+    if (U.foto && U.foto.url) URL.revokeObjectURL(U.foto.url);
+    const nama = `OMC_${waktu.getFullYear()}${pad(waktu.getMonth() + 1)}${pad(waktu.getDate())}_${pad(waktu.getHours())}${pad(waktu.getMinutes())}${pad(waktu.getSeconds())}.jpg`;
+    U.foto = { url: URL.createObjectURL(blob), blob, nama, gps: !!g, cat: U.kCat.trim() };
+    sukses();
+  } catch (e) { U.foto = null; toast('Fotonya ga bisa diproses, coba lagi') }
+  render();
+}
+async function simpanFoto() {
+  const f = U.foto; if (!f || !f.blob) return;
+  const file = new File([f.blob], f.nama, { type: 'image/jpeg' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const a = document.createElement('a'); a.href = f.url; a.download = f.nama; document.body.append(a); a.click(); a.remove();
+  toast('Kalau ga kesimpen, tekan lama fotonya terus Simpan');
+}
+H.kamera = () => {
+  const c = hitung(), f = U.foto;
+  const belumAbsen = c && c.modeAbsen && c.hariSet.has(c.t) && !c.absen.has(c.t);
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto dengan cap waktu</h1></div>
+    <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
+    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px"><img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">
+      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan ke galeri</button><label class="btn garis" for="cam">Foto lagi</label></div>
+      ${belumAbsen && /absen/i.test(f.cat || '') ? `<button class="btn utama" type="button" data-absen="${c.t}">Tandai udah absen hari ini</button>` : ''}
+      ${f.gps ? '' : '<p class="redup" style="font-size:12px">Foto ini ga ada koordinatnya karena GPS belum kebaca pas jepret.</p>'}</section>` : ''}
+    <section class="kartu tumpuk" style="gap:12px">
+      <label class="isi">Catatan di foto<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1"></label>
+      <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-kcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
+      ${f && !f.proses ? '' : `<label class="btn mint penuh" for="cam" style="min-height:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>Buka kamera</label>`}
+      <label class="btn garis penuh" for="gal">Pilih foto dari galeri</label>
+      <p class="redup" style="font-size:12px">Jam diambil dari waktu foto dijepret. Koordinat diambil dari GPS HP saat itu, ga butuh sinyal internet. Foto ga disimpen di aplikasi ini, langsung ke galeri lu.</p>
+    </section>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden>
+  </div>`;
+};
+
 /* ---------- render ---------- */
 const VIEWS = Object.keys(H);
 const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'beranda' };
@@ -521,11 +624,12 @@ function render(gulir) {
   hal.innerHTML = H[v]();
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
   if (v === 'atur') $('#ke-atur').setAttribute('aria-current', 'page'); else $('#ke-atur').removeAttribute('aria-current');
+  if (v === 'kamera') { $('#ke-kamera').setAttribute('aria-current', 'page'); gpsMulai() } else { $('#ke-kamera').removeAttribute('aria-current'); gpsStop() }
   $('#tab-terbang').classList.toggle('jalan', !!SW);
   const cfg = cfgAktif(); $('#base').textContent = (cfg && cfg.base ? cfg.base + ' · ' : '') + 'FS';
   if (v === 'rekap') simulasi();
   naik();
-  if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
+  if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih', 'k-cat'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
   if (gulir) window.scrollTo(0, 0);
 }
 function naik() {
@@ -568,6 +672,8 @@ document.addEventListener('click', async e => {
   if (d.ubahd) { U.ubahM = Math.max(1, U.ubahM + +d.ubahd); render(); return }
   if (d.ubahsimpan) { const f = semuaEntri().find(x => x.id === d.ubahsimpan); if (f) { const data = Object.assign({}, f, { minutes: U.ubahM }); delete data.id; delete data.tunda; await tulis({ op: 'set', id: f.id, data }); toast('Durasi diubah jadi ' + dur(U.ubahM)) } U.ubah = null; render(); return }
   if (d.hapus) { hapus(d.hapus); return }
+  if (d.kcat) { U.kCat = U.kCat === d.kcat ? '' : d.kcat; render(); return }
+  if ('fsimpan' in d) { simpanFoto(); return }
   if (d.dmode) { U.dmode = d.dmode; simpanFormAtur(); render(); return }
   if (d.absen) {
     const tgl = d.absen, id = 'a-' + tgl, ada = semuaEntri().find(x => x.kind === 'absen' && x.date === tgl);
@@ -613,10 +719,12 @@ document.addEventListener('input', e => {
   else if (id === 'k-in') { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : ''; U.rp2 = el.value; if (c) $('#k-out').textContent = dur(Math.round(n / c.cfg.fhRate * 60)) }
   else if (id === 's-j') { U.sJam = +el.value; simulasi() }
   else if (id === 's-h') { U.sHari = +el.value; simulasi() }
+  else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
   else if (id === 'pulih') { U.pulih = el.value; const b = $('[data-pulih]'); if (b) b.disabled = !el.value.trim() }
   else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
 });
 $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains('tutup')));
+document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } });
 
 /* ---------- mulai ---------- */
 function modeLokal(alasan) {
