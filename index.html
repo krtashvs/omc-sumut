@@ -189,6 +189,52 @@ body.tutup .uang { filter: blur(8px); transition: filter .2s }
 .hasilfoto { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--garis) }
 label.btn { cursor: pointer }
 
+/* kamera live ala Timestamp Camera */
+body.ada-live { overflow: hidden }
+.live { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); font-family: Roboto, 'Helvetica Neue', Arial, sans-serif }
+.l-atas { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 12px }
+.l-ik { position: relative; width: 46px; height: 46px; display: inline-grid; place-items: center; color: #fff }
+.l-ik svg { width: 28px; height: 28px }
+.l-ik small { position: absolute; right: 0; bottom: 2px; font: 700 10px var(--mono); color: #F5A623 }
+.l-ik[aria-pressed="true"] { color: #F5A623 }
+.l-tengah { display: grid; place-items: center; min-height: 0; overflow: hidden }
+.bingkai { position: relative; aspect-ratio: var(--r, .5625); height: 100%; max-width: 100%; overflow: hidden; background: #111 }
+.bingkai video, .bingkai canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.bingkai canvas { z-index: 1 }
+.bingkai.kilat::after { content: ""; position: absolute; inset: 0; z-index: 5; background: #fff; animation: kilat .3s ease-out forwards }
+@keyframes kilat { from { opacity: .85 } to { opacity: 0 } }
+.silang { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; z-index: 2; pointer-events: none; opacity: .9;
+  background: linear-gradient(#F5C542, #F5C542) center / 2px 100% no-repeat, linear-gradient(#F5C542, #F5C542) center / 100% 2px no-repeat }
+.l-zoom { display: flex; gap: 14px; align-items: center; justify-content: center; padding: 8px 0 0; min-height: 44px }
+.l-zoom button { min-width: 48px; height: 36px; border-radius: 99px; background: rgba(255,255,255,.1); color: #fff; font: 500 15px Roboto, Arial, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,.7) }
+.l-zoom button[aria-pressed="true"] { color: #F5A623; font-size: 21px; font-weight: 500 }
+.l-hitung { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; font: 300 130px Roboto, Arial, sans-serif; text-shadow: 0 2px 24px rgba(0,0,0,.6) }
+.l-mode { display: flex; justify-content: center; gap: 28px; padding: 6px 0 2px }
+.l-mode button { color: rgba(255,255,255,.88); font: 500 17px Roboto, Arial, sans-serif; padding: 4px 2px }
+.l-mode button[aria-pressed="true"] { color: #F5A623 }
+.l-bawah { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 26px 16px }
+.l-thumb { justify-self: start; width: 54px; height: 54px; border-radius: 10px; background: #1C1C1E center / cover no-repeat; visibility: hidden; display: grid; place-items: end; padding: 3px 5px; font: 700 11px Roboto, Arial, sans-serif; text-shadow: 0 1px 3px #000 }
+.l-thumb.ada { visibility: visible }
+.l-tpl { justify-self: end; width: 54px; height: 54px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font: 700 9.5px/1.15 var(--mono); text-align: center; letter-spacing: .04em }
+.rana { width: 76px; height: 76px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000, 0 0 0 7px #fff }
+.rana:active { transform: scale(.93) }
+.rana.vid { display: grid; place-items: center }
+.rana.vid::after { content: ""; width: 62px; height: 62px; border-radius: 50%; background: #FF3B30; transition: all .2s }
+.rana.vid.rek::after { width: 30px; height: 30px; border-radius: 7px }
+.live.rekam .l-atas .l-ik:not([data-livetutup]) { visibility: hidden }
+.l-durasi { position: absolute; top: 50%; margin-top: -14px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; background: #FF3B30; font: 500 15px var(--mono); color: #fff }
+.rek-kanvas { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; z-index: -1 }
+video.hasilfoto { background: #000; max-height: 70vh }
+.l-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 78%; overflow: auto; display: grid; gap: 12px; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: rgba(14,16,28,.97); border-radius: 22px 22px 0 0; font-family: var(--f) }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px }
+.strip button { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 2px solid transparent }
+.strip button[aria-pressed="true"] { border-color: var(--mint) }
+.strip button { position: relative }
+.strip img { width: 100%; height: 100%; object-fit: cover; display: block }
+.strip-vid { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; text-shadow: 0 1px 6px rgba(0,0,0,.8) }
+
 /* tab bar & toast */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(9,13,32,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--garis);
   padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) }
@@ -516,21 +562,35 @@ H.atur = () => {
 /* ---------- kamera OMC ---------- */
 const dms = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60; return `${d}°${pad(m)}'${s.toFixed(1).padStart(4, '0')}"${v >= 0 ? p : n}` };
 const PRESET_K = ['Absen', 'Block off', 'Block on', 'Loading NaCl', 'Briefing', 'Cuaca'];
-const KAM = Object.assign({ alamat: true }, ls.get('omc-kam', {}));
+const RASIO = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1 };
+const KAM = Object.assign({ alamat: true, template: 'koordinat', rasio: '4:3', kompas: true, peta: true, warna: 'putih', akurasi: false, speed: false, wilayah: false, teks: 'PT. SMART CAKRAWALA AVIATION' }, ls.get('omc-kam', {}));
+if (KAM.v !== 2) { KAM.v = 2; KAM.rasio = '4:3'; KAM.peta = true }
+const WARNA = { putih: '#fff', kuning: '#FFE14D' };
+const simpanKAM = () => ls.set('omc-kam', KAM);
 const ALAMAT = { data: ls.get('omc-alamat', null), jalan: false, gagal: '' };
-let LOGO = ls.get('omc-logo', []);
-let gpsWatch = null;
+let LOGO = ls.get('omc-logo', []), LOGO_IMG = [];
+const muatLogo = () => { LOGO_IMG = []; LOGO.forEach((s, i) => { const im = new Image(); im.onload = () => { LOGO_IMG[i] = im }; im.src = s }) };
+muatLogo();
+const HEAD = { deg: null };
+let ORI = 'p', ORI_PAKSA = null, sensorJalan = false, gpsWatch = null;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const arah8 = h => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((h % 360) + 360) % 360 / 45) % 8];
 const jarakM = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) };
+
+/* alamat dari koordinat (OpenStreetMap) */
 function susunAlamat(a) {
   const desa = a.village || a.suburb || a.hamlet || a.neighbourhood || a.quarter || a.town || '';
   const kec = a.city_district || a.district || a.municipality || a.subdistrict || '';
   const kecT = kec ? (/^kecamatan\b/i.test(kec) ? kec : 'Kecamatan ' + kec) : '';
   const kab = a.county ? (/^(kabupaten|kota)\b/i.test(a.county) ? a.county : 'Kabupaten ' + a.county) : a.city ? (/^(kabupaten|kota)\b/i.test(a.city) ? a.city : 'Kota ' + a.city) : '';
-  return [desa, kecT, kab, a.state || ''].filter((x, i, arr) => x && arr.indexOf(x) === i);
+  const baris = [desa, kecT, kab, a.state || ''].filter((x, i, arr) => x && arr.indexOf(x) === i);
+  baris.wilayah = [kab, a.state || ''].filter(Boolean);
+  return baris;
 }
+const perluAlamat = () => KAM.template === 'alamat' ? KAM.alamat : KAM.wilayah;
 async function cariAlamat(g) {
-  if (!KAM.alamat || ALAMAT.jalan || !g) return;
-  if (ALAMAT.data && jarakM(ALAMAT.data, g) < 250) return;
+  if (!perluAlamat() || ALAMAT.jalan || !g) return;
+  if (ALAMAT.data && ALAMAT.data.wilayah && jarakM(ALAMAT.data, g) < 250) return;
   if (!navigator.onLine) { ALAMAT.gagal = 'Ga ada sinyal, alamat diganti koordinat'; gpsTampil(); return }
   ALAMAT.jalan = true; gpsTampil();
   try {
@@ -538,79 +598,376 @@ async function cariAlamat(g) {
     if (!r.ok) throw new Error('status ' + r.status);
     const j = await r.json(), baris = susunAlamat(j.address || {});
     if (!baris.length) throw new Error('kosong');
-    ALAMAT.data = { lat: g.lat, lon: g.lon, baris, t: Date.now() }; ALAMAT.gagal = ''; ls.set('omc-alamat', ALAMAT.data);
+    ALAMAT.data = { lat: g.lat, lon: g.lon, baris, wilayah: baris.wilayah, t: Date.now() }; ALAMAT.gagal = ''; ls.set('omc-alamat', ALAMAT.data);
   } catch (e) { ALAMAT.gagal = 'Alamat ga kebaca, diganti koordinat' }
   ALAMAT.jalan = false; gpsTampil();
 }
 const alamatUntuk = g => KAM.alamat && g && ALAMAT.data && jarakM(ALAMAT.data, g) < 1500 ? ALAMAT.data.baris : null;
+const wilayahUntuk = g => KAM.wilayah && g && ALAMAT.data && ALAMAT.data.wilayah && ALAMAT.data.wilayah.length && jarakM(ALAMAT.data, g) < 5000 ? ALAMAT.data.wilayah.join(', ') : null;
+
+/* GPS */
 function gpsMulai() {
   if (gpsWatch != null) return;
   if (!('geolocation' in navigator)) { U.gpsErr = 'HP ini ga dukung GPS di browser'; gpsTampil(); return }
   try {
-    gpsWatch = navigator.geolocation.watchPosition(p => { U.gps = { lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy, t: Date.now() }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
+    gpsWatch = navigator.geolocation.watchPosition(p => {
+      const sk = { lat: p.coords.latitude, lon: p.coords.longitude }, lama = U.gps, now = Date.now();
+      let spd = p.coords.speed; if ((spd == null || isNaN(spd) || spd < 0) && lama) { const dt = (now - lama.t) / 1000; spd = dt > .5 && dt < 30 ? jarakM(lama, sk) / dt : lama.spd }
+      U.gps = { lat: sk.lat, lon: sk.lon, alt: p.coords.altitude, acc: p.coords.accuracy, spd: spd == null || isNaN(spd) ? null : spd, t: now }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
       er => { U.gpsErr = er.code === 1 ? 'Izin lokasi ditolak. Nyalain di pengaturan browser.' : er.code === 3 ? 'GPS belum ngunci, coba ke tempat terbuka' : 'Lokasi ga kebaca di tampilan ini'; gpsTampil() },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   } catch (e) { U.gpsErr = 'Lokasi ga kebaca di tampilan ini'; gpsTampil() }
 }
-function gpsStop() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
+function gpsStop() { if (gpsWatch != null && !LIVE.aktif) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
+const gpsSegar = () => U.gps && Date.now() - U.gps.t < 120000 ? U.gps : null;
 function gpsHtml() {
-  const g = U.gps, segar = g && Date.now() - g.t < 120000;
-  if (segar) {
+  const g = gpsSegar();
+  if (g) {
     const al = alamatUntuk(g);
-    const ket = !KAM.alamat ? 'alamat dimatiin, foto pakai koordinat' : al ? esc(al.join(', ')) : ALAMAT.jalan ? 'nyari nama tempat...' : esc(ALAMAT.gagal || 'nyari nama tempat...');
-    return `<span class="titikgps ok"></span><span><b class="mono">${dms(g.lat, 'N', 'S')} ${dms(g.lon, 'E', 'W')}</b><small class="redup">±${Math.round(g.acc)} m · ${ket}</small></span>`;
+    const ket = KAM.template !== 'alamat' ? (g.alt != null ? g.alt.toFixed(1) + ' m a.s.l.' : 'ketinggian belum kebaca') : !KAM.alamat ? 'nama tempat dimatiin' : al ? esc(al.join(', ')) : ALAMAT.jalan ? 'nyari nama tempat...' : esc(ALAMAT.gagal || 'nyari nama tempat...');
+    return `<span class="titikgps ok"></span><span><b class="mono">${g.lat >= 0 ? '+' : ''}${g.lat.toFixed(6)}, ${g.lon >= 0 ? '+' : ''}${g.lon.toFixed(6)}</b><small class="redup">±${Math.round(g.acc)} m · ${ket}</small></span>`;
   }
   if (U.gpsErr) return `<span class="titikgps mati"></span><span><b>GPS ga aktif</b><small class="redup">${esc(U.gpsErr)}. Foto tetap bisa, tanpa lokasi.</small></span>`;
   return `<span class="titikgps cari"></span><span><b>Nyari sinyal GPS...</b><small class="redup">Izinin akses lokasi kalau diminta</small></span>`;
 }
 function gpsTampil() { const el = $('#gps'); if (el) el.innerHTML = gpsHtml() }
+
+/* kompas & arah HP */
+function izinSensor() {
+  const p = [];
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) p.push(DeviceOrientationEvent.requestPermission().catch(() => {})) } catch (e) {}
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) p.push(DeviceMotionEvent.requestPermission().catch(() => {})) } catch (e) {}
+  return Promise.all(p);
+}
+function sensorMulai() {
+  if (sensorJalan) return; sensorJalan = true;
+  addEventListener('deviceorientation', e => { if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) HEAD.deg = e.webkitCompassHeading }, true);
+  addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) HEAD.deg = (360 - e.alpha) % 360 }, true);
+  addEventListener('devicemotion', e => {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    let x = a.x, y = a.y; if (IOS) { x = -x; y = -y }
+    if (Math.abs(x) > 5 && Math.abs(x) > Math.abs(y) * 1.4) ORI = x > 0 ? 'kiri' : 'kanan';
+    else if (Math.abs(y) > 5 && Math.abs(y) > Math.abs(x) * 1.4) ORI = 'p';
+  });
+}
+const oriAktif = () => ORI_PAKSA || ORI;
+
+/* gambar watermark (dipakai pratinjau live dan hasil foto) */
+function gambarKompas(c, cx, cy, R, h) {
+  // ala Timestamp Camera: jarum selalu ke atas (arah kamera), cincin huruf muter ngikutin utara
+  const lw = R * .2, r = R - lw / 2;
+  c.save(); c.translate(cx, cy);
+  c.lineWidth = lw; c.strokeStyle = 'rgba(112,112,112,.92)'; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#fff'; c.font = `italic 700 ${lw * .78}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { c.save(); c.rotate((a - h) * Math.PI / 180); c.fillText(t, 0, -r); c.restore() });
+  c.fillStyle = '#12B5D9'; c.beginPath(); c.moveTo(0, -R * .58); c.lineTo(R * .12, R * .6); c.lineTo(-R * .12, R * .6); c.closePath(); c.fill();
+  c.restore();
+}
+/* peta mini di dalam foto (ubin OpenStreetMap) */
+const UBIN = new Map(), PZ = 17, PV = 230;
+function ubin(x, y) {
+  const k = PZ + '/' + x + '/' + y; let t = UBIN.get(k);
+  if (!t) {
+    t = { img: new Image(), ok: false }; UBIN.set(k, t);
+    t.p = new Promise(res => { t.img.onload = () => { t.ok = true; res() }; t.img.onerror = () => { setTimeout(() => UBIN.delete(k), 20000); res() } });
+    t.img.crossOrigin = 'anonymous'; t.img.src = `https://tile.openstreetmap.org/${k}.png`;
+  }
+  return t;
+}
+function ubinPeta(g) {
+  const n = 256 * 2 ** PZ, px = (g.lon + 180) / 360 * n, lr = g.lat * Math.PI / 180, py = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n, list = [];
+  if (navigator.onLine) for (let x = Math.floor((px - PV / 2) / 256); x <= Math.floor((px + PV / 2) / 256); x++) for (let y = Math.floor((py - PV / 2) / 256); y <= Math.floor((py + PV / 2) / 256); y++) list.push({ x, y, t: ubin(x, y) });
+  return { px, py, list };
+}
+async function siapkanPeta(g) { if (!KAM.peta || !g) return; const { list } = ubinPeta(g); await Promise.race([Promise.all(list.map(o => o.t.p)), new Promise(r => setTimeout(r, 2500))]) }
+function gambarPeta(c, x, y, s, g) {
+  c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip();
+  c.fillStyle = 'rgba(150,168,196,.62)'; c.fillRect(x, y, s, s);
+  const { px, py, list } = ubinPeta(g), k = s / PV;
+  c.globalAlpha = .62; for (const o of list) if (o.t.ok) c.drawImage(o.t.img, x + s / 2 + (o.x * 256 - px) * k, y + s / 2 + (o.y * 256 - py) * k, 256 * k + 1, 256 * k + 1);
+  c.globalAlpha = 1; c.fillStyle = 'rgba(110,130,170,.18)'; c.fillRect(x, y, s, s);
+  const cx = x + s / 2, cy = y + s / 2;
+  c.fillStyle = 'rgba(120,160,230,.3)'; c.beginPath(); c.arc(cx, cy, s * .11, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, s * .042, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#7FA6E8'; c.beginPath(); c.arc(cx, cy, s * .03, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `400 ${s * .03}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillText('© OpenStreetMap', x + s * .03, y + s * .97);
+  c.restore();
+}
+function barisWM(d) {
+  const t = d.waktu, jam = [t.getHours(), t.getMinutes(), t.getSeconds()].map(pad);
+  const b = [];
+  if (KAM.template === 'koordinat') {
+    b.push(t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + jam.join(':'));
+    if (d.g) b.push(`${d.g.lat >= 0 ? '+' : ''}${d.g.lat.toFixed(6)},${d.g.lon >= 0 ? '+' : ''}${d.g.lon.toFixed(6)}` + (KAM.akurasi && d.g.acc != null ? ` ±${d.g.acc.toFixed(2)}m` : ''));
+    if (d.heading != null) b.push(`${Math.round(d.heading) % 360}° ${arah8(d.heading)}`);
+    if (d.wilayah) b.push(d.wilayah);
+    if (d.g && d.g.alt != null) b.push(`${d.g.alt.toFixed(1)} m a.s.l.`);
+    if (KAM.speed && d.g) b.push(`Speed:${((d.g.spd || 0) * 3.6).toFixed(1)}km/h`);
+  } else {
+    b.push(t.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + jam.join('.'));
+    if (d.alamat) b.push(...d.alamat); else if (d.g) b.push(`${dms(d.g.lat, 'N', 'S')} ${dms(d.g.lon, 'E', 'W')}`);
+  }
+  if (KAM.teks.trim()) b.push(KAM.teks.trim());
+  if (d.cat) b.push(d.cat);
+  return b;
+}
+function gambarWM(c, W, H, d) {
+  // ukuran diukur dari foto Timestamp Camera asli (2000x1500)
+  const m = Math.min(W, H);
+  if (KAM.kompas && d.heading != null) { const R = m * .099; gambarKompas(c, R + m * .002, R + m * .002, R, d.heading) }
+  const logos = LOGO_IMG.filter(Boolean);
+  if (logos.length) { const lh = m * .171, jeda = lh * .1, top = m * .025; let lx = W - m * .033; for (const im of logos.slice().reverse()) { const lw = im.width * lh / im.height; lx -= lw; c.drawImage(im, lx, top, lw, lh); lx -= jeda } }
+  const ps = KAM.peta && d.g ? m * .3 : 0;
+  if (ps) gambarPeta(c, 0, H - ps, ps, d.g);
+  const baris = barisWM(d), xR = W - m * .043, font = f => `400 ${f}px "Helvetica Neue", Helvetica, Arial, Roboto, sans-serif`;
+  let fs = m * .042;
+  c.save(); c.font = font(fs);
+  const lebar = Math.max(...baris.map(t => c.measureText(t).width)), muat = xR - (ps ? ps + m * .03 : m * .03);
+  if (lebar > muat) { fs *= muat / lebar; c.font = font(fs) }
+  c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = WARNA[KAM.warna] || '#fff';
+  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = fs * .12; c.shadowOffsetX = c.shadowOffsetY = Math.max(1, fs * .03);
+  const lh2 = fs * 1.11; let y = H - m * .05 - (baris.length - 1) * lh2;
+  for (const t of baris) { c.fillText(t, xR, y); y += lh2 }
+  c.restore();
+}
+const dataWM = waktu => { const g = gpsSegar(); return { waktu, g, alamat: KAM.template === 'alamat' ? alamatUntuk(g) : null, wilayah: KAM.template === 'koordinat' ? wilayahUntuk(g) : null, heading: HEAD.deg, cat: U.kCat.trim() } };
+
+/* hasil foto */
+async function selesaiFoto(cv, waktu, d) {
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+  const nama = namaBerkas(waktu, 'jpg');
+  tambahGaleri({ url: URL.createObjectURL(blob), blob, nama, gps: !!d.g, alamat: !!d.alamat, cat: d.cat });
+}
+function tambahGaleri(item) {
+  U.foto = item;
+  U.galeri = [item].concat(U.galeri || []); U.galeri.slice(12).forEach(x => URL.revokeObjectURL(x.url)); U.galeri = U.galeri.slice(0, 12);
+  sukses();
+}
+const namaBerkas = (w, ext) => `OMC_${w.getFullYear()}${pad(w.getMonth() + 1)}${pad(w.getDate())}_${pad(w.getHours())}${pad(w.getMinutes())}${pad(w.getSeconds())}.${ext}`;
+
+/* rekam video: frame kamera + watermark digambar ke kanvas, kanvasnya direkam */
+function mimeVideo() {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+  for (const t of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']) { try { if (MediaRecorder.isTypeSupported(t)) return t } catch (e) {} }
+  return '';
+}
+async function rekamMulai() {
+  const mime = mimeVideo(); if (mime === null) { toast('Rekam video ga bisa di browser ini'); return }
+  if (!await hitungMundur()) return;
+  const v = $('#vid'); if (!v || !v.videoWidth) { toast('Kameranya belum siap'); return }
+  const putar = putarPerlu(), r = rasioAktif(), genap = x => Math.max(2, Math.round(x / 2) * 2);
+  const p = potongRasio(v.videoWidth, v.videoHeight, uiLanskap() ? r : 1 / r), dg = LIVE.digital || 1;
+  const sw0 = p.sw / dg, sh0 = p.sh / dg, sx0 = p.sx + (p.sw - sw0) / 2, sy0 = p.sy + (p.sh - sh0) / 2;
+  const sk = Math.min(1920 / Math.max(sw0, sh0), Math.max(1, dg)), sw = genap(sw0 * sk), sh = genap(sh0 * sk);
+  const cv = document.createElement('canvas'); cv.className = 'rek-kanvas';
+  if (putar) { cv.width = sh; cv.height = sw } else { cv.width = sw; cv.height = sh }
+  document.body.append(cv);
+  const c = cv.getContext('2d'), wm = document.createElement('canvas'); wm.width = cv.width; wm.height = cv.height;
+  const wc = wm.getContext('2d'); let wmT = 0, frT = 0;
+  const frame = () => {
+    if (putar) { c.save(); if (putar === 'kiri') { c.translate(0, cv.height); c.rotate(-Math.PI / 2) } else { c.translate(cv.width, 0); c.rotate(Math.PI / 2) } }
+    c.drawImage(v, sx0, sy0, sw0, sh0, 0, 0, sw, sh); if (putar) c.restore();
+    if (Date.now() - wmT > 400) { wmT = Date.now(); wc.clearRect(0, 0, wm.width, wm.height); gambarWM(wc, wm.width, wm.height, dataWM(new Date())) }
+    c.drawImage(wm, 0, 0);
+  };
+  const waktu = new Date(), d0 = dataWM(waktu);
+  await siapkanPeta(d0.g); frame();
+  const kecil = document.createElement('canvas'), ks = 240 / Math.max(cv.width, cv.height); kecil.width = Math.round(cv.width * ks); kecil.height = Math.round(cv.height * ks);
+  kecil.getContext('2d').drawImage(cv, 0, 0, kecil.width, kecil.height);
+  const poster = kecil.toDataURL('image/jpeg', .8);
+  const vs = cv.captureStream(30), ms = new MediaStream([...vs.getVideoTracks(), ...(LIVE.stream ? LIVE.stream.getAudioTracks() : [])]);
+  let rec; try { rec = new MediaRecorder(ms, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 8e6 })) } catch (e) { cv.remove(); toast('Rekam video ga bisa dimulai'); return }
+  const potongan = []; rec.ondataavailable = e => { if (e.data && e.data.size) potongan.push(e.data) };
+  rec.onstop = () => {
+    vs.getTracks().forEach(t => t.stop()); cv.remove();
+    const type = (rec.mimeType || mime || 'video/mp4').split(';')[0], blob = new Blob(potongan, { type });
+    if (!blob.size) { toast('Videonya kosong, coba rekam lagi'); return }
+    tambahGaleri({ video: true, poster, url: URL.createObjectURL(blob), blob, nama: namaBerkas(waktu, /webm/.test(type) ? 'webm' : 'mp4'), gps: !!d0.g, cat: d0.cat, detik: Math.round((Date.now() - LIVE_t0) / 1000) });
+    if (LIVE.aktif) liveLabel(); else if (view() === 'kamera') render();
+  };
+  const LIVE_t0 = Date.now();
+  LIVE.rekam = { rec, putar, t0: LIVE_t0, raf: 0 };
+  const loop = () => {
+    const R = LIVE.rekam; if (!R || R.rec !== rec) return;
+    const now = performance.now(); if (now - frT > 30) { frT = now; frame() }
+    const dt = Math.floor((Date.now() - R.t0) / 1000), el = $('#l-durasi'); if (el) el.textContent = `● ${pad(Math.floor(dt / 60))}:${pad(dt % 60)}`;
+    R.raf = requestAnimationFrame(loop);
+  };
+  rec.start(1000); bunyi(990, .08, .08); loop(); liveLabel();
+}
+function rekamStop() {
+  const R = LIVE.rekam; if (!R) return;
+  cancelAnimationFrame(R.raf); LIVE.rekam = null;
+  try { R.rec.stop() } catch (e) {}
+  bunyi(660, .08, .08); if ($('#rana')) liveLabel();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) rekamStop() });
 function muatGambar(src) { return new Promise((ok, gagal) => { const img = new Image(); img.onload = () => ok(img); img.onerror = gagal; img.src = typeof src === 'string' ? src : URL.createObjectURL(src) }) }
+function potongRasio(w, h, paksa) { const r = RASIO[KAM.rasio] || 16 / 9, t = paksa || (h > w ? 1 / r : r); let sw = w, sh = w / t; if (sh > h) { sh = h; sw = h * t } return { sx: (w - sw) / 2, sy: (h - sh) / 2, sw, sh } }
 async function prosesFoto(file) {
   U.foto = { proses: true }; render();
   try {
     const waktu = new Date(file.lastModified && Math.abs(Date.now() - file.lastModified) < 600000 ? file.lastModified : Date.now());
-    const g = U.gps && Math.abs(waktu - U.gps.t) < 120000 ? U.gps : null;
-    const alamat = alamatUntuk(g);
     let src; try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch (e) { src = await muatGambar(file) }
-    const sk = Math.min(1, 2560 / Math.max(src.width, src.height)), W = Math.round(src.width * sk), Ht = Math.round(src.height * sk);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = Ht;
-    const c = cv.getContext('2d'); c.drawImage(src, 0, 0, W, Ht);
-    // logo di kanan atas, urut kiri ke kanan sesuai urutan upload
-    const logos = (await Promise.all(LOGO.map(s => muatGambar(s).catch(() => null)))).filter(Boolean);
-    if (logos.length) {
-      const lh = Math.min(W, Ht) * .15, jeda = lh * .14, m = W * .016;
-      let lx = W - m;
-      for (const im of logos.slice().reverse()) { const lw = im.width * lh / im.height; lx -= lw; c.drawImage(im, lx, m, lw, lh); lx -= jeda }
-    }
-    // teks rata kanan bawah: tanggal jam, alamat (atau koordinat), catatan
-    const fs = Math.max(W * .0275, Ht * .02);
-    const baris = [waktu.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + [waktu.getHours(), waktu.getMinutes(), waktu.getSeconds()].map(pad).join('.')];
-    if (alamat) baris.push(...alamat); else if (g) baris.push(`${dms(g.lat, 'N', 'S')} ${dms(g.lon, 'E', 'W')}`);
-    if (U.kCat.trim()) baris.push(U.kCat.trim());
-    try { await document.fonts.load(`400 ${Math.round(fs)}px Roboto`) } catch (e) {}
-    c.font = `400 ${fs}px Roboto, "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
-    c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = fs * .16; c.shadowOffsetX = c.shadowOffsetY = Math.max(1, fs * .04);
-    const lineH = fs * 1.22, xR = W - W * .012;
-    let y = Ht - W * .014 - (baris.length - 1) * lineH;
-    for (const t of baris) { c.fillText(t, xR, y); y += lineH }
-    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
-    if (U.foto && U.foto.url) URL.revokeObjectURL(U.foto.url);
-    const nama = `OMC_${waktu.getFullYear()}${pad(waktu.getMonth() + 1)}${pad(waktu.getDate())}_${pad(waktu.getHours())}${pad(waktu.getMinutes())}${pad(waktu.getSeconds())}.jpg`;
-    U.foto = { url: URL.createObjectURL(blob), blob, nama, gps: !!g, alamat: !!alamat, cat: U.kCat.trim() };
-    sukses();
+    const p = potongRasio(src.width, src.height), sk = Math.min(1, 3000 / Math.max(p.sw, p.sh));
+    const cv = document.createElement('canvas'); cv.width = Math.round(p.sw * sk); cv.height = Math.round(p.sh * sk);
+    const c = cv.getContext('2d'); c.drawImage(src, p.sx, p.sy, p.sw, p.sh, 0, 0, cv.width, cv.height);
+    try { await document.fonts.load('400 40px Roboto') } catch (e) {}
+    const d = dataWM(waktu); await siapkanPeta(d.g); gambarWM(c, cv.width, cv.height, d);
+    await selesaiFoto(cv, waktu, d);
   } catch (e) { U.foto = null; toast('Fotonya ga bisa diproses, coba lagi') }
   render();
+}
+
+/* kamera live ala Timestamp Camera */
+const LIVE = { aktif: false, stream: null, loop: 0, facing: 'environment', zoom: 1, digital: 1, lensa: {}, timer: 0, hitung: 0, sheet: false, torch: false, bisaTorch: false, mode: 'foto', rekam: null, tanpaSuara: false };
+const rasioAktif = () => LIVE.mode === 'video' ? 16 / 9 : RASIO[KAM.rasio] || 4 / 3;
+U.galeri = U.galeri || [];
+const IK = {
+  flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 10a4 4 0 0 1 7-1.5M15.5 14a4 4 0 0 1-7 1.5"/><path d="M15.5 6.5v2h-2M8.5 17.5v-2h2"/></svg>',
+  timer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>',
+  kilat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
+  setel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="8" r="1.8" fill="currentColor"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/><circle cx="18" cy="10" r="1.8" fill="currentColor"/></svg>',
+  tutup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>'
+};
+const RASIO_NAMA = { '16:9': '16:9', '4:3': '4:3', '1:1': 'Persegi' };
+async function bukaStream() {
+  if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop());
+  const vidMode = LIVE.mode === 'video', v = vidMode ? { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } };
+  const lensa = LIVE.facing === 'environment' ? LIVE.lensa[LIVE.zoom] : null;
+  if (lensa) v.deviceId = { exact: lensa }; else v.facingMode = { ideal: LIVE.facing };
+  let s;
+  if (vidMode) { try { s = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); LIVE.tanpaSuara = false } catch (e) { s = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); if (!LIVE.tanpaSuara) toast('Mic ga diizinin, video direkam tanpa suara'); LIVE.tanpaSuara = true } }
+  else s = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });
+  LIVE.stream = s;
+  try {
+    const dev = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'), lb = d => (d.label || '').toLowerCase();
+    const uw = dev.find(d => /ultra/.test(lb(d))), tele = dev.find(d => /tele/.test(lb(d))), lebar = dev.find(d => /(back|rear|belakang)/.test(lb(d)) && !/(ultra|tele|dual|triple)/.test(lb(d)));
+    LIVE.lensa = { 0.5: uw && uw.deviceId, 1: lebar && lebar.deviceId, 2: tele && tele.deviceId };
+  } catch (e) {}
+  const tr = s.getVideoTracks()[0], cap = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+  LIVE.bisaTorch = !!cap.torch && LIVE.facing === 'environment'; LIVE.torch = false; LIVE.digital = 1;
+  if (LIVE.facing === 'environment' && !lensa && LIVE.zoom !== 1) {
+    if (cap.zoom && LIVE.zoom >= cap.zoom.min && LIVE.zoom <= cap.zoom.max) { try { await tr.applyConstraints({ advanced: [{ zoom: LIVE.zoom }] }) } catch (e) { if (LIVE.zoom > 1) LIVE.digital = LIVE.zoom } }
+    else if (LIVE.zoom > 1) LIVE.digital = LIVE.zoom;
+    else if (!LIVE.lensa[0.5]) { LIVE.zoom = 1; toast('Lensa 0.5 ga kebaca di browser ini') }
+    else return bukaStream();
+  }
+  const vid = $('#vid'); if (vid) { vid.srcObject = s; try { await vid.play() } catch (e) {} }
+  liveLabel();
+}
+async function liveBuka() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast('Kamera live ga bisa di sini. Pakai "Kamera bawaan HP".'); return }
+  const izin = izinSensor(); // harus dipanggil langsung dari ketukan
+  sensorMulai();
+  const el = document.createElement('div'); el.className = 'live'; el.id = 'live';
+  el.innerHTML = `<div class="l-atas">
+      <button type="button" class="l-ik" data-lflip aria-label="Ganti kamera depan atau belakang">${IK.flip}</button>
+      <button type="button" class="l-ik" data-ltimer aria-label="Timer">${IK.timer}<small id="l-timer"></small></button>
+      <button type="button" class="l-ik" data-ltorch aria-label="Lampu" hidden>${IK.kilat}</button>
+      <button type="button" class="l-ik" data-lsetel aria-label="Pengaturan watermark">${IK.setel}</button>
+      <button type="button" class="l-ik" data-livetutup aria-label="Tutup kamera">${IK.tutup}</button><div class="l-durasi" id="l-durasi" hidden></div></div>
+    <div class="l-tengah"><div class="bingkai" id="bingkai"><video id="vid" playsinline muted autoplay></video><canvas id="wmc"></canvas><i class="silang"></i><div class="l-hitung" id="l-hitung" hidden></div></div></div>
+    <div class="l-zoom" id="l-zoom"></div>
+    <div class="l-mode" id="l-mode"></div>
+    <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" id="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
+    <div class="l-sheet" id="l-sheet" hidden></div>`;
+  document.body.append(el); document.body.classList.add('ada-live');
+  try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
+  await izin;
+  LIVE.aktif = true; gpsMulai(); liveLabel();
+  const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
+  gambar();
+}
+function liveTutup() {
+  rekamStop();
+  LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
+  if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null;
+  const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
+  if (view() !== 'kamera') gpsStop();
+}
+function liveLabel() {
+  const z = $('#l-zoom'); if (!z) return;
+  z.innerHTML = (LIVE.facing === 'environment' ? [0.5, 1, 2] : [1]).map(v => `<button type="button" data-lzoom="${v}" aria-pressed="${LIVE.zoom === v}">${v.toFixed(1)}${LIVE.zoom === v ? '×' : ''}</button>`).join('');
+  $('#l-mode').innerHTML = `<button type="button" data-lmode="video" aria-pressed="${LIVE.mode === 'video'}">Video</button>` + Object.keys(RASIO).map(k => `<button type="button" data-lrasio="${k}" aria-pressed="${LIVE.mode === 'foto' && KAM.rasio === k}">${RASIO_NAMA[k]}</button>`).join('');
+  const rn = $('#rana'); rn.classList.toggle('vid', LIVE.mode === 'video'); rn.classList.toggle('rek', !!LIVE.rekam); rn.setAttribute('aria-label', LIVE.mode === 'video' ? (LIVE.rekam ? 'Stop rekam' : 'Mulai rekam') : 'Jepret');
+  $('#l-durasi').hidden = !LIVE.rekam; $('#live').classList.toggle('rekam', !!LIVE.rekam);
+  $('#l-timer').textContent = LIVE.timer ? LIVE.timer + 's' : '';
+  $('[data-ltimer]').setAttribute('aria-pressed', String(!!LIVE.timer));
+  const t = $('[data-ltorch]'); t.hidden = !LIVE.bisaTorch; t.setAttribute('aria-pressed', String(LIVE.torch));
+  $('#l-tpl').innerHTML = KAM.template === 'koordinat' ? 'GPS<br>KOOR' : 'ALA<br>MAT';
+  const th = $('#l-thumb'), f = U.galeri[0]; th.style.backgroundImage = f ? `url("${f.poster || f.url}")` : ''; th.classList.toggle('ada', !!f); th.textContent = U.galeri.length > 1 ? U.galeri.length : '';
+  $('#l-sheet').hidden = !LIVE.sheet; if (LIVE.sheet) $('#l-sheet').innerHTML = sheetHtml();
+}
+function sheetHtml() {
+  return `<div class="baris"><b style="font-size:16px">Watermark</b><span class="spasi"></span><button type="button" class="chip" data-lsetel>Selesai</button></div>
+    <div class="baris">${[['koordinat', 'Koordinat'], ['alamat', 'Alamat']].map(([k, n]) => `<button type="button" class="chip" data-lsf="${k}" aria-pressed="${KAM.template === k}">${n}</button>`).join('')}</div>
+    <div class="baris"><button type="button" class="chip" data-lsk="kompas" aria-pressed="${KAM.kompas}">Kompas</button><button type="button" class="chip" data-lsk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-lsk="alamat" aria-pressed="${KAM.alamat}">Nama tempat</button>` : `<button type="button" class="chip" data-lsk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-lsk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-lsk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+    <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
+    <label class="isi">Teks bawah<input class="in" id="live-teks" maxlength="60" value="${esc(KAM.teks)}" style="font-size:16px"></label>
+    <label class="isi">Catatan<input class="in" id="live-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:16px"></label>
+    <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-lcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
+    <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Arah foto</span><div class="baris">${[[null, 'Otomatis'], ['p', 'Potret'], ['kiri', 'Lanskap ⟲'], ['kanan', 'Lanskap ⟳']].map(([k, n]) => `<button type="button" class="chip" data-lsa="${k || ''}" aria-pressed="${ORI_PAKSA === k}">${n}</button>`).join('')}</div>
+      <p class="redup" style="font-size:12px">Otomatis = ikut sensor miring HP. Pilih manual kalau arahnya kebalik.</p></div>
+    <p class="redup" style="font-size:12px">Logo diatur di halaman kamera, di bawah tombol Buka kamera.</p>`;
+}
+const uiLanskap = () => matchMedia('(orientation: landscape)').matches;
+function putarPerlu() { if (LIVE.rekam) return LIVE.rekam.putar; const o = oriAktif(); return o !== 'p' && !uiLanskap() ? o : null }
+function livePratinjau() {
+  const bk = $('#bingkai'), cv = $('#wmc'), vid = $('#vid'); if (!bk || !cv) return;
+  const r = rasioAktif(); bk.style.setProperty('--r', uiLanskap() ? r : 1 / r);
+  if (vid) vid.style.transform = (LIVE.facing === 'user' ? 'scaleX(-1) ' : '') + (LIVE.digital > 1 ? `scale(${LIVE.digital})` : '');
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(bk.clientWidth * dpr), Hh = Math.round(bk.clientHeight * dpr);
+  if (!W || !Hh) return;
+  if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh }
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
+  const d = dataWM(new Date()), putar = putarPerlu();
+  if (!putar) { gambarWM(c, W, Hh, d); return }
+  const L = document.createElement('canvas'); L.width = Hh; L.height = W; gambarWM(L.getContext('2d'), Hh, W, d);
+  if (putar === 'kiri') { c.translate(W, 0); c.rotate(Math.PI / 2) } else { c.translate(0, Hh); c.rotate(-Math.PI / 2) }
+  c.drawImage(L, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+}
+async function hitungMundur() {
+  if (!LIVE.timer) return true;
+  const h = $('#l-hitung');
+  for (let s = LIVE.timer; s > 0; s--) { if (!LIVE.aktif) { LIVE.hitung = 0; return false } LIVE.hitung = s; h.hidden = false; h.textContent = s; bunyi(880, .06, .08); await new Promise(r => setTimeout(r, 1000)) }
+  LIVE.hitung = 0; h.hidden = true; return LIVE.aktif;
+}
+async function liveJepret() {
+  if (LIVE.hitung) return;
+  if (LIVE.mode === 'video') { if (LIVE.rekam) rekamStop(); else rekamMulai(); return }
+  if (!await hitungMundur()) return;
+  const v = $('#vid'); if (!v || !v.videoWidth) { toast('Kameranya belum siap'); return }
+  const waktu = new Date(), d = dataWM(waktu), putar = putarPerlu(), r = rasioAktif();
+  const p = potongRasio(v.videoWidth, v.videoHeight, uiLanskap() ? r : 1 / r), dg = LIVE.digital || 1;
+  const sw0 = p.sw / dg, sh0 = p.sh / dg, sx0 = p.sx + (p.sw - sw0) / 2, sy0 = p.sy + (p.sh - sh0) / 2;
+  const sk = dg > 1 ? Math.min(dg, 3000 / Math.max(sw0, sh0)) : 1, sw = Math.round(sw0 * sk), sh = Math.round(sh0 * sk);
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  if (putar) { cv.width = sh; cv.height = sw; if (putar === 'kiri') { c.translate(0, cv.height); c.rotate(-Math.PI / 2) } else { c.translate(cv.width, 0); c.rotate(Math.PI / 2) } }
+  else { cv.width = sw; cv.height = sh }
+  c.drawImage(v, sx0, sy0, sw0, sh0, 0, 0, sw, sh); c.setTransform(1, 0, 0, 1, 0, 0);
+  await siapkanPeta(d.g); gambarWM(c, cv.width, cv.height, d);
+  const bk = $('#bingkai'); if (bk) { bk.classList.remove('kilat'); void bk.offsetWidth; bk.classList.add('kilat') }
+  bunyi(1200, .05, .08);
+  await selesaiFoto(cv, waktu, d);
+  liveLabel();
 }
 async function tambahLogo(file) {
   try {
     const im = await muatGambar(file), h = Math.min(320, im.height), w = Math.round(im.width * h / im.height);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
-    LOGO = LOGO.concat(cv.toDataURL('image/png')).slice(0, 4); ls.set('omc-logo', LOGO); toast('Logo ditambah'); render();
+    LOGO = LOGO.concat(cv.toDataURL('image/png')).slice(0, 4); ls.set('omc-logo', LOGO); muatLogo(); toast('Logo ditambah'); render();
   } catch (e) { toast('Logo ga bisa dibaca') }
+}
+async function simpanSemua() {
+  const files = U.galeri.map(f => new File([f.blob], f.nama, { type: f.blob.type || 'image/jpeg' }));
+  try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  toast('Simpan semua ga bisa di sini, simpan satu-satu ya');
 }
 async function simpanFoto() {
   const f = U.foto; if (!f || !f.blob) return;
-  const file = new File([f.blob], f.nama, { type: 'image/jpeg' });
+  const file = new File([f.blob], f.nama, { type: f.blob.type || 'image/jpeg' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
   if (dl) { try { await dl.save({ filename: f.nama, data: f.blob }); toast('Foto disimpan') } catch (e) { toast('Fotonya ga jadi disimpan') } return }
@@ -620,25 +977,33 @@ async function simpanFoto() {
 H.kamera = () => {
   const c = hitung(), f = U.foto;
   const belumAbsen = c && c.modeAbsen && c.hariSet.has(c.t) && !c.absen.has(c.t);
+  const ikonKam = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
   return `<div class="tumpuk">
-    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto dengan cap waktu</h1></div>
+    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto &amp; video cap waktu</h1></div>
     <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
-    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px"><img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">
-      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan ke galeri</button><label class="btn garis" for="cam">Foto lagi</label></div>
+    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px">${f.video ? `<video class="hasilfoto" src="${f.url}" poster="${f.poster}" controls playsinline></video>` : `<img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">`}
+      ${U.galeri.length > 1 ? `<div class="strip">${U.galeri.map((g, i) => `<button type="button" data-fpilih="${i}" aria-pressed="${g === f}" aria-label="${g.video ? 'Video' : 'Foto'} ${i + 1}"><img src="${g.poster || g.url}" alt="">${g.video ? '<b class="strip-vid">▶</b>' : ''}</button>`).join('')}</div>` : ''}
+      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan ${f.video ? 'video' : 'foto'} ini</button><button class="btn garis" type="button" data-livebuka>${f.video ? 'Rekam' : 'Foto'} lagi</button></div>
+      ${U.galeri.length > 1 ? `<button class="btn utama" type="button" data-fsemua>Simpan semua (${U.galeri.length})</button>` : ''}
       ${belumAbsen && /absen/i.test(f.cat || '') ? `<button class="btn utama" type="button" data-absen="${c.t}">Tandai udah absen hari ini</button>` : ''}
-      ${f.gps ? (f.alamat || !KAM.alamat ? '' : '<p class="redup" style="font-size:12px">Nama tempat belum kebaca pas jepret, jadi fotonya pakai koordinat.</p>') : '<p class="redup" style="font-size:12px">Foto ini ga ada lokasinya karena GPS belum kebaca pas jepret.</p>'}</section>` : ''}
+      ${f.gps ? '' : `<p class="redup" style="font-size:12px">${f.video ? 'Video' : 'Foto'} ini ga ada lokasinya karena GPS belum kebaca pas ${f.video ? 'mulai rekam' : 'jepret'}.</p>`}</section>` : ''}
     <section class="kartu tumpuk" style="gap:12px">
-      <label class="isi">Catatan di foto (opsional)<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1"></label>
-      <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-kcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
-      ${f && !f.proses ? '' : `<label class="btn mint penuh" for="cam" style="min-height:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>Buka kamera</label>`}
-      <label class="btn garis penuh" for="gal">Pilih foto dari galeri</label>
+      ${f && !f.proses ? '' : `<button class="btn mint penuh" type="button" data-livebuka style="min-height:56px">${ikonKam}Buka kamera</button>`}
+      <div class="dua"><label class="btn garis" for="cam">Kamera bawaan HP</label><label class="btn garis" for="gal">Dari galeri</label></div>
+      <p class="redup" style="font-size:12px">"Buka kamera" nampilin cap waktu sebelum jepret dan ikut muter pas HP dimiringin. "Kamera bawaan HP" kualitasnya paling tinggi, cap waktunya ditempel abis jepret.</p>
     </section>
-    <section class="kartu tumpuk" style="gap:10px"><span class="label">Pengaturan foto</span>
-      <div class="baris"><button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button></div>
-      <p class="redup" style="font-size:12px">${KAM.alamat ? 'Koordinat diubah jadi nama desa, kecamatan, kabupaten, dan provinsi lewat OpenStreetMap. Butuh internet sekali di tiap lokasi baru, abis itu kesimpen di HP.' : 'Foto cuma pakai koordinat GPS, ga ada yang dikirim ke internet.'}</p>
+    <section class="kartu tumpuk" style="gap:12px"><span class="label">Pengaturan foto</span>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Format</span><div class="baris"><button type="button" class="chip" data-ktpl="koordinat" aria-pressed="${KAM.template === 'koordinat'}">Koordinat</button><button type="button" class="chip" data-ktpl="alamat" aria-pressed="${KAM.template === 'alamat'}">Alamat</button></div>
+        <p class="redup" style="font-size:12px">${KAM.template === 'koordinat' ? 'Tanggal & jam, koordinat, arah, ketinggian, teks bawah. Bisa ditambah akurasi, kabupaten, dan kecepatan (buat di pesawat).' : 'Tanggal & jam, nama desa sampai provinsi (lewat OpenStreetMap, butuh internet sekali per lokasi baru), teks bawah.'}</p></div>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Rasio</span><div class="baris">${Object.keys(RASIO).map(k => `<button type="button" class="chip" data-krasio="${k}" aria-pressed="${KAM.rasio === k}">${k}</button>`).join('')}</div></div>
+      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button><button type="button" class="chip" data-ksk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : `<button type="button" class="chip" data-ksk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-ksk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-ksk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+      <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
+      <label class="isi">Teks bawah<input class="in" id="k-teks" maxlength="60" value="${esc(KAM.teks)}" placeholder="mis. PT. SMART CAKRAWALA AVIATION" style="font-size:14px"></label>
+      <label class="isi">Catatan (opsional, di baris paling bawah)<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:14px"></label>
+      <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-kcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
       <span class="label" style="margin-top:4px">Logo di kanan atas</span>
       <div class="logos">${LOGO.map((s, i) => `<span class="logo-item"><img src="${s}" alt="Logo ${i + 1}"><button type="button" class="mini" data-logohapus="${i}" aria-label="Hapus logo ${i + 1}">✕</button></span>`).join('')}${LOGO.length < 4 ? '<label class="logo-tambah" for="logo-in">+ Logo</label>' : ''}</div>
-      <p class="redup" style="font-size:12px">Upload logo satu-satu sesuai urutan dari kiri (misalnya BNPB, BMKG, Smart Aviation). Pakai file PNG berlatar transparan biar rapi.</p>
+      <p class="redup" style="font-size:12px">Upload satu-satu urut dari kiri (BNPB, BMKG, Smart Aviation). PNG berlatar transparan paling rapi.</p>
     </section>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden><input type="file" id="logo-in" accept="image/*" hidden>
   </div>`;
@@ -658,14 +1023,14 @@ function render(gulir) {
   const cfg = cfgAktif(); $('#base').textContent = (cfg && cfg.base ? cfg.base + ' · ' : '') + 'FS';
   if (v === 'rekap') simulasi();
   naik();
-  if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih', 'k-cat'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
+  if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih', 'k-cat', 'k-teks'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
   if (gulir) window.scrollTo(0, 0);
 }
 function naik() {
   const kurangi = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $$('[data-naik]').forEach(el => { const ke = +el.dataset.naik, dari = U.tampil.naik ?? 0; U.tampil.naik = ke; if (kurangi || dari === ke) { el.textContent = rp(ke); return } const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = rp(dari + (ke - dari) * e); if (p < 1 && el.isConnected) requestAnimationFrame(f) }; requestAnimationFrame(f) });
 }
-window.addEventListener('hashchange', () => { U.ubah = null; U.formAtur = null; U.dmode = null; render(true) });
+window.addEventListener('hashchange', () => { if (LIVE.aktif) liveTutup(); U.ubah = null; U.formAtur = null; U.dmode = null; render(true) });
 setInterval(() => { if (SW) $$('[data-swjam]').forEach(el => el.textContent = jamStop(Date.now() - SW.t0)) }, 500);
 
 /* ---------- aksi ---------- */
@@ -703,7 +1068,31 @@ document.addEventListener('click', async e => {
   if (d.hapus) { hapus(d.hapus); return }
   if (d.kcat) { U.kCat = U.kCat === d.kcat ? '' : d.kcat; render(); return }
   if ('kalamat' in d) { KAM.alamat = !KAM.alamat; ls.set('omc-kam', KAM); if (KAM.alamat && U.gps) cariAlamat(U.gps); render(); return }
-  if (d.logohapus) { LOGO = LOGO.filter((_, i) => i !== +d.logohapus); ls.set('omc-logo', LOGO); render(); return }
+  if (d.logohapus) { LOGO = LOGO.filter((_, i) => i !== +d.logohapus); ls.set('omc-logo', LOGO); muatLogo(); render(); return }
+  if ('livebuka' in d) { liveBuka(); return }
+  if (LIVE.rekam && ['lflip', 'lzoom', 'lrasio', 'lmode', 'lsetel', 'lthumb', 'livetpl', 'ltimer'].some(k => k in d)) { toast('Stop rekam dulu'); return }
+  if (d.lmode) { if (LIVE.mode !== 'video') { LIVE.mode = 'video'; liveLabel(); bukaStream().catch(() => toast('Kamera video ga bisa dibuka')) } return }
+  if ('lflip' in d) { LIVE.facing = LIVE.facing === 'environment' ? 'user' : 'environment'; LIVE.zoom = 1; bukaStream().catch(() => toast('Kamera yang satunya ga bisa dibuka')); return }
+  if ('ltimer' in d) { LIVE.timer = LIVE.timer === 0 ? 3 : LIVE.timer === 3 ? 10 : 0; liveLabel(); return }
+  if ('ltorch' in d) { LIVE.torch = !LIVE.torch; const tr = LIVE.stream && LIVE.stream.getVideoTracks()[0]; if (tr) tr.applyConstraints({ advanced: [{ torch: LIVE.torch }] }).catch(() => {}); liveLabel(); return }
+  if ('lsetel' in d) { LIVE.sheet = !LIVE.sheet; liveLabel(); return }
+  if (d.lzoom) { LIVE.zoom = +d.lzoom; bukaStream().catch(() => { LIVE.zoom = 1; bukaStream().catch(() => {}) }); return }
+  if (d.lrasio) { KAM.rasio = d.lrasio; simpanKAM(); if (LIVE.mode !== 'foto') { LIVE.mode = 'foto'; bukaStream().catch(() => {}) } liveLabel(); return }
+  if ('lthumb' in d) { if (U.galeri.length) { liveTutup(); if (view() !== 'kamera') location.hash = 'kamera'; else render() } return }
+  if (d.lsf) { KAM.template = d.lsf; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
+  if (d.lsk) { KAM[d.lsk] = !KAM[d.lsk]; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
+  if (d.lwarna) { KAM.warna = d.lwarna; simpanKAM(); liveLabel(); if (!LIVE.aktif) render(); return }
+  if (d.lcat) { U.kCat = U.kCat === d.lcat ? '' : d.lcat; liveLabel(); return }
+  if ('lsa' in d) { ORI_PAKSA = d.lsa || null; liveLabel(); return }
+  if (d.fpilih) { U.foto = U.galeri[+d.fpilih]; render(); return }
+  if ('fsemua' in d) { simpanSemua(); return }
+  if ('livetutup' in d) { liveTutup(); return }
+  if ('livejepret' in d) { liveJepret(); return }
+  if ('livetpl' in d) { KAM.template = KAM.template === 'koordinat' ? 'alamat' : 'koordinat'; simpanKAM(); liveLabel(); if (U.gps) cariAlamat(U.gps); return }
+  if (d.ktpl) { KAM.template = d.ktpl; simpanKAM(); if (U.gps) cariAlamat(U.gps); render(); return }
+  if (d.krasio) { KAM.rasio = d.krasio; simpanKAM(); render(); return }
+  if (d.ksk) { KAM[d.ksk] = !KAM[d.ksk]; simpanKAM(); if (U.gps) cariAlamat(U.gps); render(); return }
+  if ('kkompas' in d) { KAM.kompas = !KAM.kompas; simpanKAM(); render(); return }
   if ('fsimpan' in d) { simpanFoto(); return }
   if (d.dmode) { U.dmode = d.dmode; simpanFormAtur(); render(); return }
   if (d.absen) {
@@ -749,6 +1138,9 @@ document.addEventListener('input', e => {
   else if (id === 'k-in') { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : ''; U.rp2 = el.value; if (c) $('#k-out').textContent = dur(Math.round(n / c.cfg.fhRate * 60)) }
   else if (id === 's-j') { U.sJam = +el.value; simulasi() }
   else if (id === 's-h') { U.sHari = +el.value; simulasi() }
+  else if (id === 'k-teks') { KAM.teks = el.value; simpanKAM() }
+  else if (id === 'live-cat') { U.kCat = el.value }
+  else if (id === 'live-teks') { KAM.teks = el.value; simpanKAM() }
   else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
   else if (id === 'pulih') { U.pulih = el.value; const b = $('[data-pulih]'); if (b) b.disabled = !el.value.trim() }
   else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
