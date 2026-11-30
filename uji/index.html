@@ -1567,6 +1567,8 @@ H.track = () => {
       ${hitung() ? `<div class="dua"><button class="btn garis" type="button" data-tcatat="track">Jadi sortie (durasi track)</button>${adaUdara ? '<button class="btn garis" type="button" data-tcatat="udara">Jadi sortie (waktu di udara)</button>' : ''}</div>` : ''}
     </section>` : ''}
     ${(() => { const rw = riwayat().filter(r => r.t0 !== TRK.t0 || TRK.aktif); if (!rw.length) return ''; return `<section class="tumpuk" style="gap:8px"><span class="label">Riwayat track</span>${rw.map(r => { const n = r.pts.length, jr = r.pts.reduce((a, p, i) => i && !(r.seg || []).includes(i) ? a + jarakM({ lat: r.pts[i - 1][0], lon: r.pts[i - 1][1] }, { lat: p[0], lon: p[1] }) : a, 0); const d = new Date(r.t0); return `<div class="kartu trk-rw"><button type="button" class="trk-rw-buka" data-trw="${r.t0}"><b>${d.getDate()} ${BULAN_EN[d.getMonth()]} · S${r.s}${r.bahan ? ' ' + esc(r.bahan) : ''}</b><small class="redup">${jamDari(r.t0)}–${jamDari(r.t1 || r.t0)} · ${dur(((r.t1 || r.t0) - r.t0) / 60000)} · ${(jr / 1000).toFixed(1)} km · ${r.wpt.length} tanda</small></button><button type="button" class="ikon" data-trwhapus="${r.t0}" aria-label="Hapus track ini">✕</button></div>` }).join('')}<p class="redup" style="font-size:12px">Nyimpen ${RIWAYAT_MAX} track terakhir di HP ini. Ketuk buat buka & simpan GPX-nya lagi.</p></section>` })()}
+    ${TRK.aktif ? '' : `<label class="btn garis penuh" for="gpx-in">📂 Buka file GPX (dari GPX Tracker / Avenza / temen)</label><input type="file" id="gpx-in" hidden>
+    <p class="redup" style="font-size:12px;margin-top:-6px">File-nya masuk riwayat, terus bisa dibikinin gambar track seeding & laporannya.</p>`}
     <p class="redup" style="font-size:12px;line-height:1.5">${TRK.aktif ? 'Track jalan terus selama aplikasi ini kebuka, termasuk pas pindah ke Kamera, Kalender, atau Rekap. Track bakal putus kalau layar mati atau lu buka aplikasi lain; begitu balik, nyambung lagi.' : 'Mulai pas mau block off, stop pas block on. Layar HP harus tetap nyala selama terbang (pakai power bank). Foto & video pakai <b>Buka kamera</b> di aplikasi ini biar track ga putus.'}</p>
   </div>`;
 };
@@ -1749,6 +1751,67 @@ H.laporan = () => {
   </div>`;
 };
 
+/* ---------- buka file GPX (dari GPX Tracker, Avenza, dll) ---------- */
+function bacaGPX(teks, namaFile) {
+  const doc = new DOMParser().parseFromString(teks, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('file bukan GPX');
+  const anak = (el, tag) => { const x = el.getElementsByTagName(tag)[0]; return x ? x.textContent.trim() : null };
+  const pts = [], seg = [], wpt = [];
+  let t0 = null; const tGanti = (i) => (t0 || Date.now()) + i * 2000;
+  const segs = [...doc.getElementsByTagName('trkseg')];
+  (segs.length ? segs : [doc]).forEach((sg, si) => {
+    const list = [...sg.getElementsByTagName(segs.length ? 'trkpt' : 'rtept')];
+    if (si && list.length && pts.length) seg.push(pts.length);
+    for (const q of list) {
+      const la = +q.getAttribute('lat'), lo = +q.getAttribute('lon'); if (isNaN(la) || isNaN(lo)) continue;
+      const e = anak(q, 'ele'), tm = anak(q, 'time'), t = tm ? Date.parse(tm) : NaN;
+      if (!isNaN(t) && t0 == null) t0 = t;
+      pts.push([+la.toFixed(7), +lo.toFixed(7), e != null && e !== '' ? Math.round(+e * 10) / 10 : null, isNaN(t) ? tGanti(pts.length) : t, null]);
+    }
+  });
+  for (const w of doc.getElementsByTagName('wpt')) {
+    const la = +w.getAttribute('lat'), lo = +w.getAttribute('lon'); if (isNaN(la) || isNaN(lo)) continue;
+    const e = anak(w, 'ele'), tm = anak(w, 'time'), t = tm ? Date.parse(tm) : NaN;
+    wpt.push([+la.toFixed(7), +lo.toFixed(7), e != null && e !== '' ? Math.round(+e * 10) / 10 : null, isNaN(t) ? (pts.length ? pts[0][3] : Date.now()) : t]);
+  }
+  if (pts.length < 2) throw new Error('jalurnya ga ketemu di file ini');
+  wpt.sort((a, b) => a[3] - b[3]);
+  const m = String(namaFile || '').match(/S(\d)/i), b = String(namaFile || '').match(/(NaCl|CaO)/i);
+  return { aktif: false, jeda: false, t0: pts[0][3], t1: pts[pts.length - 1][3], hidup: 0, pts, wpt, putus: [], seg, angin: [], hujan: [], catatan: [], lap: {}, kalib: null, s: m ? +m[1] : 1, bahan: b ? (b[1].toLowerCase() === 'nacl' ? 'NaCl' : 'CaO') : '', disimpan: true, impor: String(namaFile || '') };
+}
+async function imporGPX(file) {
+  if (TRK.aktif) { toast('Stop track yang lagi jalan dulu'); return }
+  try {
+    const T = bacaGPX(await file.text(), file.name);
+    if (riwayat().some(r => r.t0 === T.t0)) T.t0 += 1; // biar ga nimpa track yang sama persis
+    Object.assign(TRK, T); PETA.manual = false; U.gbr = null; trkSimpan(true);
+    simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat()).slice(0, RIWAYAT_MAX));
+    toast(`GPX kebuka: ${T.pts.length} titik, ${T.wpt.length} tanda tempat`); location.hash = 'track'; render(true);
+  } catch (e) { toast('File ga bisa dibaca: ' + (e.message || e)) }
+}
+/* ---------- ekspor radial (+ track) ke KML buat di-upload ke Windy ---------- */
+function buatKML(pakaiTrack) {
+  const rk = baseRadial() || 'KNO', B = BASE_OMC[rk], f = v => v.toFixed(5);
+  const garis = (nama, titik, gaya) => `<Placemark><name>${nama}</name><styleUrl>#${gaya}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${titik.map(q => f(q[1]) + ',' + f(q[0]) + ',0').join(' ')}</coordinates></LineString></Placemark>`;
+  const titik = (nama, la, lo, gaya) => `<Placemark><name>${nama}</name><styleUrl>#${gaya}</styleUrl><Point><coordinates>${f(lo)},${f(la)},0</coordinates></Point></Placemark>`;
+  const isi = [];
+  for (let d = 10; d <= 200; d += 10) { const q = []; for (let a = 0; a <= 360; a += 3) q.push(tujuan(B.lat, B.lon, a, d * 1852)); isi.push(garis(d + ' NM', q, d % 50 ? 'cincin' : 'cincin50')) }
+  for (let a = 0; a < 360; a += 30) { const q = []; for (let d = 0; d <= 200; d += 5) q.push(tujuan(B.lat, B.lon, a, d * 1852)); isi.push(garis('R' + deg3(a), q, 'radial')); const u = tujuan(B.lat, B.lon, a, 205 * 1852); isi.push(titik(deg3(a) + '°', u[0], u[1], 'label')) }
+  for (let d = 50; d <= 200; d += 50) { const u = tujuan(B.lat, B.lon, 45, d * 1852); isi.push(titik(d + ' NM', u[0], u[1], 'label')) }
+  isi.push(titik(rk + ' ' + B.nama, B.lat, B.lon, 'bandara'));
+  if (pakaiTrack && TRK.pts.length > 1) {
+    const segs = []; let cur = []; TRK.pts.forEach((q, i) => { if (i && TRK.seg.includes(i)) { segs.push(cur); cur = [] } cur.push(q) }); segs.push(cur);
+    segs.forEach((sg, i) => isi.push(garis('Track ' + namaTrack() + (segs.length > 1 ? ' #' + (i + 1) : ''), sg, 'track')));
+    TRK.wpt.forEach((w, i) => isi.push(titik('Tanda ' + (i + 1) + ' ' + jamDari(w[3]), w[0], w[1], 'tanda')));
+  }
+  const gaya = `<Style id="cincin"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="cincin50"><LineStyle><color>e01e1edc</color><width>2</width></LineStyle></Style><Style id="radial"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="track"><LineStyle><color>ffe01fe2</color><width>4</width></LineStyle></Style><Style id="label"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff3c3cff</color></LabelStyle></Style><Style id="bandara"><IconStyle><color>ff2000b0</color></IconStyle></Style><Style id="tanda"><IconStyle><color>ffc44f1d</color></IconStyle></Style>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Radial ${rk}${pakaiTrack && TRK.pts.length > 1 ? ' + ' + namaTrack() : ''}</name>${gaya}\n${isi.join('\n')}\n</Document></kml>\n`;
+}
+async function simpanKML(pakaiTrack) {
+  const rk = baseRadial() || 'KNO', nama = `Radial_${rk}${pakaiTrack && TRK.pts.length > 1 ? '_' + namaTrack() : ''}.kml`, isi = buatKML(pakaiTrack);
+  for (const type of ['application/vnd.google-earth.kml+xml', 'application/octet-stream']) { const f = new File([isi], nama, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if (e && e.name === 'AbortError') return; break } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: 'application/vnd.google-earth.kml+xml' })); a.download = nama; document.body.append(a); a.click(); a.remove();
+}
 /* ---------- cuaca & awan (butuh internet; buat mantau calon lokasi semai) ---------- */
 // Data model: Open-Meteo (gratis, tanpa kunci). Radar hujan: RainViewer. Tampilan lengkap: embed Windy.
 const CU = Object.assign({ manual: false, z: 7, cx: 128, cy: 128, warna: 'awanRendah', radar: true, angin: true, radial: true, jam: 0, windy: 'radar' }, ls.get('omc-cu', {}), { data: null, pilih: null, muat: false, gagal: '', radarMeta: null });
@@ -1911,7 +1974,11 @@ H.cuaca = () => {
       <div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<button type="button" class="chip" data-cuwindy="${k}" aria-pressed="${CU.windy === k}">${n}</button>`).join('')}</div>
       <iframe class="windy" id="cu-windy" src="${windyUrl()}" title="Peta Windy" loading="lazy" allowfullscreen></iframe>
       <a class="btn garis" href="https://www.windy.com/?${CU.windy},${(BASE_OMC[baseRadial() || 'KNO']).lat},${(BASE_OMC[baseRadial() || 'KNO']).lon},7" target="_blank" rel="noopener">Buka di Windy ↗</a>
-      <p class="redup" style="font-size:12px">Windy ga bisa ditumpuk radial kita, jadi ditaruh terpisah. Yang di peta atas bisa ditumpuk & diketuk per titik.</p></section>
+      <p class="redup" style="font-size:12px">Peta Windy di sini ga bisa ditumpuk radial kita. Buat numpuk radial di Windy (kayak link Tahta), pakai tombol di bawah.</p></section>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Radial di atas Windy</span>
+      <p class="redup" style="font-size:12.5px;line-height:1.5">1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/upload</b> → pilih file-nya.<br>3. Windy nampilin lingkaran NM & radial ${baseRadial() || 'KNO'} di atas radar/satelit, dan ngasih link yang bisa di-share ke grup.</p>
+      <div class="dua"><button class="btn mint" type="button" data-kml="0">Simpan radial ${baseRadial() || 'KNO'}</button><button class="btn garis" type="button" data-kml="1" ${TRK.pts.length > 1 ? '' : 'disabled'}>Radial + track</button></div>
+      <a class="btn garis" href="https://www.windy.com/upload" target="_blank" rel="noopener">Buka windy.com/upload ↗</a></section>
   </div>`;
 };
 
@@ -2006,6 +2073,7 @@ document.addEventListener('click', async e => {
   if ('cupas' in d) { CU.manual = false; gambarCuaca(); return }
   if ('curefresh' in d) { muatCuaca(true); return }
   if ('cuinfo' in d) { const a = $('#cu-atr'); a.hidden = !a.hidden; return }
+  if (d.kml) { simpanKML(d.kml === '1'); return }
   if (d.cuwindy) { CU.windy = d.cuwindy; simpanCU(); render(); return }
   if ('gtbuat' in d) { buatGambarTrack(); return }
   if ('gtsimpan' in d) { simpanGambarTrack(); return }
@@ -2106,10 +2174,10 @@ document.addEventListener('input', e => {
   else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
 });
 $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains('tutup')));
-document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
+document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-214015';
+const VERSI = '20261130-220409';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
