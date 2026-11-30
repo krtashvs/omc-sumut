@@ -104,6 +104,7 @@ small { display: block }
 .trk-layar { font-size: 12px; margin-top: 6px; color: #FFB86B }
 .trk-layar.ok { color: var(--mint) }
 .btn.merah { background: #FF3B30; color: #fff }
+.btn.bahaya { color: #FF8A8A; border-color: rgba(255,107,122,.45) }
 .trk-tombol .btn { padding: 0 8px; font-size: 14px }
 .trk-rw { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 16px }
 .trk-rw-buka { display: grid; gap: 3px; text-align: left; min-width: 0 }
@@ -1169,11 +1170,27 @@ function trackMulai() {
   if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
   const tgl = hariIni(), c = ls.get('omc-track-n', {}), s = c.tgl === tgl ? c.n + 1 : 1; ls.set('omc-track-n', { tgl, n: s });
   Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], s, disimpan: false });
-  PETA.manual = false; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); sukses(); render();
+  PETA.manual = false; trkStopT = 0; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); sukses(); render();
+}
+function trackLanjut() {
+  if (TRK.aktif || !TRK.pts.length) return;
+  Object.assign(TRK, { aktif: true, jeda: false, t1: 0, hidup: Date.now(), sembunyi: 0 });
+  TRK.seg.push(TRK.pts.length); // jeda antara stop & lanjut jadi segmen baru, bukan "putus"
+  PETA.manual = false; trkStopT = 0; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); toast('Track dilanjutin'); bunyi(880, .08); render();
+}
+let hapusTrkT = 0;
+function trackHapus() {
+  if (TRK.aktif) return;
+  if (Date.now() - hapusTrkT > 3500) { hapusTrkT = Date.now(); toast('Ketuk Hapus sekali lagi buat ngehapus track ini (GPX, tanda tempat, laporan)'); return }
+  const t0 = TRK.t0;
+  simpanRiwayat(riwayat().filter(r => r.t0 !== t0));
+  Object.assign(TRK, { aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], lap: {}, disimpan: true });
+  if (U.gbr && U.gbr.url) URL.revokeObjectURL(U.gbr.url); U.gbr = null;
+  trkSimpan(true); toast('Track dihapus'); render(true);
 }
 function trackStop() {
   if (Date.now() - trkStopT > 3000) { trkStopT = Date.now(); toast('Ketuk Stop sekali lagi buat ngakhirin track'); return }
-  TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
+  trkStopT = 0; TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
   if (TRK.pts.length) simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat().filter(r => r.t0 !== TRK.t0)).slice(0, RIWAYAT_MAX)); bunyi(500, .12); if (view() !== 'kamera') gpsStop(); render();
 }
 function trackJeda() {
@@ -1462,7 +1479,7 @@ H.track = () => {
       <div id="trk-stat">${trackStatHtml()}</div>
       ${TRK.aktif ? `<div class="tiga trk-tombol"><button class="btn garis" type="button" data-ttanda>📍 Tandai</button><button class="btn garis" type="button" data-tjeda>${TRK.jeda ? '▶ Lanjut' : '⏸ Jeda'}</button><button class="btn merah" type="button" data-tstop>Stop</button></div>
         <div class="dua trk-tombol"><button class="btn garis" type="button" data-catat="angin">🌬 Catat angin</button><button class="btn garis" type="button" data-catat="hujan">🌧 Presipitasi</button></div>${catatHtml()}`
-        : `<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
+        : `${ada ? `<div class="dua"><button class="btn garis" type="button" data-tlanjut>▶ Lanjutin track</button><button class="btn garis bahaya" type="button" data-thapus>🗑 Hapus track</button></div>` : ''}<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
     </section>
     ${TRK.aktif ? '' : `<section class="kartu tumpuk" style="gap:10px"><span class="label">Peta offline</span><div class="peta-off" id="peta-off">${petaOffHtml()}</div>
       <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang peta Sumut' : 'Unduh peta Sumut (±8 MB)'}</button>
@@ -1708,6 +1725,8 @@ document.addEventListener('click', async e => {
   if ('tstop' in d) { trackStop(); return }
   if ('ttanda' in d) { trackTanda(); return }
   if ('tjeda' in d) { trackJeda(); return }
+  if ('tlanjut' in d) { trackLanjut(); return }
+  if ('thapus' in d) { trackHapus(); return }
   if (d.trad) { RAD.base = d.trad; ls.set('omc-radial', RAD); PETA.manual = false; render(); return }
   if (d.catat) { catatMulai(d.catat); return }
   if ('ctbatal' in d) { U.catat = null; render(); return }
@@ -1819,7 +1838,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-122208';
+const VERSI = '20261130-133104';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
