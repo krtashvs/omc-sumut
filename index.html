@@ -320,10 +320,8 @@ function hitung() {
   return { cfg, t, hari, hariSet: new Set(hari), modeAbsen, absen, dihitung, hariDA, fl, py, perHari, mHari, menit, hak, bayar, hakT, bayarT, sisa: hakT - bayarT, tunda: ent.filter(e => e.tunda).length };
 }
 const sisaK = (c, k) => c.hak[k] - c.bayar[k];
-const linkAbsen = () => { const u = ((cfgAktif() || {}).absenUrl || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '' };
-const tombolAbsen = (tgl, kls, teks) => { const u = linkAbsen(); return u ? `<a class="${kls}" href="${esc(u)}" target="_blank" rel="noopener" data-absen="${tgl}">${teks} ↗</a>` : `<button type="button" class="${kls}" data-absen="${tgl}">${teks}</button>` };
 const dmAktif = () => U.dmode || (cfgAktif() ? cfgAktif().dailyMode || 'otomatis' : 'absen');
-function simpanFormAtur() { const f = { s: $('#c-start'), e: $('#c-end'), b: $('#c-base'), fh: $('#c-fh'), da: $('#c-da'), tr: $('#c-tr'), ab: $('#c-absen') }; if (f.s) U.formAtur = { startDate: f.s.value, endDate: f.e.value, base: f.b.value, fhRate: num(f.fh.value), dailyRate: num(f.da.value), transport: num(f.tr.value), absenUrl: f.ab ? f.ab.value : '' } }
+function simpanFormAtur() { const f = { s: $('#c-start'), e: $('#c-end'), b: $('#c-base'), fh: $('#c-fh'), da: $('#c-da'), tr: $('#c-tr') }; if (f.s) U.formAtur = { startDate: f.s.value, endDate: f.e.value, base: f.b.value, fhRate: num(f.fh.value), dailyRate: num(f.da.value), transport: num(f.tr.value) } }
 
 /* ---------- halaman ---------- */
 const H = {};
@@ -354,7 +352,7 @@ H.beranda = () => {
 function kartuHariIni(c, nIni, mIni) {
   const t = c.t, proj = c.hariSet.has(t), a = c.absen.get(t);
   const status = nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : proj ? 'Standby, belum ada sortie' : 'Di luar periode proyek';
-  if (c.modeAbsen && proj && !a) return `<div class="kartu hariini perlu"><div><span class="label">Hari ini · belum absen</span><b>${status}</b><small class="redup">${linkAbsen() ? 'Ketuk Absen: form presensi kebuka, di sini langsung ketandai' : `Daily <span class="uang">${rp(c.cfg.dailyRate)}</span> kehitung setelah absen`}</small></div>${tombolAbsen(t, 'btn mint', 'Absen')}</div>`;
+  if (c.modeAbsen && proj && !a) return `<div class="kartu hariini perlu"><div><span class="label">Hari ini · belum absen</span><b>${status}</b><small class="redup">Udah absen? Daily <span class="uang">${rp(c.cfg.dailyRate)}</span> kehitung setelah lu tandai</small></div><button type="button" class="btn mint" data-absen="${t}">Udah absen</button></div>`;
   const ket = proj ? [c.dihitung(t) ? 'daily ' + rp(c.cfg.dailyRate) : '', mIni ? 'flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''].filter(Boolean).join(' + ') : '';
   return `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini${a ? ' · absen ✓' + (a.jam ? ' ' + a.jam : '') : ''}</span><b>${status}</b><small class="redup"><span class="uang">${ket}</span></small></div><span class="btn mint">+ Sortie</span></a>`;
 }
@@ -386,7 +384,7 @@ H.kalender = () => {
     <section class="kartu tumpuk" style="gap:10px">
       <div><span class="label">${proj ? (fl.length ? fl.length + ' sortie' : 'Standby') + (c.modeAbsen ? (aSel ? ' · absen ✓' : ' · belum absen') : '') : 'Di luar periode proyek'}</span><h2 style="font-size:20px;margin-top:4px">${esc(tglP(U.sel))}</h2></div>
       ${daSel || fl.length ? `<div class="duit"><span class="redup" style="font-size:12.5px">${daSel ? 'Daily ' + rp(c.cfg.dailyRate) : ''}${daSel && fl.length ? ' + ' : ''}${fl.length ? 'FH ' + dur(mS) : ''}</span><b class="uang angka">${rp(nilai)}</b></div>` : ''}
-      ${c.modeAbsen && proj && U.sel <= c.t ? (aSel ? `<button type="button" class="btn garis" data-absen="${U.sel}">Batalin absen</button>` : U.sel === c.t ? tombolAbsen(U.sel, 'btn mint', linkAbsen() ? 'Absen sekarang' : 'Tandai udah absen') : `<button type="button" class="btn mint" data-absen="${U.sel}">Tandai udah absen</button>`) : ''}
+      ${c.modeAbsen && proj && U.sel <= c.t ? `<button type="button" class="btn ${aSel ? 'garis' : 'mint'}" data-absen="${U.sel}">${aSel ? 'Batalin absen' : 'Tandai udah absen'}</button>` : ''}
       ${fl.map((f, i) => itemSortie(f, i, c.cfg)).join('')}
       ${U.sel <= c.t ? `<a class="btn mint" href="#terbang" data-terbangdi="${U.sel}">+ Sortie di tanggal ini</a>` : '<p class="redup" style="font-size:12.5px">Tanggal ini belum lewat.</p>'}
     </section></div>`;
@@ -500,8 +498,7 @@ H.atur = () => {
       <div class="dua"><label class="isi">Mulai proyek<input class="in" type="date" id="c-start" value="${esc(g.startDate || '')}"></label><label class="isi">Selesai<input class="in" type="date" id="c-end" value="${esc(g.endDate || '')}"></label></div>
       <p class="redup" style="font-size:12px">Kosongin tanggal selesai selama proyek masih jalan.</p>
       <div style="display:grid;gap:6px"><span style="font-size:12.5px;font-weight:600;color:var(--redup)">Daily allowance dihitung</span><div class="baris"><button type="button" class="chip" data-dmode="absen" aria-pressed="${dmAktif() === 'absen'}">Kalau udah absen</button><button type="button" class="chip" data-dmode="otomatis" aria-pressed="${dmAktif() === 'otomatis'}">Otomatis tiap hari</button></div>
-        <p class="redup" style="font-size:12px">${dmAktif() === 'absen' ? 'Tiap hari ketuk Absen di beranda. Hari tanpa absen ga dapat daily.' : 'Semua hari dari tanggal mulai sampai sekarang dapat daily.'}</p></div>
-      ${dmAktif() === 'absen' ? `<label class="isi">Link presensi kantor (opsional)<input class="in" id="c-absen" type="url" inputmode="url" autocomplete="off" value="${esc(g.absenUrl || '')}" placeholder="https://..." style="font-size:14px"></label><p class="redup" style="font-size:12px">Kalau diisi, tombol Absen sekalian buka link ini.</p>` : ''}
+        <p class="redup" style="font-size:12px">${dmAktif() === 'absen' ? 'Abis absen di kantor, ketuk Udah absen di beranda. Hari tanpa tanda absen ga dapat daily.' : 'Semua hari dari tanggal mulai sampai sekarang dapat daily.'}</p></div>
       <label class="isi">Base<input class="in" id="c-base" maxlength="12" value="${esc(g.base || '')}" placeholder="mis. DTB"></label>
       <div class="dua"><label class="isi">Flight hour / jam<input class="in angka" id="c-fh" inputmode="numeric" value="${(g.fhRate || 0).toLocaleString('id-ID')}"></label><label class="isi">Daily / hari<input class="in angka" id="c-da" inputmode="numeric" value="${(g.dailyRate || 0).toLocaleString('id-ID')}"></label></div>
       <label class="isi">Transport (sekali per proyek)<input class="in angka" id="c-tr" inputmode="numeric" value="${(g.transport || 0).toLocaleString('id-ID')}"></label>
@@ -575,7 +572,7 @@ document.addEventListener('click', async e => {
   if (d.absen) {
     const tgl = d.absen, id = 'a-' + tgl, ada = semuaEntri().find(x => x.kind === 'absen' && x.date === tgl);
     if (ada) { const data = Object.assign({}, ada); delete data.id; delete data.tunda; await tulis({ op: 'del', id: ada.id }); bunyi(300, .12); toast('Absen ' + tglK(tgl) + ' dibatalin', { label: 'Batalin', fn: () => tulis({ op: 'set', id: ada.id, data }) }) }
-    else { const sekarang = tgl === hariIni(); await tulis({ op: 'set', id, data: { kind: 'absen', date: tgl, ts: Date.now(), jam: sekarang ? jamDari(Date.now()) : '' } }); sukses(); toast(sekarang ? (b.tagName === 'A' ? 'Ketandai. Jangan lupa submit form presensinya' : 'Absen kecatat, daily hari ini masuk') : 'Absen ' + tglK(tgl) + ' ditandai') }
+    else { const sekarang = tgl === hariIni(); await tulis({ op: 'set', id, data: { kind: 'absen', date: tgl, ts: Date.now(), jam: sekarang ? jamDari(Date.now()) : '' } }); sukses(); toast(sekarang ? 'Absen kecatat, daily hari ini masuk' : 'Absen ' + tglK(tgl) + ' ditandai') }
     return;
   }
   if (d.komp) { U.pComp = d.komp; render(); return }
@@ -585,9 +582,7 @@ document.addEventListener('click', async e => {
   if ('salinrekap' in d) { salin(teksRekap(), 'Rekap disalin'); return }
   if ('simpancfg' in d) {
     const cfg = { startDate: $('#c-start').value, endDate: $('#c-end').value || '', base: $('#c-base').value.trim(), fhRate: num($('#c-fh').value), dailyRate: num($('#c-da').value), transport: num($('#c-tr').value), dailyMode: dmAktif() };
-    const ab = $('#c-absen'); cfg.absenUrl = ab ? ab.value.trim() : ((cfgAktif() || {}).absenUrl || '');
     if (!cfg.startDate) { toast('Isi tanggal mulai proyek'); return }
-    if (cfg.absenUrl && !/^https:\/\/[^\s"'<>]+$/i.test(cfg.absenUrl)) { toast('Link presensi harus diawali https://'); return }
     const ok = await simpanCfg(cfg); if (ok) { U.formAtur = null; U.dmode = null; sukses(); toast('Pengaturan disimpan'); if (!location.hash || location.hash === '#atur') location.hash = 'beranda' } else toast('Gagal nyimpen, coba lagi');
     return;
   }
