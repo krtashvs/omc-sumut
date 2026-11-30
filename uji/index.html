@@ -193,7 +193,7 @@ label.btn { cursor: pointer }
 body.ada-live { overflow: hidden }
 .live { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); font-family: Roboto, 'Helvetica Neue', Arial, sans-serif }
-.l-atas { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px }
+.l-atas { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 12px }
 .l-ik { position: relative; width: 46px; height: 46px; display: inline-grid; place-items: center; color: #fff }
 .l-ik svg { width: 28px; height: 28px }
 .l-ik small { position: absolute; right: 0; bottom: 2px; font: 700 10px var(--mono); color: #F5A623 }
@@ -219,12 +219,21 @@ body.ada-live { overflow: hidden }
 .l-tpl { justify-self: end; width: 54px; height: 54px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font: 700 9.5px/1.15 var(--mono); text-align: center; letter-spacing: .04em }
 .rana { width: 76px; height: 76px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000, 0 0 0 7px #fff }
 .rana:active { transform: scale(.93) }
+.rana.vid { display: grid; place-items: center }
+.rana.vid::after { content: ""; width: 62px; height: 62px; border-radius: 50%; background: #FF3B30; transition: all .2s }
+.rana.vid.rek::after { width: 30px; height: 30px; border-radius: 7px }
+.live.rekam .l-atas .l-ik:not([data-livetutup]) { visibility: hidden }
+.l-durasi { position: absolute; top: 50%; margin-top: -14px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; background: #FF3B30; font: 500 15px var(--mono); color: #fff }
+.rek-kanvas { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; z-index: -1 }
+video.hasilfoto { background: #000; max-height: 70vh }
 .l-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 78%; overflow: auto; display: grid; gap: 12px; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   background: rgba(14,16,28,.97); border-radius: 22px 22px 0 0; font-family: var(--f) }
 .strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px }
 .strip button { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 2px solid transparent }
 .strip button[aria-pressed="true"] { border-color: var(--mint) }
+.strip button { position: relative }
 .strip img { width: 100%; height: 100%; object-fit: cover; display: block }
+.strip-vid { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; text-shadow: 0 1px 6px rgba(0,0,0,.8) }
 
 /* tab bar & toast */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(9,13,32,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--garis);
@@ -681,8 +690,8 @@ function gambarPeta(c, x, y, s, g) {
   c.fillStyle = 'rgba(120,160,230,.3)'; c.beginPath(); c.arc(cx, cy, s * .11, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, s * .042, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#7FA6E8'; c.beginPath(); c.arc(cx, cy, s * .03, 0, Math.PI * 2); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.88)'; c.font = `500 ${s * .05}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  c.fillText('© OpenStreetMap', x + s * .05, y + s * .95);
+  c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `400 ${s * .03}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillText('© OpenStreetMap', x + s * .03, y + s * .97);
   c.restore();
 }
 function barisWM(d) {
@@ -727,11 +736,73 @@ const dataWM = waktu => { const g = gpsSegar(); return { waktu, g, alamat: KAM.t
 /* hasil foto */
 async function selesaiFoto(cv, waktu, d) {
   const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
-  const nama = `OMC_${waktu.getFullYear()}${pad(waktu.getMonth() + 1)}${pad(waktu.getDate())}_${pad(waktu.getHours())}${pad(waktu.getMinutes())}${pad(waktu.getSeconds())}.jpg`;
-  U.foto = { url: URL.createObjectURL(blob), blob, nama, gps: !!d.g, alamat: !!d.alamat, cat: d.cat };
-  U.galeri = [U.foto].concat(U.galeri || []); U.galeri.slice(12).forEach(x => URL.revokeObjectURL(x.url)); U.galeri = U.galeri.slice(0, 12);
+  const nama = namaBerkas(waktu, 'jpg');
+  tambahGaleri({ url: URL.createObjectURL(blob), blob, nama, gps: !!d.g, alamat: !!d.alamat, cat: d.cat });
+}
+function tambahGaleri(item) {
+  U.foto = item;
+  U.galeri = [item].concat(U.galeri || []); U.galeri.slice(12).forEach(x => URL.revokeObjectURL(x.url)); U.galeri = U.galeri.slice(0, 12);
   sukses();
 }
+const namaBerkas = (w, ext) => `OMC_${w.getFullYear()}${pad(w.getMonth() + 1)}${pad(w.getDate())}_${pad(w.getHours())}${pad(w.getMinutes())}${pad(w.getSeconds())}.${ext}`;
+
+/* rekam video: frame kamera + watermark digambar ke kanvas, kanvasnya direkam */
+function mimeVideo() {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+  for (const t of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']) { try { if (MediaRecorder.isTypeSupported(t)) return t } catch (e) {} }
+  return '';
+}
+async function rekamMulai() {
+  const mime = mimeVideo(); if (mime === null) { toast('Rekam video ga bisa di browser ini'); return }
+  if (!await hitungMundur()) return;
+  const v = $('#vid'); if (!v || !v.videoWidth) { toast('Kameranya belum siap'); return }
+  const putar = putarPerlu(), r = rasioAktif(), genap = x => Math.max(2, Math.round(x / 2) * 2);
+  const p = potongRasio(v.videoWidth, v.videoHeight, uiLanskap() ? r : 1 / r), dg = LIVE.digital || 1;
+  const sw0 = p.sw / dg, sh0 = p.sh / dg, sx0 = p.sx + (p.sw - sw0) / 2, sy0 = p.sy + (p.sh - sh0) / 2;
+  const sk = Math.min(1920 / Math.max(sw0, sh0), Math.max(1, dg)), sw = genap(sw0 * sk), sh = genap(sh0 * sk);
+  const cv = document.createElement('canvas'); cv.className = 'rek-kanvas';
+  if (putar) { cv.width = sh; cv.height = sw } else { cv.width = sw; cv.height = sh }
+  document.body.append(cv);
+  const c = cv.getContext('2d'), wm = document.createElement('canvas'); wm.width = cv.width; wm.height = cv.height;
+  const wc = wm.getContext('2d'); let wmT = 0, frT = 0;
+  const frame = () => {
+    if (putar) { c.save(); if (putar === 'kiri') { c.translate(0, cv.height); c.rotate(-Math.PI / 2) } else { c.translate(cv.width, 0); c.rotate(Math.PI / 2) } }
+    c.drawImage(v, sx0, sy0, sw0, sh0, 0, 0, sw, sh); if (putar) c.restore();
+    if (Date.now() - wmT > 400) { wmT = Date.now(); wc.clearRect(0, 0, wm.width, wm.height); gambarWM(wc, wm.width, wm.height, dataWM(new Date())) }
+    c.drawImage(wm, 0, 0);
+  };
+  const waktu = new Date(), d0 = dataWM(waktu);
+  await siapkanPeta(d0.g); frame();
+  const kecil = document.createElement('canvas'), ks = 240 / Math.max(cv.width, cv.height); kecil.width = Math.round(cv.width * ks); kecil.height = Math.round(cv.height * ks);
+  kecil.getContext('2d').drawImage(cv, 0, 0, kecil.width, kecil.height);
+  const poster = kecil.toDataURL('image/jpeg', .8);
+  const vs = cv.captureStream(30), ms = new MediaStream([...vs.getVideoTracks(), ...(LIVE.stream ? LIVE.stream.getAudioTracks() : [])]);
+  let rec; try { rec = new MediaRecorder(ms, Object.assign(mime ? { mimeType: mime } : {}, { videoBitsPerSecond: 8e6 })) } catch (e) { cv.remove(); toast('Rekam video ga bisa dimulai'); return }
+  const potongan = []; rec.ondataavailable = e => { if (e.data && e.data.size) potongan.push(e.data) };
+  rec.onstop = () => {
+    vs.getTracks().forEach(t => t.stop()); cv.remove();
+    const type = (rec.mimeType || mime || 'video/mp4').split(';')[0], blob = new Blob(potongan, { type });
+    if (!blob.size) { toast('Videonya kosong, coba rekam lagi'); return }
+    tambahGaleri({ video: true, poster, url: URL.createObjectURL(blob), blob, nama: namaBerkas(waktu, /webm/.test(type) ? 'webm' : 'mp4'), gps: !!d0.g, cat: d0.cat, detik: Math.round((Date.now() - LIVE_t0) / 1000) });
+    if (LIVE.aktif) liveLabel(); else if (view() === 'kamera') render();
+  };
+  const LIVE_t0 = Date.now();
+  LIVE.rekam = { rec, putar, t0: LIVE_t0, raf: 0 };
+  const loop = () => {
+    const R = LIVE.rekam; if (!R || R.rec !== rec) return;
+    const now = performance.now(); if (now - frT > 30) { frT = now; frame() }
+    const dt = Math.floor((Date.now() - R.t0) / 1000), el = $('#l-durasi'); if (el) el.textContent = `● ${pad(Math.floor(dt / 60))}:${pad(dt % 60)}`;
+    R.raf = requestAnimationFrame(loop);
+  };
+  rec.start(1000); bunyi(990, .08, .08); loop(); liveLabel();
+}
+function rekamStop() {
+  const R = LIVE.rekam; if (!R) return;
+  cancelAnimationFrame(R.raf); LIVE.rekam = null;
+  try { R.rec.stop() } catch (e) {}
+  bunyi(660, .08, .08); if ($('#rana')) liveLabel();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) rekamStop() });
 function muatGambar(src) { return new Promise((ok, gagal) => { const img = new Image(); img.onload = () => ok(img); img.onerror = gagal; img.src = typeof src === 'string' ? src : URL.createObjectURL(src) }) }
 function potongRasio(w, h, paksa) { const r = RASIO[KAM.rasio] || 16 / 9, t = paksa || (h > w ? 1 / r : r); let sw = w, sh = w / t; if (sh > h) { sh = h; sw = h * t } return { sx: (w - sw) / 2, sy: (h - sh) / 2, sw, sh } }
 async function prosesFoto(file) {
@@ -750,7 +821,8 @@ async function prosesFoto(file) {
 }
 
 /* kamera live ala Timestamp Camera */
-const LIVE = { aktif: false, stream: null, loop: 0, facing: 'environment', zoom: 1, digital: 1, lensa: {}, timer: 0, hitung: 0, sheet: false, torch: false, bisaTorch: false, petaT: 0 };
+const LIVE = { aktif: false, stream: null, loop: 0, facing: 'environment', zoom: 1, digital: 1, lensa: {}, timer: 0, hitung: 0, sheet: false, torch: false, bisaTorch: false, mode: 'foto', rekam: null, tanpaSuara: false };
+const rasioAktif = () => LIVE.mode === 'video' ? 16 / 9 : RASIO[KAM.rasio] || 4 / 3;
 U.galeri = U.galeri || [];
 const IK = {
   flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 10a4 4 0 0 1 7-1.5M15.5 14a4 4 0 0 1-7 1.5"/><path d="M15.5 6.5v2h-2M8.5 17.5v-2h2"/></svg>',
@@ -762,10 +834,12 @@ const IK = {
 const RASIO_NAMA = { '16:9': '16:9', '4:3': '4:3', '1:1': 'Persegi' };
 async function bukaStream() {
   if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop());
-  const v = { width: { ideal: 4032 }, height: { ideal: 3024 } };
+  const vidMode = LIVE.mode === 'video', v = vidMode ? { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } };
   const lensa = LIVE.facing === 'environment' ? LIVE.lensa[LIVE.zoom] : null;
   if (lensa) v.deviceId = { exact: lensa }; else v.facingMode = { ideal: LIVE.facing };
-  const s = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });
+  let s;
+  if (vidMode) { try { s = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); LIVE.tanpaSuara = false } catch (e) { s = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); if (!LIVE.tanpaSuara) toast('Mic ga diizinin, video direkam tanpa suara'); LIVE.tanpaSuara = true } }
+  else s = await navigator.mediaDevices.getUserMedia({ video: v, audio: false });
   LIVE.stream = s;
   try {
     const dev = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'), lb = d => (d.label || '').toLowerCase();
@@ -793,11 +867,11 @@ async function liveBuka() {
       <button type="button" class="l-ik" data-ltimer aria-label="Timer">${IK.timer}<small id="l-timer"></small></button>
       <button type="button" class="l-ik" data-ltorch aria-label="Lampu" hidden>${IK.kilat}</button>
       <button type="button" class="l-ik" data-lsetel aria-label="Pengaturan watermark">${IK.setel}</button>
-      <button type="button" class="l-ik" data-livetutup aria-label="Tutup kamera">${IK.tutup}</button></div>
+      <button type="button" class="l-ik" data-livetutup aria-label="Tutup kamera">${IK.tutup}</button><div class="l-durasi" id="l-durasi" hidden></div></div>
     <div class="l-tengah"><div class="bingkai" id="bingkai"><video id="vid" playsinline muted autoplay></video><canvas id="wmc"></canvas><i class="silang"></i><div class="l-hitung" id="l-hitung" hidden></div></div></div>
     <div class="l-zoom" id="l-zoom"></div>
     <div class="l-mode" id="l-mode"></div>
-    <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
+    <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" id="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
     <div class="l-sheet" id="l-sheet" hidden></div>`;
   document.body.append(el); document.body.classList.add('ada-live');
   try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
@@ -807,6 +881,7 @@ async function liveBuka() {
   gambar();
 }
 function liveTutup() {
+  rekamStop();
   LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
   if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null;
   const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
@@ -815,12 +890,14 @@ function liveTutup() {
 function liveLabel() {
   const z = $('#l-zoom'); if (!z) return;
   z.innerHTML = (LIVE.facing === 'environment' ? [0.5, 1, 2] : [1]).map(v => `<button type="button" data-lzoom="${v}" aria-pressed="${LIVE.zoom === v}">${v.toFixed(1)}${LIVE.zoom === v ? '×' : ''}</button>`).join('');
-  $('#l-mode').innerHTML = Object.keys(RASIO).map(k => `<button type="button" data-lrasio="${k}" aria-pressed="${KAM.rasio === k}">${RASIO_NAMA[k]}</button>`).join('');
+  $('#l-mode').innerHTML = `<button type="button" data-lmode="video" aria-pressed="${LIVE.mode === 'video'}">Video</button>` + Object.keys(RASIO).map(k => `<button type="button" data-lrasio="${k}" aria-pressed="${LIVE.mode === 'foto' && KAM.rasio === k}">${RASIO_NAMA[k]}</button>`).join('');
+  const rn = $('#rana'); rn.classList.toggle('vid', LIVE.mode === 'video'); rn.classList.toggle('rek', !!LIVE.rekam); rn.setAttribute('aria-label', LIVE.mode === 'video' ? (LIVE.rekam ? 'Stop rekam' : 'Mulai rekam') : 'Jepret');
+  $('#l-durasi').hidden = !LIVE.rekam; $('#live').classList.toggle('rekam', !!LIVE.rekam);
   $('#l-timer').textContent = LIVE.timer ? LIVE.timer + 's' : '';
   $('[data-ltimer]').setAttribute('aria-pressed', String(!!LIVE.timer));
   const t = $('[data-ltorch]'); t.hidden = !LIVE.bisaTorch; t.setAttribute('aria-pressed', String(LIVE.torch));
   $('#l-tpl').innerHTML = KAM.template === 'koordinat' ? 'GPS<br>KOOR' : 'ALA<br>MAT';
-  const th = $('#l-thumb'), f = U.galeri[0]; th.style.backgroundImage = f ? `url("${f.url}")` : ''; th.classList.toggle('ada', !!f); th.textContent = U.galeri.length > 1 ? U.galeri.length : '';
+  const th = $('#l-thumb'), f = U.galeri[0]; th.style.backgroundImage = f ? `url("${f.poster || f.url}")` : ''; th.classList.toggle('ada', !!f); th.textContent = U.galeri.length > 1 ? U.galeri.length : '';
   $('#l-sheet').hidden = !LIVE.sheet; if (LIVE.sheet) $('#l-sheet').innerHTML = sheetHtml();
 }
 function sheetHtml() {
@@ -836,10 +913,10 @@ function sheetHtml() {
     <p class="redup" style="font-size:12px">Logo diatur di halaman kamera, di bawah tombol Buka kamera.</p>`;
 }
 const uiLanskap = () => matchMedia('(orientation: landscape)').matches;
-function putarPerlu() { const o = oriAktif(); return o !== 'p' && !uiLanskap() ? o : null }
+function putarPerlu() { if (LIVE.rekam) return LIVE.rekam.putar; const o = oriAktif(); return o !== 'p' && !uiLanskap() ? o : null }
 function livePratinjau() {
   const bk = $('#bingkai'), cv = $('#wmc'), vid = $('#vid'); if (!bk || !cv) return;
-  const r = RASIO[KAM.rasio] || 16 / 9; bk.style.setProperty('--r', uiLanskap() ? r : 1 / r);
+  const r = rasioAktif(); bk.style.setProperty('--r', uiLanskap() ? r : 1 / r);
   if (vid) vid.style.transform = (LIVE.facing === 'user' ? 'scaleX(-1) ' : '') + (LIVE.digital > 1 ? `scale(${LIVE.digital})` : '');
   const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(bk.clientWidth * dpr), Hh = Math.round(bk.clientHeight * dpr);
   if (!W || !Hh) return;
@@ -851,15 +928,18 @@ function livePratinjau() {
   if (putar === 'kiri') { c.translate(W, 0); c.rotate(Math.PI / 2) } else { c.translate(0, Hh); c.rotate(-Math.PI / 2) }
   c.drawImage(L, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
 }
+async function hitungMundur() {
+  if (!LIVE.timer) return true;
+  const h = $('#l-hitung');
+  for (let s = LIVE.timer; s > 0; s--) { if (!LIVE.aktif) { LIVE.hitung = 0; return false } LIVE.hitung = s; h.hidden = false; h.textContent = s; bunyi(880, .06, .08); await new Promise(r => setTimeout(r, 1000)) }
+  LIVE.hitung = 0; h.hidden = true; return LIVE.aktif;
+}
 async function liveJepret() {
   if (LIVE.hitung) return;
-  if (LIVE.timer) {
-    const h = $('#l-hitung');
-    for (let s = LIVE.timer; s > 0; s--) { if (!LIVE.aktif) return; LIVE.hitung = s; h.hidden = false; h.textContent = s; bunyi(880, .06, .08); await new Promise(r => setTimeout(r, 1000)) }
-    LIVE.hitung = 0; h.hidden = true; if (!LIVE.aktif) return;
-  }
+  if (LIVE.mode === 'video') { if (LIVE.rekam) rekamStop(); else rekamMulai(); return }
+  if (!await hitungMundur()) return;
   const v = $('#vid'); if (!v || !v.videoWidth) { toast('Kameranya belum siap'); return }
-  const waktu = new Date(), d = dataWM(waktu), putar = putarPerlu(), r = RASIO[KAM.rasio] || 16 / 9;
+  const waktu = new Date(), d = dataWM(waktu), putar = putarPerlu(), r = rasioAktif();
   const p = potongRasio(v.videoWidth, v.videoHeight, uiLanskap() ? r : 1 / r), dg = LIVE.digital || 1;
   const sw0 = p.sw / dg, sh0 = p.sh / dg, sx0 = p.sx + (p.sw - sw0) / 2, sy0 = p.sy + (p.sh - sh0) / 2;
   const sk = dg > 1 ? Math.min(dg, 3000 / Math.max(sw0, sh0)) : 1, sw = Math.round(sw0 * sk), sh = Math.round(sh0 * sk);
@@ -881,13 +961,13 @@ async function tambahLogo(file) {
   } catch (e) { toast('Logo ga bisa dibaca') }
 }
 async function simpanSemua() {
-  const files = U.galeri.map(f => new File([f.blob], f.nama, { type: 'image/jpeg' }));
+  const files = U.galeri.map(f => new File([f.blob], f.nama, { type: f.blob.type || 'image/jpeg' }));
   try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   toast('Simpan semua ga bisa di sini, simpan satu-satu ya');
 }
 async function simpanFoto() {
   const f = U.foto; if (!f || !f.blob) return;
-  const file = new File([f.blob], f.nama, { type: 'image/jpeg' });
+  const file = new File([f.blob], f.nama, { type: f.blob.type || 'image/jpeg' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
   if (dl) { try { await dl.save({ filename: f.nama, data: f.blob }); toast('Foto disimpan') } catch (e) { toast('Fotonya ga jadi disimpan') } return }
@@ -899,14 +979,14 @@ H.kamera = () => {
   const belumAbsen = c && c.modeAbsen && c.hariSet.has(c.t) && !c.absen.has(c.t);
   const ikonKam = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
   return `<div class="tumpuk">
-    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto dengan cap waktu</h1></div>
+    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto &amp; video cap waktu</h1></div>
     <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
-    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px"><img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">
-      ${U.galeri.length > 1 ? `<div class="strip">${U.galeri.map((g, i) => `<button type="button" data-fpilih="${i}" aria-pressed="${g === f}" aria-label="Foto ${i + 1}"><img src="${g.url}" alt=""></button>`).join('')}</div>` : ''}
-      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan foto ini</button><button class="btn garis" type="button" data-livebuka>Foto lagi</button></div>
+    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px">${f.video ? `<video class="hasilfoto" src="${f.url}" poster="${f.poster}" controls playsinline></video>` : `<img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">`}
+      ${U.galeri.length > 1 ? `<div class="strip">${U.galeri.map((g, i) => `<button type="button" data-fpilih="${i}" aria-pressed="${g === f}" aria-label="${g.video ? 'Video' : 'Foto'} ${i + 1}"><img src="${g.poster || g.url}" alt="">${g.video ? '<b class="strip-vid">▶</b>' : ''}</button>`).join('')}</div>` : ''}
+      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan ${f.video ? 'video' : 'foto'} ini</button><button class="btn garis" type="button" data-livebuka>${f.video ? 'Rekam' : 'Foto'} lagi</button></div>
       ${U.galeri.length > 1 ? `<button class="btn utama" type="button" data-fsemua>Simpan semua (${U.galeri.length})</button>` : ''}
       ${belumAbsen && /absen/i.test(f.cat || '') ? `<button class="btn utama" type="button" data-absen="${c.t}">Tandai udah absen hari ini</button>` : ''}
-      ${f.gps ? '' : '<p class="redup" style="font-size:12px">Foto ini ga ada lokasinya karena GPS belum kebaca pas jepret.</p>'}</section>` : ''}
+      ${f.gps ? '' : `<p class="redup" style="font-size:12px">${f.video ? 'Video' : 'Foto'} ini ga ada lokasinya karena GPS belum kebaca pas ${f.video ? 'mulai rekam' : 'jepret'}.</p>`}</section>` : ''}
     <section class="kartu tumpuk" style="gap:12px">
       ${f && !f.proses ? '' : `<button class="btn mint penuh" type="button" data-livebuka style="min-height:56px">${ikonKam}Buka kamera</button>`}
       <div class="dua"><label class="btn garis" for="cam">Kamera bawaan HP</label><label class="btn garis" for="gal">Dari galeri</label></div>
@@ -990,12 +1070,14 @@ document.addEventListener('click', async e => {
   if ('kalamat' in d) { KAM.alamat = !KAM.alamat; ls.set('omc-kam', KAM); if (KAM.alamat && U.gps) cariAlamat(U.gps); render(); return }
   if (d.logohapus) { LOGO = LOGO.filter((_, i) => i !== +d.logohapus); ls.set('omc-logo', LOGO); muatLogo(); render(); return }
   if ('livebuka' in d) { liveBuka(); return }
+  if (LIVE.rekam && ['lflip', 'lzoom', 'lrasio', 'lmode', 'lsetel', 'lthumb', 'livetpl', 'ltimer'].some(k => k in d)) { toast('Stop rekam dulu'); return }
+  if (d.lmode) { if (LIVE.mode !== 'video') { LIVE.mode = 'video'; liveLabel(); bukaStream().catch(() => toast('Kamera video ga bisa dibuka')) } return }
   if ('lflip' in d) { LIVE.facing = LIVE.facing === 'environment' ? 'user' : 'environment'; LIVE.zoom = 1; bukaStream().catch(() => toast('Kamera yang satunya ga bisa dibuka')); return }
   if ('ltimer' in d) { LIVE.timer = LIVE.timer === 0 ? 3 : LIVE.timer === 3 ? 10 : 0; liveLabel(); return }
   if ('ltorch' in d) { LIVE.torch = !LIVE.torch; const tr = LIVE.stream && LIVE.stream.getVideoTracks()[0]; if (tr) tr.applyConstraints({ advanced: [{ torch: LIVE.torch }] }).catch(() => {}); liveLabel(); return }
   if ('lsetel' in d) { LIVE.sheet = !LIVE.sheet; liveLabel(); return }
   if (d.lzoom) { LIVE.zoom = +d.lzoom; bukaStream().catch(() => { LIVE.zoom = 1; bukaStream().catch(() => {}) }); return }
-  if (d.lrasio) { KAM.rasio = d.lrasio; simpanKAM(); liveLabel(); return }
+  if (d.lrasio) { KAM.rasio = d.lrasio; simpanKAM(); if (LIVE.mode !== 'foto') { LIVE.mode = 'foto'; bukaStream().catch(() => {}) } liveLabel(); return }
   if ('lthumb' in d) { if (U.galeri.length) { liveTutup(); if (view() !== 'kamera') location.hash = 'kamera'; else render() } return }
   if (d.lsf) { KAM.template = d.lsf; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
   if (d.lsk) { KAM[d.lsk] = !KAM[d.lsk]; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
