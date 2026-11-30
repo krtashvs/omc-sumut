@@ -1379,15 +1379,16 @@ function gambarRadial(c, W, Hh, XY, sk, rk, o) {
 }
 
 /* gambar "track seeding" ala Garmin BaseCamp buat dikirim ke grup */
-const GT = Object.assign({ radial: false, reg: '', gaya: 'garmin' }, ls.get('omc-gt', {}));
-const simpanGT = () => ls.set('omc-gt', { radial: GT.radial, reg: GT.reg, gaya: GT.gaya });
+const GT = Object.assign({ radial: false, reg: '', gaya: 'garmin', detail: 'sedikit' }, ls.get('omc-gt', {}));
+const simpanGT = () => ls.set('omc-gt', { radial: GT.radial, reg: GT.reg, gaya: GT.gaya, detail: GT.detail });
 /* gaya peta ala Garmin BaseCamp: data tetap OpenStreetMap, warnanya diganti (laut biru bergelombang, darat krem) */
 function polaLaut() {
-  const p = document.createElement('canvas'); p.width = 34; p.height = 22; const c = p.getContext('2d');
-  c.fillStyle = '#7C86EE'; c.fillRect(0, 0, 34, 22);
-  c.strokeStyle = '#5560D6'; c.lineWidth = 1.6; c.lineCap = 'round';
-  const gel = (x, y) => { c.beginPath(); c.moveTo(x, y + 4); c.quadraticCurveTo(x + 3, y - 3, x + 7, y + 2); c.quadraticCurveTo(x + 9, y + 4, x + 11, y); c.stroke() };
-  gel(2, 5); gel(19, 16);
+  const p = document.createElement('canvas'); p.width = 52; p.height = 34; const c = p.getContext('2d');
+  c.fillStyle = '#7F89F0'; c.fillRect(0, 0, 52, 34);
+  c.fillStyle = '#5A64D8'; c.lineCap = 'round';
+  // gelombang kecil kayak simbol laut Garmin
+  const gel = (x, y) => { c.beginPath(); c.moveTo(x, y + 6); c.quadraticCurveTo(x + 4, y - 3, x + 10, y + 1); c.quadraticCurveTo(x + 13, y + 3, x + 16, y - 1); c.quadraticCurveTo(x + 14, y + 6, x + 10, y + 5); c.quadraticCurveTo(x + 6, y + 3, x + 3, y + 8); c.closePath(); c.fill() };
+  gel(3, 6); gel(29, 23);
   return p;
 }
 function gayaGarmin(c, W, H) {
@@ -1424,12 +1425,14 @@ async function buatGambarTrack() {
   const P = TRK.pts; if (P.length < 2) { toast('Track-nya masih kependekan'); return }
   U.gbr = { proses: true }; render();
   try {
-    const W = 1600, H = 1200, M = 80, f = 2.2;
+    const M = 80, f = 2.2;
     const rk = GT.radial ? baseRadial() : null;
     let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const q of P.concat(TRK.wpt)) { la0 = Math.min(la0, q[0]); la1 = Math.max(la1, q[0]); lo0 = Math.min(lo0, q[1]); lo1 = Math.max(lo1, q[1]) }
     const a0 = merc(la1, lo0, 0), b0 = merc(la0, lo1, 0), spX = Math.max(b0[0] - a0[0], 1e-7), spY = Math.max(b0[1] - a0[1], 1e-7);
+    // ukuran gambar ngikutin bentuk jalur (jalur lebar -> gambar lebar kayak Garmin), antara 16:9 dan 4:3 / tegak
+    const rasio = spX / spY, W = rasio >= 1 ? 1600 : 1200, H = rasio >= 1 ? Math.round(Math.max(900, Math.min(1200, (1600 - 2 * M) / rasio + 2 * M))) : 1600;
     const zf = Math.min(Math.log2((W - 2 * M) / spX), Math.log2((H - 2 * M) / spY), 15.5);
-    const zmax = navigator.onLine ? 14 : PETA_OFF_ZMAX, zi = Math.max(0, Math.min(zmax, Math.round(zf))), k = 2 ** (zf - zi), sk = 2 ** zf;
+    const zmax = navigator.onLine ? 14 : PETA_OFF_ZMAX, zi = Math.max(0, Math.min(zmax, Math.round(zf) - (GT.detail === 'sedikit' ? 1 : 0))), k = 2 ** (zf - zi), sk = 2 ** zf;
     const cx0 = (a0[0] + b0[0]) / 2, cy0 = (a0[1] + b0[1]) / 2;
     const XY = (la, lo) => { const m = merc(la, lo, 0); return [W / 2 + (m[0] - cx0) * sk, H / 2 + (m[1] - cy0) * sk] };
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -1453,11 +1456,11 @@ async function buatGambarTrack() {
     const seg = []; let cur = [];
     P.forEach((q, i) => { if (i && TRK.seg.includes(i)) { seg.push(cur); cur = [] } cur.push(XY(q[0], q[1])) }); seg.push(cur);
     c.lineJoin = c.lineCap = 'round';
-    for (const [lw, warna] of [[13, '#3A0040'], [8, '#E21FE0']]) { c.strokeStyle = warna; c.lineWidth = lw; for (const s2 of seg) { c.beginPath(); s2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke() } }
+    for (const [lw, warna] of [[17, '#2A0030'], [11, '#E21FE0']]) { c.strokeStyle = warna; c.lineWidth = lw; for (const s2 of seg) { c.beginPath(); s2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke() } }
     // panah arah tiap ±170 px
-    for (const s2 of seg) { let jalan = 85; for (let i = 1; i < s2.length; i++) { const a = s2[i - 1], b = s2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (L > 0 && jalan <= L) { const t = jalan / L; gambarPanah(c, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]), 15); jalan += 170 } jalan -= L } }
+    for (const s2 of seg) { let jalan = 85; for (let i = 1; i < s2.length; i++) { const a = s2[i - 1], b = s2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (L > 0 && jalan <= L) { const t = jalan / L; gambarPanah(c, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]), 19); jalan += 190 } jalan -= L } }
     // tanda tempat: bendera biru
-    TRK.wpt.forEach(w => { const q = XY(w[0], w[1]); gambarBendera(c, q[0], q[1], 26) });
+    TRK.wpt.forEach(w => { const q = XY(w[0], w[1]); gambarBendera(c, q[0], q[1], 36) });
     // bandara base kalau kelihatan
     const bb = baseRadial(); if (bb && !rk) { const q = XY(BASE_OMC[bb].lat, BASE_OMC[bb].lon); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) { c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 5; c.fillRect(q[0] - 13, q[1] - 13, 26, 26); c.strokeRect(q[0] - 13, q[1] - 13, 26, 26); c.fillStyle = '#B00020'; c.font = '700 28px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(bb, q[0] + 20, q[1] - 14) } }
     // skala + sumber peta
@@ -1558,6 +1561,7 @@ H.track = () => {
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Gambar track seeding</span>
       <label class="isi">Registrasi pesawat<input class="in" id="gt-reg" maxlength="12" value="${esc(GT.reg)}" placeholder="mis. PK-SNM" style="font-size:16px;text-transform:uppercase"></label>
       <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Gaya peta</span>${[['garmin', 'Ala Garmin'], ['osm', 'OpenStreetMap']].map(([k, n]) => `<button type="button" class="chip" data-gtgaya="${k}" aria-pressed="${GT.gaya === k}">${n}</button>`).join('')}</div>
+      <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Detail</span>${[['sedikit', 'Sedikit (ala Garmin)'], ['normal', 'Lengkap']].map(([k, n]) => `<button type="button" class="chip" data-gtdetail="${k}" aria-pressed="${GT.detail === k}">${n}</button>`).join('')}</div>
       <div class="baris"><button type="button" class="chip" data-gtrad aria-pressed="${GT.radial}">Pakai radial ${baseRadial() || ''}</button></div>
       ${U.gbr && U.gbr.proses ? '<div class="kosong">Lagi ngegambar peta & jalur...</div>' : U.gbr && U.gbr.t0 === TRK.t0 ? `<img class="hasilfoto" src="${U.gbr.url}" alt="Gambar track seeding">
         <div class="caption-box"><pre id="gt-cap">${esc(captionTrack())}</pre><button type="button" class="chip" data-gtsalin>Salin caption</button></div>
@@ -1977,6 +1981,10 @@ H.cuaca = () => {
       <p class="redup" style="font-size:12px">Peta Windy di sini ga bisa ditumpuk radial kita. Buat numpuk radial di Windy (kayak link Tahta), pakai tombol di bawah.</p></section>
     <section class="kartu tumpuk" style="gap:10px"><span class="label">Radial di atas Windy</span>
       <p class="redup" style="font-size:12.5px;line-height:1.5">1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/upload</b> → pilih file-nya.<br>3. Windy nampilin lingkaran NM & radial ${baseRadial() || 'KNO'} di atas radar/satelit, dan ngasih link yang bisa di-share ke grup.</p>
+      ${(() => { const rk = baseRadial() || 'KNO', id = (ls.get('omc-windy-up', {}) || {})[rk], B = BASE_OMC[rk];
+        return id ? `<div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<a class="chip" href="https://www.windy.com/upload/${esc(id)}?${k},${B.lat},${B.lon},8" target="_blank" rel="noopener">${n} + radial ${rk} ↗</a>`).join('')}</div>
+          <p class="redup" style="font-size:12px">Link radial ${rk} udah kesimpen. Ketuk salah satu, Windy kebuka lengkap sama radialnya. <button type="button" class="chip" data-windyhapus="${rk}" style="min-height:28px">Ganti link</button></p>`
+          : `<label class="isi">Udah upload? Tempel link Windy-nya di sini (radial ${rk})<input class="in" id="windy-link" placeholder="https://www.windy.com/upload/..." style="font-size:16px"></label>` })()}
       <div class="dua"><button class="btn mint" type="button" data-kml="0">Simpan radial ${baseRadial() || 'KNO'}</button><button class="btn garis" type="button" data-kml="1" ${TRK.pts.length > 1 ? '' : 'disabled'}>Radial + track</button></div>
       <a class="btn garis" href="https://www.windy.com/upload" target="_blank" rel="noopener">Buka windy.com/upload ↗</a></section>
   </div>`;
@@ -2073,11 +2081,13 @@ document.addEventListener('click', async e => {
   if ('cupas' in d) { CU.manual = false; gambarCuaca(); return }
   if ('curefresh' in d) { muatCuaca(true); return }
   if ('cuinfo' in d) { const a = $('#cu-atr'); a.hidden = !a.hidden; return }
+  if (d.windyhapus) { const m = ls.get('omc-windy-up', {}) || {}; delete m[d.windyhapus]; ls.set('omc-windy-up', m); render(); return }
   if (d.kml) { simpanKML(d.kml === '1'); return }
   if (d.cuwindy) { CU.windy = d.cuwindy; simpanCU(); render(); return }
   if ('gtbuat' in d) { buatGambarTrack(); return }
   if ('gtsimpan' in d) { simpanGambarTrack(); return }
   if ('gtsalin' in d) { salinTeks(captionTrack()); return }
+  if (d.gtdetail) { GT.detail = d.gtdetail; simpanGT(); U.gbr = null; render(); return }
   if (d.gtgaya) { GT.gaya = d.gtgaya; simpanGT(); U.gbr = null; render(); return }
   if ('gtrad' in d) { GT.radial = !GT.radial; simpanGT(); U.gbr = null; render(); return }
   if ('tpetaoff' in d) { unduhPetaOffline(); return }
@@ -2167,6 +2177,7 @@ document.addEventListener('input', e => {
   else if (id === 'ct-teks') { U.draftCat = el.value }
   else if (id === 'lap-fs') { LAPG.fs = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'lap-pt') { LAPG.pt = el.value; simpanLAPG(); lapSegarkan() }
+  else if (id === 'windy-link') { const m = el.value.match(/windy\.com\/(?:upload|uploader)\/([A-Za-z0-9]+)/); if (m) { const s = ls.get('omc-windy-up', {}) || {}; s[baseRadial() || 'KNO'] = m[1]; ls.set('omc-windy-up', s); toast('Link Windy kesimpen'); render() } }
   else if (id === 'cu-jam') { CU.jam = +el.value; const t = $('#cu-jamt'); if (t && CU.data) t.textContent = CU.data.jam[CU.jam].slice(11, 16); cuacaUi() }
   else if (id === 'gt-reg') { GT.reg = el.value.toUpperCase(); simpanGT(); const cp = $('#gt-cap'); if (cp) cp.textContent = captionTrack(); lapSegarkan() }
   else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
@@ -2177,7 +2188,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-220409';
+const VERSI = '20261130-223009';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
