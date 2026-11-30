@@ -29,7 +29,6 @@ Contoh: `/omc-sumut absen`, `/omc-sumut terbang 2j 24m`, `/omc-sumut 30 nov terb
 - **Absen**: satu dokumen per tanggal, doc_id `a-YYYY-MM-DD` (jadi absen dua kali di tanggal yang sama nggak dobel):
   `{ kind: "absen", date: "YYYY-MM-DD", ts: <epoch ms>, jam: "HH.MM" }`
   Isi `jam` cuma kalau absennya buat hari ini; buat tanggal yang udah lewat, kosongin.
-  Kalau `config/main` punya `absenUrl`, abis nyatet absen hari ini kasih link itu dan ingetin user buat submit presensi kantornya juga.
 
 - **Sortie**: tambah satu dokumen per sortie ke collection `entries` (pakai `set` dengan doc_id baru yang unik, misalnya `f-<timestamp ms>`):
   `{ kind: "flight", date: "YYYY-MM-DD", minutes: <int>, note: "", ts: <epoch ms> }`
