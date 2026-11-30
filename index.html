@@ -71,6 +71,9 @@ small { display: block }
 .trk-wrap { position: relative }
 .catat { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(31,162,255,.1); border: 1px solid rgba(31,162,255,.35) }
 .catat b { font-size: 13.5px }
+.tanda-list .ev.cat { align-items: start; background: rgba(123,92,255,.1) }
+.tanda-list .ev.cat > span { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere }
+.kalib-chip { justify-self: stretch; max-width: 100%; min-height: 34px; font-size: 12px; white-space: normal; text-align: left; line-height: 1.3; padding: 6px 12px }
 .tanda-list .ev { grid-template-columns: 22px 1fr auto; background: rgba(31,162,255,.08) }
 .hapus-ev { width: 28px; height: 28px; border-radius: 8px; color: var(--redup); font-size: 13px }
 .lv { display: grid; grid-template-columns: 1fr 1fr 1.2fr 2fr auto; gap: 6px; align-items: center }
@@ -105,7 +108,7 @@ small { display: block }
 .trk-layar.ok { color: var(--mint) }
 .btn.merah { background: #FF3B30; color: #fff }
 .btn.bahaya { color: #FF8A8A; border-color: rgba(255,107,122,.45) }
-.trk-tombol .btn { padding: 0 8px; font-size: 14px }
+.trk-tombol .btn { min-width: 0; padding: 0 6px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; gap: 5px }
 .trk-rw { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 16px }
 .trk-rw-buka { display: grid; gap: 3px; text-align: left; min-width: 0 }
 .trk-rw-buka b { font-size: 14px }
@@ -685,7 +688,7 @@ function gpsHtml() {
   const g = gpsSegar();
   if (g) {
     const al = alamatUntuk(g);
-    const ket = KAM.template !== 'alamat' ? (g.alt != null ? g.alt.toFixed(1) + ' m a.s.l.' : 'ketinggian belum kebaca') : !KAM.alamat ? 'nama tempat dimatiin' : al ? esc(al.join(', ')) : ALAMAT.jalan ? 'nyari nama tempat...' : esc(ALAMAT.gagal || 'nyari nama tempat...');
+    const ket = KAM.template !== 'alamat' ? (g.alt != null ? ftDari(g.alt) + ' ft · ' + Math.round(g.alt) + ' m a.s.l.' : 'ketinggian belum kebaca') : !KAM.alamat ? 'nama tempat dimatiin' : al ? esc(al.join(', ')) : ALAMAT.jalan ? 'nyari nama tempat...' : esc(ALAMAT.gagal || 'nyari nama tempat...');
     return `<span class="titikgps ok"></span><span><b class="mono">${g.lat >= 0 ? '+' : ''}${g.lat.toFixed(6)}, ${g.lon >= 0 ? '+' : ''}${g.lon.toFixed(6)}</b><small class="redup">±${Math.round(g.acc)} m · ${ket}</small></span>`;
   }
   if (U.gpsErr) return `<span class="titikgps mati"></span><span><b>GPS ga aktif</b><small class="redup">${esc(U.gpsErr)}. Foto tetap bisa, tanpa lokasi.</small></span>`;
@@ -694,10 +697,12 @@ function gpsHtml() {
 function gpsTampil() { const el = $('#gps'); if (el) el.innerHTML = gpsHtml() }
 
 /* kompas & arah HP */
+let sensorDiizinin = false;
 function izinSensor() {
-  const p = [];
-  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) p.push(DeviceOrientationEvent.requestPermission().catch(() => {})) } catch (e) {}
-  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) p.push(DeviceMotionEvent.requestPermission().catch(() => {})) } catch (e) {}
+  if (sensorDiizinin) return Promise.resolve(); // iOS cukup ditanya sekali per buka aplikasi
+  const p = [], catat = r => { if (r === 'granted') sensorDiizinin = true };
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) p.push(DeviceOrientationEvent.requestPermission().then(catat).catch(() => {})) } catch (e) {}
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) p.push(DeviceMotionEvent.requestPermission().then(catat).catch(() => {})) } catch (e) {}
   return Promise.all(p);
 }
 function sensorMulai() {
@@ -936,18 +941,23 @@ async function liveBuka() {
     <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" id="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
     <div class="l-sheet" id="l-sheet" hidden></div>`;
   document.body.append(el); document.body.classList.add('ada-live');
-  try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
+  const pakaiUlang = LIVE.stream && LIVE.stream.active && LIVE.stream.getVideoTracks().some(t => t.readyState === 'live');
+  if (pakaiUlang) { clearTimeout(LIVE.lepasT); const vid = $('#vid'); vid.srcObject = LIVE.stream; try { await vid.play() } catch (e) {} }
+  else try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
   await izin;
   LIVE.aktif = true; gpsMulai(); liveLabel();
   const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
   gambar();
 }
+function kameraLepas(st) { st = st || LIVE.stream; if (!st || (LIVE.aktif && st === LIVE.stream)) return; st.getTracks().forEach(t => t.stop()); if (LIVE.stream === st) LIVE.stream = null }
+document.addEventListener('visibilitychange', () => { if (document.hidden && !LIVE.aktif && LIVE.stream) { clearTimeout(LIVE.lepasT); kameraLepas() } });
 function liveTutup() {
   rekamStop();
   LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
-  if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null;
+  // kamera ga langsung dimatiin: kalau dibuka lagi dalam 3 menit, ga perlu izin ulang
+  if (LIVE.stream) { const st = LIVE.stream; clearTimeout(LIVE.lepasT); if (LIVE.torch) { st.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); LIVE.torch = false } LIVE.lepasT = setTimeout(() => kameraLepas(st), 180000) }
   const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
-  if (view() !== 'kamera') gpsStop();
+  if (view() !== 'kamera') gpsStop(); else render();
 }
 function liveLabel() {
   const z = $('#l-zoom'); if (!z) return;
@@ -1078,6 +1088,10 @@ const RIWAYAT_MAX = 10;
 const riwayat = () => ls.get('omc-track-riwayat', []);
 function simpanRiwayat(list) { for (let n = list.length; n >= 0; n--) { try { localStorage.setItem('omc-track-riwayat', JSON.stringify(list.slice(0, n))); return } catch (e) {} } }
 const ftDari = m => Math.round(m * 3.28084).toLocaleString('id-ID');
+// GPS HP ngukur tinggi geometris; altimeter pesawat pakai tekanan udara. Di udara tropis yang hangat bedanya makin gede makin tinggi,
+// jadi koreksinya pakai perbandingan (bukan selisih tetap) yang diambil sekali dari angka altimeter.
+const kAlt = () => (TRK.kalib && TRK.kalib.k) || 1;
+const ftAlt = m => Math.round(m * 3.28084 * kAlt());
 let trkSimpanT = 0, kunciLayar = null, trkStopT = 0, trkBuangT = 0, trkUiT = 0;
 const trkSimpan = paksa => { if (paksa || Date.now() - trkSimpanT > 10000) { trkSimpanT = Date.now(); ls.set('omc-track', TRK) } };
 // catat putus: dari jarak waktu sejak aplikasi terakhir kelihatan jalan
@@ -1169,7 +1183,7 @@ async function simpanGPX() {
 function trackMulai() {
   if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
   const tgl = hariIni(), c = ls.get('omc-track-n', {}), s = c.tgl === tgl ? c.n + 1 : 1; ls.set('omc-track-n', { tgl, n: s });
-  Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], s, disimpan: false });
+  Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], catatan: [], lap: {}, kalib: null, s, disimpan: false });
   PETA.manual = false; trkStopT = 0; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); sukses(); render();
 }
 function trackLanjut() {
@@ -1184,7 +1198,7 @@ function trackHapus() {
   if (Date.now() - hapusTrkT > 3500) { hapusTrkT = Date.now(); toast('Ketuk Hapus sekali lagi buat ngehapus track ini (GPX, tanda tempat, laporan)'); return }
   const t0 = TRK.t0;
   simpanRiwayat(riwayat().filter(r => r.t0 !== t0));
-  Object.assign(TRK, { aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], lap: {}, disimpan: true });
+  Object.assign(TRK, { aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], catatan: [], lap: {}, kalib: null, disimpan: true });
   if (U.gbr && U.gbr.url) URL.revokeObjectURL(U.gbr.url); U.gbr = null;
   trkSimpan(true); toast('Track dihapus'); render(true);
 }
@@ -1223,14 +1237,16 @@ function petaGestur(cv) {
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } };
   const geser = (z1, m0, m1) => { const W = cv.clientWidth, Hh = cv.clientHeight, s0 = 2 ** PETA.z; const wx = PETA.cx + (m0.x - W / 2) / s0, wy = PETA.cy + (m0.y - Hh / 2) / s0; PETA.z = Math.max(2, Math.min(19, z1)); const s1 = 2 ** PETA.z; PETA.cx = wx - (m1.x - W / 2) / s1; PETA.cy = wy - (m1.y - Hh / 2) / s1; PETA.manual = true; petaTombol(); requestAnimationFrame(gambarTrack) };
   const ringkas = () => { const a = [...jari.values()]; if (a.length >= 2) return { m: { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; return a.length ? { m: a[0], d: 0 } : null };
-  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId) } catch (er) {} jari.set(e.pointerId, pos(e)); awal = ringkas() });
+  cv.addEventListener('pointerdown', e => { if (e.isPrimary) jari.clear(); try { cv.setPointerCapture(e.pointerId) } catch (er) {} jari.set(e.pointerId, pos(e)); awal = ringkas() });
   cv.addEventListener('pointermove', e => {
     if (!jari.has(e.pointerId)) return; jari.set(e.pointerId, pos(e)); const skr = ringkas(); if (!awal || !skr) return;
     const z1 = jari.size >= 2 && awal.d > 10 ? PETA.z + Math.log2(skr.d / awal.d) : PETA.z;
     geser(z1, awal.m, skr.m); awal = skr;
   });
   const lepas = e => { jari.delete(e.pointerId); awal = ringkas() };
-  cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas);
+  cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas); cv.addEventListener('lostpointercapture', lepas);
+  // iOS kadang ga ngirim pointerup: kalau semua jari udah lepas, kosongin
+  cv.addEventListener('touchend', e => { if (!e.touches.length) { jari.clear(); awal = null } });
   cv.addEventListener('dblclick', e => { const m = pos(e); geser(PETA.z + 1, m, m) });
   cv.addEventListener('wheel', e => { e.preventDefault(); const m = pos(e); geser(PETA.z - e.deltaY / 300, m, m) }, { passive: false });
   cv.addEventListener('gesturestart', e => e.preventDefault());
@@ -1240,8 +1256,9 @@ const PETA_OFF_ZMAX = 11;
 let PETA_OFF = { jalan: false, n: 0, total: 0, gagal: 0 };
 function daftarUbinSumut() {
   const L = [], kotak = (z, la0, la1, lo0, lo1) => { const a = merc(la1, lo0, z), b = merc(la0, lo1, z); for (let x = Math.floor(a[0] / 256); x <= Math.floor(b[0] / 256); x++) for (let y = Math.floor(a[1] / 256); y <= Math.floor(b[1] / 256); y++) L.push(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`) };
-  for (let z = 5; z <= 10; z++) kotak(z, -0.6, 4.6, 97, 100.6);
-  kotak(11, 1, 4.5, 97.5, 100.5);
+  for (let z = 5; z <= 9; z++) kotak(z, -2.5, 7.5, 94, 104.5); // Sumatra bagian utara, Selat Malaka, Malaysia
+  kotak(10, -1, 6.3, 95, 103);
+  kotak(11, 0.8, 5.4, 97.4, 101.2); // ±120 NM dari KNO & DTB
   return L;
 }
 const petaOffBisa = () => 'caches' in window && !!(navigator.serviceWorker && navigator.serviceWorker.controller);
@@ -1249,7 +1266,8 @@ function petaOffHtml() {
   const info = ls.get('omc-peta-off', null);
   if (PETA_OFF.jalan) return `<b>Ngunduh peta... ${PETA_OFF.n}/${PETA_OFF.total}</b><div class="pbar"><i style="width:${Math.round(PETA_OFF.n / PETA_OFF.total * 100)}%"></i></div>`;
   if (!petaOffBisa()) return '<span class="redup">Peta offline cuma bisa di versi GitHub yang dipasang di Home Screen.</span>';
-  return info ? `<b>✓ Peta Sumut kesimpen</b><span class="redup">Diunduh ${tglK(info.tgl)} · ${info.n} bagian${info.gagal ? ` · ${info.gagal} gagal, unduh ulang` : ''}</span>` : '<span class="redup">Belum diunduh. Tanpa ini, peta ilang pas ga ada sinyal (jalurnya tetap kegambar).</span>';
+  if (info && !info.v) return `<b>Peta offline perlu dilengkapi</b><span class="redup">Area peta sekarang lebih luas (sampai Selat Malaka & Malaysia). Ketuk "Unduh ulang" pas ada wifi.</span>`;
+  return info ? `<b>✓ Peta offline kesimpen</b><span class="redup">Diunduh ${tglK(info.tgl)} · ${info.n} bagian${info.gagal ? ` · ${info.gagal} gagal, unduh ulang` : ''}</span>` : '<span class="redup">Belum diunduh. Tanpa ini, peta ilang pas ga ada sinyal (jalurnya tetap kegambar).</span>';
 }
 const petaOffUi = () => { const el = $('#peta-off'); if (el) el.innerHTML = petaOffHtml() };
 async function unduhPetaOffline() {
@@ -1261,8 +1279,8 @@ async function unduhPetaOffline() {
   let i = 0;
   const kerja = async () => { while (i < L.length) { const u = L[i++]; try { if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); else PETA_OFF.gagal++ } } catch (e) { PETA_OFF.gagal++ } PETA_OFF.n++; petaOffUi() } };
   await Promise.all([kerja(), kerja()]);
-  PETA_OFF.jalan = false; ls.set('omc-peta-off', { tgl: hariIni(), n: L.length - PETA_OFF.gagal, gagal: PETA_OFF.gagal });
-  toast(PETA_OFF.gagal ? `Peta keunduh, ${PETA_OFF.gagal} bagian gagal. Coba unduh ulang.` : 'Peta Sumut udah kesimpen buat offline'); render();
+  PETA_OFF.jalan = false; ls.set('omc-peta-off', { tgl: hariIni(), n: L.length - PETA_OFF.gagal, gagal: PETA_OFF.gagal, v: 2 });
+  toast(PETA_OFF.gagal ? `Peta keunduh, ${PETA_OFF.gagal} bagian gagal. Coba unduh ulang.` : 'Peta offline udah kesimpen'); render();
 }
 function petaTombol() { const b = $('#trk-pas'); if (b) b.hidden = !PETA.manual }
 const jadwalGambarTrack = () => { clearTimeout(gtJadwal); gtJadwal = setTimeout(gambarTrack, 120) };
@@ -1430,6 +1448,13 @@ async function simpanGambarTrack() {
   const a = document.createElement('a'); a.href = g.url; a.download = g.nama; document.body.append(a); a.click(); a.remove();
 }
 async function salinTeks(t) { try { await navigator.clipboard.writeText(t); toast('Disalin') } catch (e) { toast('Ga bisa nyalin otomatis, tahan teksnya terus Salin') } }
+function trackRadialHtml() {
+  const g = gpsSegar(), posisi = g && (TRK.aktif || !TRK.pts.length) ? g : TRK.pts.length ? { lat: TRK.pts[TRK.pts.length - 1][0], lon: TRK.pts[TRK.pts.length - 1][1] } : g;
+  const rd = radialDari(posisi); if (!rd) return '';
+  return `<div class="radial-box"><div><span class="label">${posisi === g ? 'Posisi sekarang' : 'Posisi terakhir'} dari ${rd.base} (${BASE_OMC[rd.base].nama})</span>
+      <b class="mono">R${String(Math.round(rd.brg) % 360).padStart(3, '0')}° <i>/</i> ${rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(0)} NM</b></div>
+      <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>`;
+}
 function trackStatHtml() {
   const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
   const kotak = (l, v, k) => `<div class="tstat"><span class="label">${l}</span><b class="mono">${v}</b>${k ? `<small class="redup">${k}</small>` : ''}</div>`;
@@ -1440,10 +1465,10 @@ function trackStatHtml() {
       <b class="mono">R${String(Math.round(rd.brg) % 360).padStart(3, '0')}° <i>/</i> ${rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(0)} NM</b></div>
       <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>` : '';
   const daftarTanda = TRK.wpt.length ? `<div class="tanda-list">${TRK.wpt.map((w, i) => { const r = radialDari({ lat: w[0], lon: w[1] }); return `<div><b>${i + 1}</b><span class="mono">${jamDtk(w[3])}</span><span class="mono">${r ? 'R' + String(Math.round(r.brg) % 360).padStart(3, '0') + '° / ' + (r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)) + ' NM' : ''}</span></div>` }).join('')}</div>` : '';
-  return `${radialBox}<div class="tgrid">
+  return `<div class="tgrid">
     ${kotak('Durasi', jamL(st.lama), TRK.t0 ? 'mulai ' + jamDari(TRK.t0) + (TRK.aktif ? '' : ' · stop ' + jamDari(TRK.t1)) : '')}
     ${kotak('Jarak', (st.jarak / 1000).toFixed(1) + ' km', st.n + ' titik')}
-    ${(() => { const a = skr && g.alt != null ? g.alt : st.altMax; return kotak(skr ? 'Ketinggian' : 'Tinggi maks', a != null ? Math.round(a) + ' m' : '–', a != null ? ftDari(a) + ' ft' + (skr && st.altMax != null ? ' · maks ' + Math.round(st.altMax) + ' m' : '') : '') })()}
+    ${(() => { const a = skr && g.alt != null ? g.alt : st.altMax, kb = !!(TRK.kalib && TRK.kalib.k); return kotak(skr ? (kb ? 'Tinggi (alt.)' : 'Ketinggian') : 'Tinggi maks', a != null ? ftAlt(a).toLocaleString('id-ID') + ' ft' : '–', a != null ? (kb ? 'GPS ' + ftDari(a) + ' ft' : Math.round(a).toLocaleString('id-ID') + ' m') + (skr && st.altMax != null ? ' · maks ' + ftAlt(st.altMax).toLocaleString('id-ID') : '') : '') })()}
     ${kotak('Kecepatan', skr && g.spd != null ? Math.round(g.spd * 3.6) + ' km/j' : Math.round(st.vMax * 3.6) + ' km/j', skr ? 'maks ' + Math.round(st.vMax * 3.6) + ' km/j' : 'maksimal')}
     ${kotak('Di udara', st.naik ? dur((st.turun - st.naik) / 60000) : '–', st.naik ? jamDari(st.naik) + '–' + jamDari(st.turun) : 'kebaca pas > 100 km/j')}
     ${kotak('Tanda tempat', TRK.wpt.length, TRK.wpt.length ? 'terakhir ' + jamDari(TRK.wpt[TRK.wpt.length - 1][3]) : 'belum ada')}
@@ -1457,6 +1482,7 @@ function trackUi() {
   try { if (view() !== 'track') return } catch (e) { return }
   if (!TRK.aktif && !TRK.pts.length) { jadwalGambarTrack(); return }
   const el = $('#trk-stat'); if (el) el.innerHTML = trackStatHtml();
+  const er = $('#trk-rad'); if (er) er.innerHTML = trackRadialHtml();
   if (Date.now() - trkUiT > 2500 || !TRK.aktif) { trkUiT = Date.now(); gambarTrack() }
   const ik = $('#ke-track'); if (ik) ik.classList.toggle('rek', TRK.aktif);
 }
@@ -1476,14 +1502,16 @@ H.track = () => {
       <div class="trk-wrap"><canvas class="trk-peta" id="trk-peta" aria-label="Peta jalur. Cubit buat zoom, geser buat pindah."></canvas>
         <button type="button" class="trk-pas" id="trk-pas" data-tpas hidden>⌖ Pas</button>
         <button type="button" class="trk-info" data-tinfo aria-label="Sumber peta">i</button><span class="trk-atr" id="trk-atr" hidden>Peta © OpenStreetMap contributors</span></div>
-      <div id="trk-stat">${trackStatHtml()}</div>
+      <div id="trk-rad">${trackRadialHtml()}</div>
       ${TRK.aktif ? `<div class="tiga trk-tombol"><button class="btn garis" type="button" data-ttanda>📍 Tandai</button><button class="btn garis" type="button" data-tjeda>${TRK.jeda ? '▶ Lanjut' : '⏸ Jeda'}</button><button class="btn merah" type="button" data-tstop>Stop</button></div>
-        <div class="dua trk-tombol"><button class="btn garis" type="button" data-catat="angin">🌬 Catat angin</button><button class="btn garis" type="button" data-catat="hujan">🌧 Presipitasi</button></div>${catatHtml()}`
-        : `${ada ? `<div class="dua"><button class="btn garis" type="button" data-tlanjut>▶ Lanjutin track</button><button class="btn garis bahaya" type="button" data-thapus>🗑 Hapus track</button></div>` : ''}<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
+        <div class="tiga trk-tombol"><button class="btn garis" type="button" data-catat="angin">🌬 Angin</button><button class="btn garis" type="button" data-catat="hujan">🌧 Hujan</button><button class="btn garis" type="button" data-catat="catatan">📝 Catatan</button></div>
+        <button type="button" class="chip kalib-chip" data-catat="kalib">${TRK.kalib && TRK.kalib.k ? `⚖ Ketinggian udah disamain altimeter (${TRK.kalib.k > 1 ? '+' : ''}${Math.round((TRK.kalib.k - 1) * 100)}%) · ubah` : '⚖ Samain ketinggian sama altimeter pesawat'}</button>${catatHtml()}`
+        : `${ada ? `<div class="dua"><button class="btn garis" type="button" data-tlanjut>▶ Lanjutin track</button><button class="btn garis bahaya" type="button" data-thapus>🗑 Hapus track</button></div><button class="btn garis" type="button" data-catat="catatan">📝 Tambah catatan</button>${catatHtml()}` : ''}<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
+      <div id="trk-stat">${trackStatHtml()}</div>
     </section>
     ${TRK.aktif ? '' : `<section class="kartu tumpuk" style="gap:10px"><span class="label">Peta offline</span><div class="peta-off" id="peta-off">${petaOffHtml()}</div>
-      <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang peta Sumut' : 'Unduh peta Sumut (±8 MB)'}</button>
-      <p class="redup" style="font-size:12px">Unduh sekali pas ada wifi, sebelum terbang. Isinya peta Sumut sampai level jalan besar & kota; kalau di-zoom lebih dalam pas offline, gambarnya agak buram.</p></section>`}
+      <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang / lengkapi peta' : 'Unduh peta offline (±15 MB)'}</button>
+      <p class="redup" style="font-size:12px">Unduh sekali pas ada wifi, sebelum terbang. Isinya Sumatra bagian utara, Selat Malaka sampai pesisir Malaysia; detail sampai jalan besar & kota dalam ±120 NM dari KNO/DTB. Yang udah pernah diunduh ga diunduh ulang.</p></section>`}
     ${ada && !TRK.aktif ? `<a class="btn utama penuh" href="#laporan" style="min-height:54px">📝 Bikin laporan sortie</a>` : ''}
     ${ada && !TRK.aktif ? `<section class="kartu tumpuk" style="gap:12px"><span class="label">Simpan GPX</span>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Sortie ke</span><div class="baris">${[1, 2, 3, 4].map(n => `<button type="button" class="chip" data-ts="${n}" aria-pressed="${TRK.s === n}">S${n}</button>`).join('')}</div></div>
@@ -1514,7 +1542,7 @@ const simpanLAPG = () => ls.set('omc-lap', LAPG);
 const ARAH_ID = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'];
 const angkaId = (v, dig = 1) => v == null || isNaN(v) ? '' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: dig });
 const deg3 = v => String(Math.round(((+v % 360) + 360) % 360)).padStart(3, '0');
-const ftBulat = (m, k = 500) => Math.round(m * 3.28084 / k) * k;
+const ftBulat = (m, k = 500) => Math.round(m * 3.28084 * kAlt() / k) * k;
 function rentangSudut(arr) { // busur terkecil yang nyakup semua sudut
   if (!arr.length) return null; const a = arr.map(x => ((x % 360) + 360) % 360).sort((x, y) => x - y);
   let gap = -1, i0 = 0; for (let i = 0; i < a.length; i++) { const g = ((i + 1 < a.length ? a[i + 1] : a[0] + 360) - a[i]); if (g > gap) { gap = g; i0 = (i + 1) % a.length } }
@@ -1582,13 +1610,28 @@ async function cariWilayahSemai() {
 }
 /* catat angin & presipitasi pas terbang */
 function catatMulai(jenis) {
-  const g = gpsSegar(); if (!g) { toast('GPS belum kebaca'); return }
+  const g = gpsSegar();
+  if (jenis === 'catatan') { U.catat = { jenis, t: Date.now(), lat: g ? g.lat : null, lon: g ? g.lon : null }; render(); setTimeout(() => { const t = $('#ct-teks'); if (t) t.focus() }, 50); return }
+  if (!g) { toast('GPS belum kebaca'); return }
+  if (jenis === 'kalib') { if (g.alt == null) { toast('Ketinggian GPS belum kebaca'); return } U.catat = { jenis, t: Date.now(), alt: g.alt }; render(); return }
   U.catat = { jenis, t: Date.now(), lat: g.lat, lon: g.lon, ft: g.alt != null ? ftBulat(g.alt, 100) : '', intens: 'sedang', pakaiPos: true };
   render();
 }
 function catatSimpan() {
   const c = U.catat; if (!c) return;
-  const posPesawat = posisiTeks(c.lat, c.lon);
+  const posPesawat = c.lat != null ? posisiTeks(c.lat, c.lon) : '';
+  if (c.jenis === 'catatan') {
+    const teks = (($('#ct-teks') || {}).value || '').trim(); if (!teks) { toast('Catatannya masih kosong'); return }
+    (TRK.catatan = TRK.catatan || []).push({ t: c.t, lat: c.lat, lon: c.lon, pos: posPesawat, teks }); U.draftCat = '';
+    U.catat = null; trkSimpanLap(); bunyi(880, .08); toast('Catatan kesimpen'); render(); return;
+  }
+  if (c.jenis === 'kalib') {
+    const alt = +String(($('#ct-alt') || {}).value || '').replace(/\D/g, ''), g = gpsSegar(), gm = g && g.alt != null ? g.alt : c.alt, gft = gm * 3.28084;
+    if (!alt) { toast('Isi angka altimeter pesawat'); return }
+    if (gft < 1500) { toast('Samain pas udah di atas 1.500 ft biar akurat'); return }
+    const k = alt / gft; if (k < .7 || k > 1.3) { toast('Bedanya kegedean, cek lagi angkanya'); return }
+    TRK.kalib = { k, t: Date.now(), alt, gps: Math.round(gft) }; U.catat = null; trkSimpan(true); toast(`Ketinggian disamain: GPS ${Math.round(gft).toLocaleString('id-ID')} ft = altimeter ${alt.toLocaleString('id-ID')} ft`); render(); return;
+  }
   if (c.jenis === 'angin') {
     const dir = ($('#ct-dir') || {}).value, kt = ($('#ct-kt') || {}).value, ft = ($('#ct-ft') || {}).value;
     if (dir === '' || kt === '') { toast('Isi arah & kecepatan anginnya'); return }
@@ -1603,7 +1646,15 @@ function catatSimpan() {
 }
 function catatHtml() {
   const c = U.catat; if (!c) return '';
-  const pos = posisiTeks(c.lat, c.lon);
+  const pos = c.lat != null ? posisiTeks(c.lat, c.lon) : '';
+  if (c.jenis === 'catatan') return `<div class="catat"><b>📝 Catatan · ${jamDari(c.t)}${pos ? ' · posisi ' + pos + ' nm' : ''}</b>
+    <textarea class="in" id="ct-teks" rows="4" placeholder="Tulis bebas..." style="font-size:16px;resize:vertical">${esc(U.draftCat || '')}</textarea>
+    <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
+  if (c.jenis === 'kalib') { const g = gpsSegar(), gft = Math.round(((g && g.alt != null) ? g.alt : c.alt) * 3.28084); return `<div class="catat"><b>⚖ Samain sama altimeter pesawat</b>
+    <p class="redup" style="font-size:12.5px">GPS HP sekarang: <b class="mono">${gft.toLocaleString('id-ID')} ft</b>. Ketik angka ketinggian di monitor pilot <b>sekarang juga</b> (pas pesawat lagi datar, di atas 1.500 ft).</p>
+    <label class="isi">Altimeter pesawat (ft)<input class="in" id="ct-alt" inputmode="numeric" maxlength="6" placeholder="10000" style="font-size:16px"></label>
+    <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div>
+    ${TRK.kalib ? '<button class="btn garis" type="button" data-kalibhapus>Balikin ke GPS murni</button>' : ''}</div>` }
   if (c.jenis === 'angin') return `<div class="catat"><b>🌬 Catat angin · ${jamDari(c.t)} · posisi ${pos} nm</b>
     <div class="tiga"><label class="isi">Arah (°)<input class="in" id="ct-dir" inputmode="numeric" maxlength="3" placeholder="333"></label><label class="isi">Knot<input class="in" id="ct-kt" inputmode="decimal" maxlength="4" placeholder="7"></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
@@ -1614,8 +1665,8 @@ function catatHtml() {
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
 }
 function daftarCatatHtml() {
-  const a = TRK.angin || [], h = TRK.hujan || []; if (!a.length && !h.length) return '';
-  return `<div class="tanda-list">${a.map((x, i) => `<div class="ev"><b>🌬</b><span class="mono">${jamDari(x.t)} · ${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft</span><button type="button" class="hapus-ev" data-evhapus="angin:${i}" aria-label="Hapus">✕</button></div>`).join('')}${h.map((x, i) => `<div class="ev"><b>🌧</b><span class="mono">${x.jam} · ${x.intens} · ${esc(x.pos || '')}</span><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}</div>`;
+  const a = TRK.angin || [], h = TRK.hujan || [], n = TRK.catatan || []; if (!a.length && !h.length && !n.length) return '';
+  return `<div class="tanda-list">${a.map((x, i) => `<div class="ev"><b>🌬</b><span class="mono">${jamDari(x.t)} · ${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft</span><button type="button" class="hapus-ev" data-evhapus="angin:${i}" aria-label="Hapus">✕</button></div>`).join('')}${h.map((x, i) => `<div class="ev"><b>🌧</b><span class="mono">${x.jam} · ${x.intens} · ${esc(x.pos || '')}</span><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}${n.map((x, i) => `<div class="ev cat"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span><button type="button" class="hapus-ev" data-evhapus="catatan:${i}" aria-label="Hapus">✕</button></div>`).join('')}</div>`;
 }
 H.laporan = () => {
   if (!TRK.pts.length && !TRK.t0) return `<div class="tumpuk"><div class="judul"><span class="label">Laporan sortie</span><h1>Belum ada track</h1></div><div class="kosong">Rekam track dulu di halaman track, abis itu laporannya bisa dibikin di sini.</div><a class="btn garis" href="#track">Ke halaman track</a></div>`;
@@ -1647,6 +1698,9 @@ H.laporan = () => {
       ${(TRK.hujan || []).map((x, i) => `<div class="lv hj"><select class="in" data-huj="${i}:intens">${['ringan', 'sedang', 'lebat'].map(k => `<option ${x.intens === k ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in" data-huj="${i}:jam" value="${esc(x.jam || '')}" placeholder="22.14"><input class="in" data-huj="${i}:pos" value="${esc(x.pos || '')}" placeholder="171°/28,6"><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}
       <button class="btn garis" type="button" data-lapadd="hujan">+ Kejadian presipitasi</button>
       <p class="redup" style="font-size:12px">Yang dicatat pakai tombol 🌬/🌧 pas terbang udah otomatis masuk sini, lengkap sama posisinya.</p></section>
+    ${(TRK.catatan || []).length ? `<section class="kartu tumpuk" style="gap:10px"><span class="label">Catatan lu selama terbang (rujukan)</span>
+      <div class="tanda-list">${TRK.catatan.map(x => `<div class="ev cat" style="grid-template-columns:22px 1fr"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span></div>`).join('')}</div>
+      <button class="btn garis" type="button" data-catsalin>Salin semua catatan</button></section>` : ''}
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Penutup</span>
       <label class="isi">Nama flight scientist<input class="in" id="lap-fs" value="${esc(LAPG.fs)}" placeholder="Nando & Tahta" style="font-size:16px"></label>
       <label class="isi">Perusahaan<input class="in" id="lap-pt" value="${esc(LAPG.pt)}" style="font-size:16px"></label></section>
@@ -1731,7 +1785,9 @@ document.addEventListener('click', async e => {
   if ('thapus' in d) { trackHapus(); return }
   if (d.trad) { RAD.base = d.trad; ls.set('omc-radial', RAD); PETA.manual = false; render(); return }
   if (d.catat) { catatMulai(d.catat); return }
-  if ('ctbatal' in d) { U.catat = null; render(); return }
+  if ('ctbatal' in d) { if (U.catat && U.catat.jenis === 'catatan') U.draftCat = ($('#ct-teks') || {}).value || ''; U.catat = null; render(); return }
+  if ('kalibhapus' in d) { TRK.kalib = null; U.catat = null; trkSimpan(true); toast('Balik ke ketinggian GPS'); render(); return }
+  if ('catsalin' in d) { salinTeks((TRK.catatan || []).map(x => `${jamDari(x.t)}${x.pos ? ' (' + x.pos + ' nm)' : ''}: ${x.teks}`).join('\n')); return }
   if ('ctsimpan' in d) { catatSimpan(); return }
   if (d.ctint) { U.catat.intens = d.ctint; render(); return }
   if (d.ctpos) { U.catat.pakaiPos = d.ctpos === '1'; render(); return }
@@ -1829,6 +1885,7 @@ document.addEventListener('input', e => {
   else if (id === 'live-teks') { KAM.teks = el.value; simpanKAM() }
   else if (el.dataset && el.dataset.lap) { TRK.lap = TRK.lap || {}; TRK.lap[el.dataset.lap] = el.value; trkSimpanLap(); lapSegarkan() }
   else if (el.dataset && (el.dataset.ang || el.dataset.huj)) { const [i, k] = (el.dataset.ang || el.dataset.huj).split(':'), arr = TRK[el.dataset.ang ? 'angin' : 'hujan']; if (arr[+i]) { arr[+i][k] = ['dir', 'kt', 'ft'].includes(k) ? (el.value === '' ? '' : +el.value.replace(',', '.').replace(/[^\d.]/g, '')) : el.value; trkSimpanLap(); lapSegarkan() } }
+  else if (id === 'ct-teks') { U.draftCat = el.value }
   else if (id === 'lap-fs') { LAPG.fs = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'lap-pt') { LAPG.pt = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'gt-reg') { GT.reg = el.value.toUpperCase(); simpanGT(); const cp = $('#gt-cap'); if (cp) cp.textContent = captionTrack(); lapSegarkan() }
@@ -1840,7 +1897,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-185815';
+const VERSI = '20261130-210006';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
