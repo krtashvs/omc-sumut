@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Tracker flight scientist: flight hour, daily allowance, transport, dan transfer. Data disimpan di HP masing-masing.">
+<meta name="theme-color" content="#070B1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OMC Sumut">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flight Scientist Tracker · OMC Sumut">
+<meta property="og:description" content="Catat jam terbang, daily allowance, dan transfer. Data cuma disimpan di HP lu.">
+<meta property="og:url" content="https://krtashvs.github.io/omc-sumut/uji/">
+<meta property="og:image" content="https://krtashvs.github.io/omc-sumut/thumb.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}))</script>
+</head>
+<body>
+<title>OMC Sumut Uji</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Geist+Mono:wght@500;700&family=Roboto:wght@400;500&display=swap">
+<style>
+/* Tracker flight scientist, gaya aurora malam (sengaja gelap saja).
+   Tata letak: satu kolom aplikasi + tab bar bawah. Beranda = cincin orbit, Kalender = peta panas,
+   Terbang = stopwatch block time, Transfer = batang segmen, Rekap = ringkasan + kalkulator. */
+:root {
+  --bg: #070B1A; --panel: rgba(255,255,255,.06); --panel-2: rgba(255,255,255,.1); --garis: rgba(255,255,255,.11);
+  --ink: #EAEFFF; --redup: #A9B2D6; --redup-2: #7D86AD; --terang: #E8ECFF;
+  --mint: #2DE2B4; --mint-t: #B8FFE9; --ungu: #7B5CFF; --ungu-t: #C9BCFF; --biru: #1FA2FF; --lila: #C478FF; --pink: #FF7AB8; --merah: #FF6B7A;
+  --f: 'Sora', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { touch-action: manipulation; height: 100% }
+body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f); -webkit-font-smoothing: antialiased; overflow-x: hidden }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer; background: none; border: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 2px solid var(--mint-t); outline-offset: 2px; border-radius: 8px }
+h1, h2, h3 { margin: 0; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance }
+p { margin: 0 }
+small { display: block }
+.redup { color: var(--redup) } .redup2 { color: var(--redup-2) }
+.mono { font-family: var(--mono) }
+.angka { font-variant-numeric: tabular-nums }
+.latar { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
+.latar i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .45 }
+.latar .a { width: 320px; height: 320px; background: var(--mint); top: -140px; left: -120px }
+.latar .b { width: 300px; height: 300px; background: var(--ungu); top: 180px; right: -170px; opacity: .5 }
+.latar .c { width: 260px; height: 260px; background: var(--biru); bottom: -80px; left: -90px; opacity: .25 }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 0 calc(110px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.atas { display: flex; align-items: center; gap: 8px; padding: 18px 0 8px }
+.logo { font-weight: 700; font-size: 19px; letter-spacing: -.02em; text-decoration: none; color: var(--ink) }
+.badge { padding: 5px 10px; border-radius: 99px; background: var(--panel-2); font-size: 11px; font-weight: 600; white-space: nowrap }
+.spasi { flex: 1 }
+.ikon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--redup) }
+.ikon[aria-pressed="true"], .ikon[aria-current="page"] { background: var(--panel-2); color: var(--ink) }
+.tumpuk { display: grid; gap: 14px }
+.kartu { background: var(--panel); border: 1px solid var(--garis); border-radius: 22px; padding: 16px; min-width: 0; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
+.judul { display: grid; gap: 4px; padding: 6px 0 2px }
+.judul h1 { font-size: clamp(24px, 7vw, 30px); font-weight: 700 }
+.label { display: block; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--redup-2) }
+.baris { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.grad { background: linear-gradient(90deg, var(--mint-t), var(--ungu-t)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 16px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform .12s, opacity .15s }
+.btn:active { transform: translateY(1px) }
+.btn.utama { background: var(--terang); color: var(--bg) }
+.btn.mint { background: linear-gradient(135deg, var(--mint), #1BB892); color: #04221A }
+.btn.garis { border: 1px solid rgba(255,255,255,.22); color: var(--ink) }
+.btn.penuh { width: 100% }
+.btn:disabled { opacity: .4; cursor: default }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); font-size: 12.5px; font-weight: 600; white-space: nowrap }
+.chip[aria-pressed="true"] { background: var(--terang); color: var(--bg); border-color: var(--terang) }
+.chip i { width: 9px; height: 9px; border-radius: 3px; display: inline-block }
+input.in, textarea.in { width: 100%; min-width: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); font-size: 16px; font-weight: 600 }
+input.besar { font-size: 28px; font-weight: 700; letter-spacing: -.02em }
+input[type="range"] { width: 100%; accent-color: var(--mint); height: 28px }
+input[type="date"] { color-scheme: dark }
+label.isi { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--redup) }
+.dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.tiga { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.stat { padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--garis); display: grid; gap: 2px; min-width: 0 }
+.stat b { font-size: 17px; font-weight: 700; letter-spacing: -.01em }
+.stat small { color: var(--redup); font-size: 11.5px }
+.kosong { padding: 16px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.18); color: var(--redup); text-align: center; font-size: 13px }
+.banner { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(123,92,255,.18); border: 1px solid rgba(201,188,255,.3); font-size: 12.5px; margin-bottom: 10px }
+body.tutup .uang { filter: blur(8px); transition: filter .2s }
+
+/* orbit */
+.orbit { position: relative; width: min(250px, 72vw); aspect-ratio: 1; margin: 2px auto 0 }
+.orbit svg { width: 100%; height: 100%; transform: rotate(-90deg) }
+.orbit circle { transition: opacity .25s, stroke-dashoffset .9s cubic-bezier(.3,.7,.2,1) }
+.pusat { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 0 18% }
+.pusat b { font-size: clamp(22px, 7vw, 28px); font-weight: 700; letter-spacing: -.03em }
+.lg { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: 14px; width: 100%; text-align: left }
+.lg[aria-pressed="true"] { background: var(--panel-2) }
+.lg > i { width: 12px; height: 12px; border-radius: 4px }
+.lg b { display: block; font-weight: 600 } .lg small { color: var(--redup) } .lg .kn { text-align: right; font-weight: 600 }
+.hariini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 16px 16px 18px }
+.hariini > div { display: grid; gap: 4px; min-width: 0 }
+.hariini > div > b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3 }
+.hariini > div > small { font-size: 12.5px }
+.hariini .btn { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 14px; white-space: nowrap }
+.denyut { width: 10px; height: 10px; border-radius: 50%; background: var(--pink); display: inline-block; box-shadow: 0 0 0 0 rgba(255,122,184,.6); animation: dn 1.4s infinite }
+@keyframes dn { 70% { box-shadow: 0 0 0 10px rgba(255,122,184,0) } 100% { box-shadow: 0 0 0 0 rgba(255,122,184,0) } }
+
+/* peta panas */
+.bulan { display: flex; align-items: center; gap: 6px }
+.bulan h2 { flex: 1; font-size: 19px; text-transform: capitalize }
+.kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 10px }
+.kal .hd { text-align: center; font: 500 10px var(--mono); color: var(--redup-2); padding-bottom: 2px }
+.c { aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.04); display: grid; place-items: center; font-size: 12px; color: #5E678C; min-width: 0 }
+.c.x { visibility: hidden }
+.c.sb { background: rgba(45,226,180,.2); color: #CFFFF0 }
+.c.l1 { background: var(--mint); color: #04221A; font-weight: 700 } .c.l2 { background: #4FA8FF; color: #fff; font-weight: 700 } .c.l3 { background: var(--ungu); color: #fff; font-weight: 700; box-shadow: 0 0 14px rgba(123,92,255,.7) }
+.c.nanti { background: transparent; border: 1px dashed rgba(255,255,255,.14); color: #6D769A }
+.c.ini { box-shadow: inset 0 0 0 2px var(--terang) }
+.c.bolong { background: transparent; border: 1.5px dashed rgba(255,122,184,.6); color: #FFB3D1 }
+.c.tanpa { position: relative }
+.c.tanpa::after { content: ""; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pink) }
+.hariini.perlu { border-color: rgba(45,226,180,.55); box-shadow: 0 0 0 1px rgba(45,226,180,.25), 0 12px 30px -16px rgba(45,226,180,.6) }
+.c[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 1px }
+.lgd { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--redup) }
+.lgd i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
+
+/* sortie & riwayat */
+.item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--garis); animation: masuk .3s cubic-bezier(.3,.7,.2,1) }
+@keyframes masuk { from { opacity: 0; transform: translateY(6px) } }
+.item .no { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--biru), var(--ungu)); font-weight: 700; font-size: 12px }
+.item .no.bayar { background: linear-gradient(135deg, var(--mint), #1A7F6B); color: #04221A }
+.item b { display: block; font-weight: 600 } .item small { color: var(--redup); overflow-wrap: anywhere }
+.item .aksi { display: flex; gap: 2px }
+.mini { font-size: 12px; font-weight: 600; color: var(--redup); padding: 8px; border-radius: 10px }
+.mini:hover { background: var(--panel-2) }
+.tunda { font: 500 10px var(--mono); color: var(--ungu-t); margin-left: 6px }
+.ubah { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding-top: 6px }
+
+/* terbang */
+.jamstop { font: 700 clamp(42px, 13vw, 58px)/1 var(--mono); text-align: center; letter-spacing: -.03em; font-variant-numeric: tabular-nums; padding: 6px 0 14px }
+.tbl { display: grid; place-items: center; margin: 0 auto; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--mint-t), var(--mint) 45%, #0E5A4A); color: #04221A; font-weight: 800; font-size: 17px; text-align: center; line-height: 1.25; box-shadow: 0 0 44px rgba(45,226,180,.45) }
+.tbl small { font-weight: 600; font-size: 11.5px; opacity: .8 }
+.tbl.jalan { background: radial-gradient(circle at 35% 30%, #FFD0E8, var(--pink) 45%, #7A1E44); color: #fff; box-shadow: 0 0 44px rgba(255,122,184,.5); animation: dt 1.6s ease-in-out infinite }
+@keyframes dt { 50% { transform: scale(1.035) } }
+.durasi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.dial { display: grid; gap: 8px; justify-items: center; padding: 12px 6px; border-radius: 18px; background: var(--panel); border: 1px solid var(--garis) }
+.dial { align-content: start }
+.langkah { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; padding: 0 4px }
+.langkah .step { width: 100% }
+.dial .v { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1 }
+.dial .v small { display: inline; font-size: 16px; color: var(--redup) }
+.step { min-width: 40px; height: 38px; padding: 0 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); font: 700 13px var(--mono) }
+.step:active { background: var(--panel-2) }
+.duit { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(45,226,180,.16), rgba(123,92,255,.18)); border: 1px solid rgba(201,188,255,.22) }
+.duit b { font-size: 24px; font-weight: 700; letter-spacing: -.02em }
+.atau { display: flex; align-items: center; gap: 10px; color: var(--redup-2); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em }
+.atau::before, .atau::after { content: ""; flex: 1; height: 1px; background: var(--garis) }
+
+/* segmen */
+.segbar { display: flex; height: 26px; border-radius: 9px; overflow: hidden; gap: 3px; margin: 10px 0 8px }
+.segbar span { display: block; height: 100%; position: relative; min-width: 4px }
+.segbar span::after { content: ""; position: absolute; inset: 0 0 0 auto; width: var(--sisa); background: repeating-linear-gradient(135deg, rgba(7,11,26,.6) 0 4px, transparent 4px 8px) }
+.sg { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; width: 100%; text-align: left }
+.sg > i { width: 10px; height: 10px; border-radius: 3px }
+.sg .kn { font-family: var(--mono); font-size: 12.5px }
+
+
+/* kamera */
+.gpsbar { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 12px; align-items: center }
+.gpsbar b { display: block; font-size: 13.5px; overflow-wrap: anywhere }
+.titikgps { width: 12px; height: 12px; border-radius: 50%; background: var(--redup-2) }
+.titikgps.ok { background: var(--mint); box-shadow: 0 0 0 4px rgba(45,226,180,.2), 0 0 12px var(--mint) }
+.titikgps.cari { background: #FFB224; animation: dt 1.2s ease-in-out infinite }
+.titikgps.mati { background: var(--merah) }
+.logos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.logo-item { position: relative; display: grid; place-items: center; height: 64px; padding: 6px 26px 6px 8px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid var(--garis) }
+.logo-item img { height: 50px; width: auto; max-width: 120px; object-fit: contain }
+.logo-item .mini { position: absolute; top: 2px; right: 2px; padding: 4px 6px }
+.logo-tambah { display: grid; place-items: center; height: 64px; padding: 0 16px; border-radius: 12px; border: 1.5px dashed rgba(255,255,255,.3); font-weight: 600; font-size: 13px; cursor: pointer }
+.hasilfoto { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--garis) }
+label.btn { cursor: pointer }
+
+/* kamera live */
+body.ada-live { overflow: hidden }
+.live { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) }
+.live-atas { display: flex; gap: 8px; align-items: center; padding: 10px 12px; flex-wrap: wrap }
+.live-b { min-height: 36px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,.16); font-weight: 600; font-size: 13px; color: #fff }
+.live-tengah { display: grid; place-items: center; min-height: 0; overflow: hidden; padding: 0 8px }
+.bingkai { position: relative; aspect-ratio: var(--r, .5625); height: 100%; max-width: 100%; overflow: hidden; background: #111; border-radius: 4px }
+.bingkai video, .bingkai canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.live-bawah { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 16px 18px }
+.live-cat { min-width: 0; padding: 11px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 16px }
+.rana { width: 72px; height: 72px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #000, 0 0 0 7px #fff }
+.rana:active { transform: scale(.93) }
+
+/* tab bar & toast */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(9,13,32,.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--garis);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) }
+.tabbar nav { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end }
+.tabbar a { display: grid; justify-items: center; gap: 3px; padding: 6px 0 2px; font-size: 10.5px; font-weight: 600; color: var(--redup-2); text-decoration: none }
+.tabbar a[aria-current="page"] { color: var(--ink) }
+.tabbar svg { width: 23px; height: 23px }
+.tabbar a.tengah .bul { width: 54px; height: 54px; margin-top: -24px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, var(--mint-t), var(--mint) 50%, #11806A); color: #04221A; box-shadow: 0 0 24px rgba(45,226,180,.5) }
+.tabbar a.tengah.jalan .bul { background: radial-gradient(circle at 35% 30%, #FFD0E8, var(--pink) 50%, #7A1E44); color: #fff; box-shadow: 0 0 24px rgba(255,122,184,.55) }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 99px; font-weight: 700; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
+.toast button { padding: 7px 12px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
+.toast span:only-child { padding-right: 6px }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+
+<div class="latar" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<div class="wrap">
+  <header class="atas">
+    <a class="logo" href="#beranda">OMC Sumut</a><span class="badge" id="base">DTB · FS</span>
+    <span class="spasi"></span>
+    <a class="ikon" href="#kamera" id="ke-kamera" aria-label="Kamera OMC"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg></a>
+    <button class="ikon" id="mata" type="button" aria-pressed="false" aria-label="Sembunyiin nominal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <a class="ikon" href="#atur" id="ke-atur" aria-label="Pengaturan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </header>
+  <div id="status" class="banner" hidden></div>
+  <main id="hal"></main>
+</div>
+
+<div class="tabbar"><nav aria-label="Menu">
+  <a href="#beranda" data-tab="beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Beranda</a>
+  <a href="#kalender" data-tab="kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Kalender</a>
+  <a href="#terbang" data-tab="terbang" class="tengah" id="tab-terbang"><span class="bul"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 15.5v-2L13.5 9V3.8a1.5 1.5 0 0 0-3 0V9l-8 4.5v2l8-2.5v5.2l-2 1.5V21l3.5-1 3.5 1v-1.3l-2-1.5V13z"/></svg></span>Terbang</a>
+  <a href="#transfer" data-tab="transfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="3"/><path d="M2.5 10.5h19M6.5 15h4"/></svg>Transfer</a>
+  <a href="#rekap" data-tab="rekap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 9 13l4 3 8-10"/><path d="M15 6h6v6"/></svg>Rekap</a>
+</nav></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const hal = $('#hal');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+const uang = n => `<span class="uang">${rp(n)}</span>`;
+const jt = n => 'Rp' + (Math.round((n || 0) / 1e4) / 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' jt';
+const num = v => parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10) || 0;
+const dur = m => Math.floor(m / 60) + 'j ' + pad(Math.round(m) % 60) + 'm';
+const jamStop = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(pad).join(':') };
+const jamDari = t => { const d = new Date(t); return pad(d.getHours()) + '.' + pad(d.getMinutes()) };
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) };
+const toUTC = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) };
+const fromUTC = t => new Date(t).toISOString().slice(0, 10);
+const geser = (s, n) => fromUTC(toUTC(s) + n * 864e5);
+const tglP = s => new Date(toUTC(s)).toLocaleDateString('id-ID', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+const tglK = s => new Date(toUTC(s)).toLocaleDateString('id-ID', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const idBaru = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const KOMP = { fh: ['Flight hour', ['#1FA2FF', '#7B5CFF']], daily: ['Daily allowance', ['#C478FF', '#FF7AB8']], transport: ['Transport', ['#2DE2B4', '#B8FFE9']], mix: ['Campur', ['#7D86AD', '#A9B2D6']] };
+const BAWAAN = { fhRate: 200000, dailyRate: 350000, transport: 400000, base: '' };
+
+/* ---------- penyimpanan kecil di HP ---------- */
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+
+/* ---------- state ---------- */
+const D = { mode: 'memuat', db: null, cfg: null, ent: [], okC: false, okE: false };
+let OB = ls.get('omc-outbox', []);          // antrean tulis yang belum kekirim (mode awan)
+let L = ls.get('omc-lokal', { cfg: null, ent: [] }); // data mode lokal (teman)
+let SW = ls.get('omc-sw', null);            // stopwatch block time yang lagi jalan
+const now0 = hariIni();
+const U = { orbit: null, sel: now0, bulan: now0.slice(0, 7), fDate: now0, h: 2, m: 0, note: '', hasil: null, amt: 0, pDate: now0, pComp: 'fh', pNote: '', hz: null, calc: 150, rp2: '', sJam: 10, sHari: 7, ubah: null, ubahM: 0, pulih: '', tampil: {}, kCat: '', gps: null, gpsErr: '', foto: null };
+document.body.classList.toggle('tutup', !!ls.get('omc-tutup', false));
+
+/* ---------- suara & toast ---------- */
+let AC = null;
+function bunyi(f = 660, d = .12, v = .14) { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .02) } catch (e) {} }
+const sukses = () => { bunyi(660, .1); setTimeout(() => bunyi(990, .16), 110) };
+let toastT;
+function toast(teks, aksi) {
+  $$('.toast').forEach(x => x.remove()); clearTimeout(toastT);
+  const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+  const s = document.createElement('span'); s.textContent = teks; el.append(s);
+  if (aksi) { const b = document.createElement('button'); b.type = 'button'; b.textContent = aksi.label; b.onclick = () => { el.remove(); aksi.fn() }; el.append(b) }
+  document.body.append(el); toastT = setTimeout(() => el.remove(), aksi ? 5000 : 2400);
+}
+function status(t) { const s = $('#status'); s.textContent = t || ''; s.hidden = !t }
+
+/* ---------- data: gabungan database + antrean ---------- */
+function semuaEntri() {
+  if (D.mode === 'lokal') return L.ent;
+  const peta = new Map(D.ent.map(e => [e.id, e]));
+  OB.forEach(op => { if (op.op === 'set') peta.set(op.id, Object.assign({ id: op.id, tunda: true }, op.data)); else peta.delete(op.id) });
+  return [...peta.values()];
+}
+const cfgAktif = () => D.mode === 'lokal' ? L.cfg : D.cfg;
+async function tulis(op) {
+  if (D.mode === 'lokal') {
+    if (op.op === 'set') { L.ent = L.ent.filter(e => e.id !== op.id).concat(Object.assign({ id: op.id }, op.data)) } else L.ent = L.ent.filter(e => e.id !== op.id);
+    ls.set('omc-lokal', L); render(); return;
+  }
+  OB.push(op); ls.set('omc-outbox', OB); render(); kirim();
+}
+let ngirim = false;
+async function kirim() {
+  if (ngirim || D.mode !== 'awan' || !D.db || !OB.length) return;
+  ngirim = true;
+  try {
+    while (OB.length) {
+      const op = OB[0];
+      const ref = D.db.doc('entries/' + op.id);
+      if (op.op === 'set') await ref.set(op.data); else await ref.delete();
+      OB.shift(); ls.set('omc-outbox', OB);
+    }
+  } catch (e) { /* coba lagi nanti */ }
+  ngirim = false; render();
+}
+window.addEventListener('online', kirim);
+setInterval(kirim, 30000);
+async function simpanCfg(cfg) {
+  if (D.mode === 'lokal') { L.cfg = cfg; ls.set('omc-lokal', L); render(); return true }
+  try { await D.db.doc('config/main').set(cfg); return true } catch (e) { return false }
+}
+
+/* ---------- hitungan ---------- */
+function hitung() {
+  const cfg = cfgAktif(); if (!cfg || !cfg.startDate) return null;
+  const t = hariIni(), akhir = cfg.endDate && cfg.endDate < t ? cfg.endDate : t;
+  const hari = [];
+  if (cfg.startDate <= akhir) for (let x = toUTC(cfg.startDate); x <= toUTC(akhir); x += 864e5) hari.push(fromUTC(x));
+  const ent = semuaEntri();
+  const fl = ent.filter(e => e.kind === 'flight').sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const py = ent.filter(e => e.kind === 'pay');
+  const perHari = {}; fl.forEach(f => (perHari[f.date] ||= []).push(f));
+  const mHari = d => (perHari[d] || []).reduce((a, e) => a + (e.minutes || 0), 0);
+  const menit = fl.reduce((a, e) => a + (e.minutes || 0), 0);
+  const modeAbsen = cfg.dailyMode === 'absen';
+  const absen = new Map(ent.filter(e => e.kind === 'absen').map(e => [e.date, e]));
+  const dihitung = d => modeAbsen ? absen.has(d) : true;
+  const hariDA = hari.filter(dihitung);
+  const hak = { fh: Math.round(menit * cfg.fhRate / 60), daily: hariDA.length * cfg.dailyRate, transport: cfg.transport || 0 };
+  const bayar = { fh: 0, daily: 0, transport: 0, mix: 0 };
+  py.forEach(p => { bayar[p.comp in bayar ? p.comp : 'mix'] += p.amount || 0 });
+  const hakT = hak.fh + hak.daily + hak.transport, bayarT = bayar.fh + bayar.daily + bayar.transport + bayar.mix;
+  return { cfg, t, hari, hariSet: new Set(hari), modeAbsen, absen, dihitung, hariDA, fl, py, perHari, mHari, menit, hak, bayar, hakT, bayarT, sisa: hakT - bayarT, tunda: ent.filter(e => e.tunda).length };
+}
+const sisaK = (c, k) => c.hak[k] - c.bayar[k];
+const dmAktif = () => U.dmode || (cfgAktif() ? cfgAktif().dailyMode || 'otomatis' : 'absen');
+function simpanFormAtur() { const f = { s: $('#c-start'), e: $('#c-end'), b: $('#c-base'), fh: $('#c-fh'), da: $('#c-da'), tr: $('#c-tr') }; if (f.s) U.formAtur = { startDate: f.s.value, endDate: f.e.value, base: f.b.value, fhRate: num(f.fh.value), dailyRate: num(f.da.value), transport: num(f.tr.value) } }
+
+/* ---------- halaman ---------- */
+const H = {};
+const memuat = () => `<div class="kosong" style="margin-top:24px">Memuat data...</div>`;
+const belumAtur = () => `<div class="tumpuk"><div class="judul"><span class="label">Mulai</span><h1>Atur proyek dulu</h1></div><div class="kartu tumpuk"><p class="redup">Isi tanggal mulai proyek dan tarif, abis itu semua hitungan jalan sendiri.</p><a class="btn utama" href="#atur">Buka pengaturan</a></div></div>`;
+const swKartu = () => SW ? `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label"><span class="denyut"></span>&nbsp; Lagi terbang · block off ${jamDari(SW.t0)}</span><b class="mono" style="font-size:24px" data-swjam>${jamStop(Date.now() - SW.t0)}</b></div><span class="btn garis">Buka</span></a>` : '';
+
+H.beranda = () => {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const R = [104, 80, 56], ks = ['fh', 'daily', 'transport'];
+  const pr = k => c.hak[k] ? Math.min(1, c.bayar[k] / c.hak[k]) : 0;
+  const ring = (k, i) => { const r = R[i], C = 2 * Math.PI * r, redup = U.orbit && U.orbit !== k; return `<circle cx="125" cy="125" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="18"/><circle cx="125" cy="125" r="${r}" fill="none" stroke="url(#o${k})" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pr(k))}" opacity="${redup ? .22 : 1}"/>` };
+  const sel = U.orbit, pctT = c.hakT ? Math.round(c.bayarT / c.hakT * 100) : 0;
+  const nHari = c.hari.length, mIni = c.mHari(c.t), nIni = (c.perHari[c.t] || []).length;
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">${esc(tglP(c.t))}</span><h1>${nHari ? `Hari ke-${nHari} di ${esc(c.cfg.base || 'base')}` : 'Proyek belum mulai'}</h1></div>
+    ${swKartu()}
+    <section class="kartu">
+      <div class="orbit"><svg viewBox="0 0 250 250" aria-hidden="true"><defs>${ks.map(k => `<linearGradient id="o${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${KOMP[k][1][0]}"/><stop offset="1" stop-color="${KOMP[k][1][1]}"/></linearGradient>`).join('')}</defs>${ks.map(ring).join('')}</svg>
+        <div class="pusat"><small class="redup">${sel ? KOMP[sel][0] : 'Belum cair'}</small><b class="grad uang angka" data-naik="${sel ? Math.max(0, sisaK(c, sel)) : c.sisa}">${rp(sel ? Math.max(0, sisaK(c, sel)) : c.sisa)}</b><small class="redup">${sel ? Math.round(pr(sel) * 100) : pctT}% udah cair</small></div></div>
+      <div style="display:grid;gap:2px;margin-top:10px">${ks.map(k => { const s = sisaK(c, k); return `<button type="button" class="lg" data-orbit="${k}" aria-pressed="${sel === k}"><i style="background:linear-gradient(135deg,${KOMP[k][1][0]},${KOMP[k][1][1]})"></i><span><b>${KOMP[k][0]}</b><small>${k === 'fh' ? dur(c.menit) + ' · ' + c.fl.length + ' sortie' : k === 'daily' ? (c.modeAbsen ? c.hariDA.length + ' hari absen' + (c.hariDA.length < nHari ? ' dari ' + nHari : '') : nHari + ' hari') : 'sekali per proyek'}</small></span><span class="kn">${!c.hak[k] && !c.bayar[k] ? '–' : s > 0 ? uang(s) : s < 0 ? '+' + uang(-s) : 'Lunas'}</span></button>` }).join('')}</div>
+      ${sel ? `<a class="btn garis penuh" style="margin-top:10px" href="#transfer" data-tagih="${sel}">Catat transfer ${KOMP[sel][0].toLowerCase()}</a>` : ''}
+    </section>
+    <div class="tiga"><div class="stat"><small>Total hak</small><b class="uang angka">${jt(c.hakT)}</b></div><div class="stat"><small>Udah cair</small><b class="uang angka" style="color:var(--mint-t)">${jt(c.bayarT)}</b></div><div class="stat"><small>Jam terbang</small><b class="angka">${dur(c.menit)}</b></div></div>
+    ${kartuHariIni(c, nIni, mIni)}
+  </div>`;
+};
+function kartuHariIni(c, nIni, mIni) {
+  const t = c.t, proj = c.hariSet.has(t), a = c.absen.get(t);
+  const status = nIni ? `Terbang ${nIni} sortie · ${dur(mIni)}` : proj ? 'Standby, belum ada sortie' : 'Di luar periode proyek';
+  if (c.modeAbsen && proj && !a) return `<div class="kartu hariini perlu"><div><span class="label">Hari ini · belum absen</span><b>${status}</b><small class="redup">Udah absen? Daily <span class="uang">${rp(c.cfg.dailyRate)}</span> kehitung setelah lu tandai</small></div><button type="button" class="btn mint" data-absen="${t}">Udah absen</button></div>`;
+  const ket = proj ? [c.dihitung(t) ? 'daily ' + rp(c.cfg.dailyRate) : '', mIni ? 'flight hour ' + rp(mIni * c.cfg.fhRate / 60) : ''].filter(Boolean).join(' + ') : '';
+  return `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label">Hari ini${a ? ' · absen ✓' + (a.jam ? ' ' + a.jam : '') : ''}</span><b>${status}</b><small class="redup"><span class="uang">${ket}</span></small></div><span class="btn mint">+ Sortie</span></a>`;
+}
+
+H.kalender = () => {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const [y, m] = U.bulan.split('-').map(Number), awal = `${y}-${pad(m)}-01`;
+  const jml = new Date(Date.UTC(y, m, 0)).getUTCDate(), geserA = (new Date(toUTC(awal)).getUTCDay() + 6) % 7;
+  const namaB = new Date(toUTC(awal)).toLocaleDateString('id-ID', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  let sel = '', mB = 0, hB = 0;
+  for (let i = 0; i < geserA; i++) sel += '<span class="c x"></span>';
+  for (let d = 1; d <= jml; d++) {
+    const k = `${y}-${pad(m)}-${pad(d)}`, mm = c.mHari(k), proj = c.hariSet.has(k);
+    mB += mm; if (proj && c.dihitung(k)) hB++;
+    const tanpa = proj && !c.dihitung(k);
+    const lv = mm ? (mm < 120 ? 'l1' : mm < 180 ? 'l2' : 'l3') : tanpa ? 'bolong' : proj ? 'sb' : (k > c.t && k >= c.cfg.startDate && (!c.cfg.endDate || k <= c.cfg.endDate)) ? 'nanti' : '';
+    sel += `<button type="button" class="c ${lv} ${tanpa ? 'tanpa' : ''} ${k === c.t ? 'ini' : ''}" data-hari="${k}" aria-pressed="${k === U.sel}" aria-label="${esc(tglP(k))}${mm ? ', terbang ' + dur(mm) : proj ? ', standby' : ''}">${d}</button>`;
+  }
+  const fl = c.perHari[U.sel] || [], mS = c.mHari(U.sel), proj = c.hariSet.has(U.sel);
+  const daSel = proj && c.dihitung(U.sel), aSel = c.absen.get(U.sel);
+  const nilai = Math.round(mS * c.cfg.fhRate / 60) + (daSel ? c.cfg.dailyRate : 0);
+  return `<div class="tumpuk">
+    <section class="kartu">
+      <div class="bulan"><h2>${esc(namaB)}</h2><button class="ikon" type="button" data-bulan="-1" aria-label="Bulan sebelumnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ikon" type="button" data-bulan="1" aria-label="Bulan berikutnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="kal">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<span class="hd">${h}</span>`).join('')}${sel}</div>
+      <div class="lgd"><span><i style="background:rgba(45,226,180,.25)"></i>standby</span><span><i style="background:var(--mint)"></i>&lt;2j</span><span><i style="background:#4FA8FF"></i>2–3j</span><span><i style="background:var(--ungu)"></i>&gt;3j</span>${c.modeAbsen ? '<span><i style="border:1.5px dashed var(--pink)"></i>belum absen</span>' : ''}</div>
+      <div class="baris redup" style="margin-top:10px;font-size:12.5px"><span>Bulan ini: <b style="color:var(--ink)">${hB} hari · ${dur(mB)}</b></span><span class="spasi"></span><b class="uang" style="color:var(--ink)">${rp(hB * c.cfg.dailyRate + mB * c.cfg.fhRate / 60)}</b></div>
+    </section>
+    <section class="kartu tumpuk" style="gap:10px">
+      <div><span class="label">${proj ? (fl.length ? fl.length + ' sortie' : 'Standby') + (c.modeAbsen ? (aSel ? ' · absen ✓' : ' · belum absen') : '') : 'Di luar periode proyek'}</span><h2 style="font-size:20px;margin-top:4px">${esc(tglP(U.sel))}</h2></div>
+      ${daSel || fl.length ? `<div class="duit"><span class="redup" style="font-size:12.5px">${daSel ? 'Daily ' + rp(c.cfg.dailyRate) : ''}${daSel && fl.length ? ' + ' : ''}${fl.length ? 'FH ' + dur(mS) : ''}</span><b class="uang angka">${rp(nilai)}</b></div>` : ''}
+      ${c.modeAbsen && proj && U.sel <= c.t ? `<button type="button" class="btn ${aSel ? 'garis' : 'mint'}" data-absen="${U.sel}">${aSel ? 'Batalin absen' : 'Tandai udah absen'}</button>` : ''}
+      ${fl.map((f, i) => itemSortie(f, i, c.cfg)).join('')}
+      ${U.sel <= c.t ? `<a class="btn mint" href="#terbang" data-terbangdi="${U.sel}">+ Sortie di tanggal ini</a>` : '<p class="redup" style="font-size:12.5px">Tanggal ini belum lewat.</p>'}
+    </section></div>`;
+};
+function itemSortie(f, i, cfg) {
+  const lagiUbah = U.ubah === f.id;
+  const jam = f.blockOff && f.blockOn ? ` · ${jamDari(f.blockOff)}–${jamDari(f.blockOn)}` : '';
+  return `<div class="item"><span class="no">${i + 1}</span><span><b>${dur(f.minutes)}${f.tunda ? '<span class="tunda">belum terkirim</span>' : ''}</b><small><span class="uang">${rp(f.minutes * cfg.fhRate / 60)}</span>${jam}${f.note ? ' · ' + esc(f.note) : ''}</small></span>
+    <span class="aksi"><button class="mini" type="button" data-ubah="${esc(f.id)}">${lagiUbah ? 'Tutup' : 'Ubah'}</button><button class="mini" type="button" data-hapus="${esc(f.id)}">Hapus</button></span>
+    ${lagiUbah ? `<div class="ubah"><b class="mono" style="font-size:18px;min-width:88px">${dur(U.ubahM)}</b>${[-15, -1, 1, 15].map(x => `<button class="step" type="button" data-ubahd="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}</button>`).join('')}<span class="spasi"></span><button class="btn utama" type="button" style="min-height:38px;padding:0 14px" data-ubahsimpan="${esc(f.id)}">Simpan</button></div>` : ''}</div>`;
+}
+
+H.terbang = () => {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const t = c.t, kmrn = geser(t, -1), m = U.h * 60 + U.m;
+  const fl = c.perHari[U.fDate] || [];
+  let sw;
+  if (U.hasil) sw = `<div class="duit" style="display:grid;gap:10px"><span class="label">Sortie selesai · ${jamDari(U.hasil.off)}–${jamDari(U.hasil.on)}</span>
+      <div class="baris"><b class="mono" style="font-size:30px">${dur(U.hasil.m)}</b><span class="spasi"></span>${[-5, -1, 1, 5].map(x => `<button class="step" type="button" data-hasild="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}</button>`).join('')}</div>
+      <span class="redup" style="font-size:12.5px">Flight hour <span class="uang">${rp(U.hasil.m * c.cfg.fhRate / 60)}</span> · tanggal ${esc(tglK(U.hasil.tgl))}</span>
+      <div class="dua"><button class="btn garis" type="button" data-hasilbatal>Buang</button><button class="btn mint" type="button" data-hasilsimpan>Simpan sortie</button></div></div>`;
+  else sw = `<div class="jamstop" data-swjam>${SW ? jamStop(Date.now() - SW.t0) : '00:00:00'}</div>
+      <button type="button" class="tbl ${SW ? 'jalan' : ''}" data-sw>${SW ? `BLOCK ON<small>ketuk pas parkir</small>` : `BLOCK OFF<small>ketuk pas mulai jalan</small>`}</button>
+      <p class="redup" style="text-align:center;font-size:12px;margin-top:12px">${SW ? `Mulai ${jamDari(SW.t0)}. Tetap jalan walau HP dikunci atau ga ada sinyal.` : 'Stopwatch pakai jam HP, jadi aman tanpa sinyal. Buka aplikasinya sebelum block off.'}</p>`;
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Catat sortie</span><h1>${SW ? 'Lagi terbang' : 'Terbang hari ini?'}</h1></div>
+    <section class="kartu">${sw}</section>
+    <div class="atau">atau isi manual</div>
+    <section class="kartu tumpuk" style="gap:12px">
+      <div class="baris"><button type="button" class="chip" data-ftgl="${t}" aria-pressed="${U.fDate === t}">Hari ini</button><button type="button" class="chip" data-ftgl="${kmrn}" aria-pressed="${U.fDate === kmrn}">Kemarin</button><input class="in" type="date" id="f-date" value="${U.fDate}" max="${t}" style="width:auto;flex:1;min-width:150px;padding:8px 12px;font-size:14px" aria-label="Tanggal terbang"></div>
+      <div class="durasi"><div class="dial"><span class="label">Jam</span><span class="v angka">${U.h}<small>j</small></span><div class="langkah"><button class="step" type="button" data-d="h:-1">−1</button><button class="step" type="button" data-d="h:1">+1</button></div></div>
+        <div class="dial"><span class="label">Menit</span><span class="v angka">${pad(U.m)}<small>m</small></span><div class="langkah"><button class="step" type="button" data-d="m:-5">−5</button><button class="step" type="button" data-d="m:5">+5</button><button class="step" type="button" data-d="m:-1">−1</button><button class="step" type="button" data-d="m:1">+1</button></div></div></div>
+      <div class="baris">${[90, 120, 150, 180, 210, 240].map(x => `<button type="button" class="chip" data-preset="${x}" aria-pressed="${m === x}">${x % 60 ? Math.floor(x / 60) + 'j ' + x % 60 + 'm' : x / 60 + 'j'}</button>`).join('')}</div>
+      <label class="isi">Catatan (opsional)<input class="in" id="f-note" maxlength="80" value="${esc(U.note)}" placeholder="mis. target Cb barat Toba"></label>
+      <div class="duit"><span class="redup" style="font-size:12.5px">Flight allowance</span><b class="uang angka">${rp(m * c.cfg.fhRate / 60)}</b></div>
+      <button class="btn utama penuh" type="button" data-simpanmanual>Catat ${dur(m)}</button>
+    </section>
+    <section class="tumpuk" style="gap:8px"><div class="baris"><span class="label">${esc(tglK(U.fDate))} · ${fl.length} sortie</span><span class="spasi"></span><span class="redup">${dur(c.mHari(U.fDate))}</span></div>
+      ${fl.length ? fl.map((f, i) => itemSortie(f, i, c.cfg)).join('') : '<div class="kosong">Belum ada sortie di tanggal ini. Terbang 2x? Catat satu-satu.</div>'}</section>
+  </div>`;
+};
+
+H.transfer = () => {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const ks = ['fh', 'daily', 'transport'];
+  const s = U.pComp === 'mix' ? c.sisa : sisaK(c, U.pComp);
+  const ps = c.py.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.ts || 0) - (a.ts || 0));
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Transfer masuk</span><h1>Ada yang cair?</h1></div>
+    <section class="kartu"><span class="label">Komposisi hak · bergaris = belum cair</span>
+      <div class="segbar">${ks.map(k => `<span style="flex:${Math.max(c.hak[k], 1)};background:linear-gradient(90deg,${KOMP[k][1][0]},${KOMP[k][1][1]});--sisa:${c.hak[k] ? Math.max(0, sisaK(c, k)) / c.hak[k] * 100 : 0}%"></span>`).join('')}</div>
+      ${ks.map(k => { const x = sisaK(c, k); return `<button type="button" class="sg" data-komp="${k}"><i style="background:${KOMP[k][1][0]}"></i><span>${KOMP[k][0]}</span><span class="kn">${!c.hak[k] && !c.bayar[k] ? '–' : x > 0 ? uang(x) : 'LUNAS'}</span></button>` }).join('')}
+      ${c.bayar.mix ? `<div class="sg"><i style="background:var(--redup-2)"></i><span>Transfer campur</span><span class="kn">−${uang(c.bayar.mix)}</span></div>` : ''}
+    </section>
+    <section class="kartu tumpuk" style="gap:12px">
+      <div class="baris">${Object.entries(KOMP).map(([k, [n, w]]) => `<button type="button" class="chip" data-komp="${k}" aria-pressed="${U.pComp === k}"><i style="background:${w[0]}"></i>${n}</button>`).join('')}</div>
+      <label class="isi">Nominal<input class="in besar angka" id="p-amt" inputmode="numeric" value="${U.amt ? U.amt.toLocaleString('id-ID') : ''}" placeholder="Rp0"></label>
+      ${s > 0 ? `<button type="button" class="chip" data-isi="${s}" style="justify-self:start">Pakai sisa: <span class="uang">${rp(s)}</span></button>` : ''}
+      <div class="dua"><label class="isi">Tanggal<input class="in" type="date" id="p-date" value="${U.pDate}"></label><label class="isi">Catatan<input class="in" id="p-note" maxlength="80" value="${esc(U.pNote)}" placeholder="mis. FH 27–30 Nov"></label></div>
+      <div class="duit"><span class="redup" style="font-size:12.5px">Sisa ${U.pComp === 'mix' ? 'total' : KOMP[U.pComp][0].toLowerCase()} abis ini</span><b class="uang angka" id="p-sisa">${rp(s - U.amt)}</b></div>
+      <button class="btn utama penuh" type="button" data-simpanpay>Catat transfer</button>
+    </section>
+    <section class="tumpuk" style="gap:8px"><div class="baris"><span class="label">Riwayat · ${ps.length}</span><span class="spasi"></span><b class="uang" style="color:var(--mint-t)">${rp(c.bayarT)}</b></div>
+      ${ps.length ? ps.map(p => `<div class="item"><span class="no bayar">Rp</span><span><b class="uang">${rp(p.amount)}${p.tunda ? '<span class="tunda">belum terkirim</span>' : ''}</b><small>${esc(KOMP[p.comp] ? KOMP[p.comp][0] : 'Campur')} · ${esc(tglK(p.date))}${p.note ? ' · ' + esc(p.note) : ''}</small></span><span class="aksi"><button class="mini" type="button" data-hapus="${esc(p.id)}">Hapus</button></span></div>`).join('') : '<div class="kosong">Belum ada transfer. Begitu gaji atau allowance cair, catat di sini.</div>'}</section>
+  </div>`;
+};
+
+H.rekap = () => {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const r = c.cfg.fhRate;
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Rekap</span></div>
+    <div class="tiga"><div class="stat"><small>Hari</small><b>${c.hari.length}</b></div><div class="stat"><small>Sortie</small><b>${c.fl.length}</b></div><div class="stat"><small>Rata-rata</small><b>${c.fl.length ? dur(Math.round(c.menit / c.fl.length)) : '–'}</b></div></div>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Kalkulator · ${rp(r)}/jam, per menit</span>
+      <div class="baris"><b class="mono" style="font-size:26px" id="k-dur">${dur(U.calc)}</b><span class="spasi"></span><b class="grad uang" style="font-size:22px" id="k-rp">${rp(U.calc * r / 60)}</b></div>
+      <input type="range" id="k-sl" min="0" max="480" value="${U.calc}" aria-label="Durasi dalam menit">
+      <div class="baris">${[-15, -1, 1, 15].map(x => `<button type="button" class="step" data-kd="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}m</button>`).join('')}</div>
+      <label class="isi">Rupiah → durasi<input class="in angka" id="k-in" inputmode="numeric" placeholder="Rp525.233" value="${esc(U.rp2)}"></label>
+      <div class="duit"><span class="redup" style="font-size:12.5px">Setara flight hour</span><b class="mono" id="k-out">${dur(Math.round(num(U.rp2) / r * 60))}</b></div></section>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Simulasi akhir proyek</span>
+      <label class="isi"><span class="baris">Tambah flight hour<span class="spasi"></span><b id="s-jv" style="color:var(--ink)">${U.sJam} jam</b></span><input type="range" id="s-j" min="0" max="80" step="0.5" value="${U.sJam}"></label>
+      <label class="isi"><span class="baris">Tambah hari proyek<span class="spasi"></span><b id="s-hv" style="color:var(--ink)">${U.sHari} hari</b></span><input type="range" id="s-h" min="0" max="90" value="${U.sHari}"></label>
+      <div class="dua"><div class="stat"><small>Total hak nanti</small><b class="uang" id="s-hak">–</b></div><div class="stat"><small>Belum cair nanti</small><b class="uang" id="s-sisa">–</b></div></div></section>
+    <button type="button" class="btn garis penuh" data-salinrekap>Salin rekap lengkap</button>
+  </div>`;
+};
+function simulasi() { const c = hitung(); if (!c || !$('#s-hak')) return; const tb = U.sJam * c.cfg.fhRate + U.sHari * c.cfg.dailyRate; $('#s-jv').textContent = U.sJam.toLocaleString('id-ID') + ' jam'; $('#s-hv').textContent = U.sHari + ' hari'; $('#s-hak').textContent = rp(c.hakT + tb); $('#s-sisa').textContent = rp(c.sisa + tb) }
+
+H.atur = () => {
+  if (D.mode === 'memuat') return memuat();
+  const g = U.formAtur || cfgAktif() || Object.assign({ startDate: hariIni(), endDate: '' }, BAWAAN);
+  const lokal = D.mode === 'lokal';
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Pengaturan</span><h1>${cfgAktif() ? 'Proyek lu' : 'Selamat datang'}</h1></div>
+    ${!cfgAktif() ? `<section class="kartu"><p>Ini tracker pribadi buat flight scientist OMC: flight hour, daily allowance, transport, dan transfer yang udah cair. Isi tanggal mulai proyek, cek tarifnya, terus simpan.</p>${lokal ? '<p class="redup" style="margin-top:8px;font-size:12.5px">Data lu disimpen di HP ini aja, ga ada orang lain yang bisa lihat.</p>' : ''}</section>` : ''}
+    <section class="kartu tumpuk" style="gap:12px">
+      <div class="dua"><label class="isi">Mulai proyek<input class="in" type="date" id="c-start" value="${esc(g.startDate || '')}"></label><label class="isi">Selesai<input class="in" type="date" id="c-end" value="${esc(g.endDate || '')}"></label></div>
+      <p class="redup" style="font-size:12px">Kosongin tanggal selesai selama proyek masih jalan.</p>
+      <div style="display:grid;gap:6px"><span style="font-size:12.5px;font-weight:600;color:var(--redup)">Daily allowance dihitung</span><div class="baris"><button type="button" class="chip" data-dmode="absen" aria-pressed="${dmAktif() === 'absen'}">Kalau udah absen</button><button type="button" class="chip" data-dmode="otomatis" aria-pressed="${dmAktif() === 'otomatis'}">Otomatis tiap hari</button></div>
+        <p class="redup" style="font-size:12px">${dmAktif() === 'absen' ? 'Abis absen di kantor, ketuk Udah absen di beranda. Hari tanpa tanda absen ga dapat daily.' : 'Semua hari dari tanggal mulai sampai sekarang dapat daily.'}</p></div>
+      <label class="isi">Base<input class="in" id="c-base" maxlength="12" value="${esc(g.base || '')}" placeholder="mis. DTB"></label>
+      <div class="dua"><label class="isi">Flight hour / jam<input class="in angka" id="c-fh" inputmode="numeric" value="${(g.fhRate || 0).toLocaleString('id-ID')}"></label><label class="isi">Daily / hari<input class="in angka" id="c-da" inputmode="numeric" value="${(g.dailyRate || 0).toLocaleString('id-ID')}"></label></div>
+      <label class="isi">Transport (sekali per proyek)<input class="in angka" id="c-tr" inputmode="numeric" value="${(g.transport || 0).toLocaleString('id-ID')}"></label>
+      <button class="btn utama penuh" type="button" data-simpancfg>Simpan pengaturan</button>
+    </section>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Data & cadangan</span>
+      <p class="redup" style="font-size:12.5px">${lokal ? 'Data lu disimpen di browser HP ini aja. Kalau ganti HP atau browser-nya dibersihin, datanya hilang, jadi rajin-rajin salin cadangan dan simpan di catatan atau chat ke diri sendiri.' : 'Data lu disimpen di akun claude.ai dan cuma kebaca sama akun lu. Cadangan tetap berguna buat jaga-jaga.'}${OB.length ? ` Ada ${OB.length} perubahan yang belum terkirim, bakal dikirim otomatis pas ada sinyal.` : ''}</p>
+      <button class="btn garis" type="button" data-cadangan>Salin cadangan</button>
+      <label class="isi">Pulihin dari cadangan<textarea class="in" id="pulih" rows="3" placeholder="Tempel teks cadangan di sini" style="font:500 12px var(--mono)">${esc(U.pulih)}</textarea></label>
+      <button class="btn garis" type="button" data-pulih ${U.pulih.trim() ? '' : 'disabled'}>Pulihin data</button>
+    </section></div>`;
+};
+
+/* ---------- kamera OMC ---------- */
+const dms = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60; return `${d}°${pad(m)}'${s.toFixed(1).padStart(4, '0')}"${v >= 0 ? p : n}` };
+const PRESET_K = ['Absen', 'Block off', 'Block on', 'Loading NaCl', 'Briefing', 'Cuaca'];
+const RASIO = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1 };
+const KAM = Object.assign({ alamat: true, template: 'koordinat', rasio: '16:9', kompas: true, teks: 'PT. SMART CAKRAWALA AVIATION' }, ls.get('omc-kam', {}));
+const simpanKAM = () => ls.set('omc-kam', KAM);
+const ALAMAT = { data: ls.get('omc-alamat', null), jalan: false, gagal: '' };
+let LOGO = ls.get('omc-logo', []), LOGO_IMG = [];
+const muatLogo = () => { LOGO_IMG = []; LOGO.forEach((s, i) => { const im = new Image(); im.onload = () => { LOGO_IMG[i] = im }; im.src = s }) };
+muatLogo();
+const HEAD = { deg: null };
+let ORI = 'p', ORI_PAKSA = null, sensorJalan = false, gpsWatch = null;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const arah8 = h => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((h % 360) + 360) % 360 / 45) % 8];
+const jarakM = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) };
+
+/* alamat dari koordinat (OpenStreetMap) */
+function susunAlamat(a) {
+  const desa = a.village || a.suburb || a.hamlet || a.neighbourhood || a.quarter || a.town || '';
+  const kec = a.city_district || a.district || a.municipality || a.subdistrict || '';
+  const kecT = kec ? (/^kecamatan\b/i.test(kec) ? kec : 'Kecamatan ' + kec) : '';
+  const kab = a.county ? (/^(kabupaten|kota)\b/i.test(a.county) ? a.county : 'Kabupaten ' + a.county) : a.city ? (/^(kabupaten|kota)\b/i.test(a.city) ? a.city : 'Kota ' + a.city) : '';
+  return [desa, kecT, kab, a.state || ''].filter((x, i, arr) => x && arr.indexOf(x) === i);
+}
+async function cariAlamat(g) {
+  if (!KAM.alamat || KAM.template !== 'alamat' || ALAMAT.jalan || !g) return;
+  if (ALAMAT.data && jarakM(ALAMAT.data, g) < 250) return;
+  if (!navigator.onLine) { ALAMAT.gagal = 'Ga ada sinyal, alamat diganti koordinat'; gpsTampil(); return }
+  ALAMAT.jalan = true; gpsTampil();
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${g.lat}&lon=${g.lon}&zoom=18&addressdetails=1&accept-language=id`, { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('status ' + r.status);
+    const j = await r.json(), baris = susunAlamat(j.address || {});
+    if (!baris.length) throw new Error('kosong');
+    ALAMAT.data = { lat: g.lat, lon: g.lon, baris, t: Date.now() }; ALAMAT.gagal = ''; ls.set('omc-alamat', ALAMAT.data);
+  } catch (e) { ALAMAT.gagal = 'Alamat ga kebaca, diganti koordinat' }
+  ALAMAT.jalan = false; gpsTampil();
+}
+const alamatUntuk = g => KAM.alamat && g && ALAMAT.data && jarakM(ALAMAT.data, g) < 1500 ? ALAMAT.data.baris : null;
+
+/* GPS */
+function gpsMulai() {
+  if (gpsWatch != null) return;
+  if (!('geolocation' in navigator)) { U.gpsErr = 'HP ini ga dukung GPS di browser'; gpsTampil(); return }
+  try {
+    gpsWatch = navigator.geolocation.watchPosition(p => { U.gps = { lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy, t: Date.now() }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
+      er => { U.gpsErr = er.code === 1 ? 'Izin lokasi ditolak. Nyalain di pengaturan browser.' : er.code === 3 ? 'GPS belum ngunci, coba ke tempat terbuka' : 'Lokasi ga kebaca di tampilan ini'; gpsTampil() },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  } catch (e) { U.gpsErr = 'Lokasi ga kebaca di tampilan ini'; gpsTampil() }
+}
+function gpsStop() { if (gpsWatch != null && !LIVE.aktif) { try { navigator.geolocation.clearWatch(gpsWatch) } catch (e) {} gpsWatch = null } }
+const gpsSegar = () => U.gps && Date.now() - U.gps.t < 120000 ? U.gps : null;
+function gpsHtml() {
+  const g = gpsSegar();
+  if (g) {
+    const al = alamatUntuk(g);
+    const ket = KAM.template !== 'alamat' ? (g.alt != null ? g.alt.toFixed(1) + ' m a.s.l.' : 'ketinggian belum kebaca') : !KAM.alamat ? 'nama tempat dimatiin' : al ? esc(al.join(', ')) : ALAMAT.jalan ? 'nyari nama tempat...' : esc(ALAMAT.gagal || 'nyari nama tempat...');
+    return `<span class="titikgps ok"></span><span><b class="mono">${g.lat >= 0 ? '+' : ''}${g.lat.toFixed(6)}, ${g.lon >= 0 ? '+' : ''}${g.lon.toFixed(6)}</b><small class="redup">±${Math.round(g.acc)} m · ${ket}</small></span>`;
+  }
+  if (U.gpsErr) return `<span class="titikgps mati"></span><span><b>GPS ga aktif</b><small class="redup">${esc(U.gpsErr)}. Foto tetap bisa, tanpa lokasi.</small></span>`;
+  return `<span class="titikgps cari"></span><span><b>Nyari sinyal GPS...</b><small class="redup">Izinin akses lokasi kalau diminta</small></span>`;
+}
+function gpsTampil() { const el = $('#gps'); if (el) el.innerHTML = gpsHtml() }
+
+/* kompas & arah HP */
+function izinSensor() {
+  const p = [];
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) p.push(DeviceOrientationEvent.requestPermission().catch(() => {})) } catch (e) {}
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) p.push(DeviceMotionEvent.requestPermission().catch(() => {})) } catch (e) {}
+  return Promise.all(p);
+}
+function sensorMulai() {
+  if (sensorJalan) return; sensorJalan = true;
+  addEventListener('deviceorientation', e => { if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) HEAD.deg = e.webkitCompassHeading }, true);
+  addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) HEAD.deg = (360 - e.alpha) % 360 }, true);
+  addEventListener('devicemotion', e => {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    let x = a.x, y = a.y; if (IOS) { x = -x; y = -y }
+    if (Math.abs(x) > 5 && Math.abs(x) > Math.abs(y) * 1.4) ORI = x > 0 ? 'kiri' : 'kanan';
+    else if (Math.abs(y) > 5 && Math.abs(y) > Math.abs(x) * 1.4) ORI = 'p';
+  });
+}
+const oriAktif = () => ORI_PAKSA || ORI;
+
+/* gambar watermark (dipakai pratinjau live dan hasil foto) */
+function gambarKompas(c, cx, cy, r, h) {
+  c.save(); c.translate(cx, cy);
+  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = r * .12;
+  c.lineWidth = r * .2; c.strokeStyle = 'rgba(105,105,105,.9)'; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = `600 ${r * .24}px Roboto, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { const g = (a - h) * Math.PI / 180; c.fillText(t, Math.sin(g) * r, -Math.cos(g) * r) });
+  c.rotate(-h * Math.PI / 180);
+  c.fillStyle = '#3FC4DC'; c.beginPath(); c.moveTo(0, -r * .78); c.lineTo(r * .1, 0); c.lineTo(-r * .1, 0); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(0, r * .78); c.lineTo(r * .1, 0); c.lineTo(-r * .1, 0); c.closePath(); c.fill();
+  c.restore();
+}
+function barisWM(d) {
+  const t = d.waktu, jam = [t.getHours(), t.getMinutes(), t.getSeconds()].map(pad);
+  const b = [];
+  if (KAM.template === 'koordinat') {
+    b.push(t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + jam.join(':'));
+    if (d.g) b.push(`${d.g.lat >= 0 ? '+' : ''}${d.g.lat.toFixed(6)},${d.g.lon >= 0 ? '+' : ''}${d.g.lon.toFixed(6)}`);
+    if (d.heading != null) b.push(`${Math.round(d.heading) % 360}° ${arah8(d.heading)}`);
+    if (d.g && d.g.alt != null) b.push(`${d.g.alt.toFixed(1)} m a.s.l.`);
+  } else {
+    b.push(t.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + jam.join('.'));
+    if (d.alamat) b.push(...d.alamat); else if (d.g) b.push(`${dms(d.g.lat, 'N', 'S')} ${dms(d.g.lon, 'E', 'W')}`);
+  }
+  if (KAM.teks.trim()) b.push(KAM.teks.trim());
+  if (d.cat) b.push(d.cat);
+  return b;
+}
+function gambarWM(c, W, H, d) {
+  const m = Math.min(W, H), tepi = m * .028;
+  if (KAM.kompas && d.heading != null) { const r = m * .085; gambarKompas(c, tepi + r * 1.1, tepi + r * 1.1, r, d.heading) }
+  const logos = LOGO_IMG.filter(Boolean);
+  if (logos.length) { const lh = m * .17, jeda = lh * .12; let lx = W - tepi; for (const im of logos.slice().reverse()) { const lw = im.width * lh / im.height; lx -= lw; c.drawImage(im, lx, tepi, lw, lh); lx -= jeda } }
+  const fs = m * .04, baris = barisWM(d);
+  c.save(); c.font = `400 ${fs}px Roboto, "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
+  c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = fs * .16; c.shadowOffsetX = c.shadowOffsetY = Math.max(1, fs * .04);
+  const lh2 = fs * 1.22, xR = W - tepi * .8; let y = H - tepi - (baris.length - 1) * lh2;
+  for (const t of baris) { c.fillText(t, xR, y); y += lh2 }
+  c.restore();
+}
+const dataWM = waktu => { const g = gpsSegar(); return { waktu, g, alamat: KAM.template === 'alamat' ? alamatUntuk(g) : null, heading: HEAD.deg, cat: U.kCat.trim() } };
+
+/* hasil foto */
+async function selesaiFoto(cv, waktu, d) {
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+  if (U.foto && U.foto.url) URL.revokeObjectURL(U.foto.url);
+  const nama = `OMC_${waktu.getFullYear()}${pad(waktu.getMonth() + 1)}${pad(waktu.getDate())}_${pad(waktu.getHours())}${pad(waktu.getMinutes())}${pad(waktu.getSeconds())}.jpg`;
+  U.foto = { url: URL.createObjectURL(blob), blob, nama, gps: !!d.g, alamat: !!d.alamat, cat: d.cat };
+  sukses();
+}
+function muatGambar(src) { return new Promise((ok, gagal) => { const img = new Image(); img.onload = () => ok(img); img.onerror = gagal; img.src = typeof src === 'string' ? src : URL.createObjectURL(src) }) }
+function potongRasio(w, h, paksa) { const r = RASIO[KAM.rasio] || 16 / 9, t = paksa || (h > w ? 1 / r : r); let sw = w, sh = w / t; if (sh > h) { sh = h; sw = h * t } return { sx: (w - sw) / 2, sy: (h - sh) / 2, sw, sh } }
+async function prosesFoto(file) {
+  U.foto = { proses: true }; render();
+  try {
+    const waktu = new Date(file.lastModified && Math.abs(Date.now() - file.lastModified) < 600000 ? file.lastModified : Date.now());
+    let src; try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch (e) { src = await muatGambar(file) }
+    const p = potongRasio(src.width, src.height), sk = Math.min(1, 3000 / Math.max(p.sw, p.sh));
+    const cv = document.createElement('canvas'); cv.width = Math.round(p.sw * sk); cv.height = Math.round(p.sh * sk);
+    const c = cv.getContext('2d'); c.drawImage(src, p.sx, p.sy, p.sw, p.sh, 0, 0, cv.width, cv.height);
+    try { await document.fonts.load('400 40px Roboto') } catch (e) {}
+    const d = dataWM(waktu); gambarWM(c, cv.width, cv.height, d);
+    await selesaiFoto(cv, waktu, d);
+  } catch (e) { U.foto = null; toast('Fotonya ga bisa diproses, coba lagi') }
+  render();
+}
+
+/* kamera live: watermark kelihatan sebelum jepret */
+const LIVE = { aktif: false, stream: null, loop: 0 };
+async function liveBuka() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast('Kamera live ga bisa di sini. Pakai "Kamera bawaan HP".'); return }
+  const izin = izinSensor(); // harus dipanggil langsung dari ketukan
+  sensorMulai();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 } }, audio: false }) }
+  catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
+  await izin;
+  LIVE.aktif = true; LIVE.stream = stream; ORI_PAKSA = null;
+  const el = document.createElement('div'); el.className = 'live'; el.id = 'live';
+  el.innerHTML = `<div class="live-atas"><button type="button" class="live-b" data-livetutup aria-label="Tutup kamera">✕</button><span class="spasi"></span><button type="button" class="live-b" data-liverasio></button><button type="button" class="live-b" data-livetpl></button><button type="button" class="live-b" data-liveori></button></div>
+    <div class="live-tengah"><div class="bingkai" id="bingkai"><video id="vid" playsinline muted autoplay></video><canvas id="wmc"></canvas></div></div>
+    <div class="live-bawah"><input class="live-cat" id="live-cat" maxlength="60" placeholder="Catatan (opsional)" value="${esc(U.kCat)}"><button type="button" class="rana" data-livejepret aria-label="Jepret"></button></div>`;
+  document.body.append(el); document.body.classList.add('ada-live');
+  const v = $('#vid'); v.srcObject = stream; try { await v.play() } catch (e) {}
+  gpsMulai(); liveLabel();
+  const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
+  gambar();
+}
+function liveTutup() {
+  LIVE.aktif = false; clearTimeout(LIVE.loop);
+  if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null;
+  const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
+  if (view() !== 'kamera') gpsStop();
+}
+function liveLabel() {
+  const r = $('[data-liverasio]'), t = $('[data-livetpl]'), o = $('[data-liveori]');
+  if (r) r.textContent = KAM.rasio; if (t) t.textContent = KAM.template === 'koordinat' ? 'Koordinat' : 'Alamat';
+  if (o) o.textContent = ORI_PAKSA ? ({ p: 'Potret', kiri: 'Lanskap ⟲', kanan: 'Lanskap ⟳' }[ORI_PAKSA]) : 'Arah: otomatis';
+}
+const uiLanskap = () => matchMedia('(orientation: landscape)').matches;
+function putarPerlu() { const o = oriAktif(); return o !== 'p' && !uiLanskap() ? o : null }
+function livePratinjau() {
+  const bk = $('#bingkai'), cv = $('#wmc'); if (!bk || !cv) return;
+  const r = RASIO[KAM.rasio] || 16 / 9; bk.style.setProperty('--r', uiLanskap() ? r : 1 / r);
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(bk.clientWidth * dpr), Hh = Math.round(bk.clientHeight * dpr);
+  if (!W || !Hh) return;
+  if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh }
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
+  const d = dataWM(new Date()), putar = putarPerlu();
+  if (!putar) { gambarWM(c, W, Hh, d); return }
+  const L = document.createElement('canvas'); L.width = Hh; L.height = W; gambarWM(L.getContext('2d'), Hh, W, d);
+  if (putar === 'kiri') { c.translate(W, 0); c.rotate(Math.PI / 2) } else { c.translate(0, Hh); c.rotate(-Math.PI / 2) }
+  c.drawImage(L, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+}
+async function liveJepret() {
+  const v = $('#vid'); if (!v || !v.videoWidth) { toast('Kameranya belum siap'); return }
+  const waktu = new Date(), d = dataWM(waktu), putar = putarPerlu();
+  const r = RASIO[KAM.rasio] || 16 / 9, p = potongRasio(v.videoWidth, v.videoHeight, uiLanskap() ? r : 1 / r), sw = Math.round(p.sw), sh = Math.round(p.sh);
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  if (putar) { cv.width = sh; cv.height = sw; if (putar === 'kiri') { c.translate(0, cv.height); c.rotate(-Math.PI / 2) } else { c.translate(cv.width, 0); c.rotate(Math.PI / 2) } }
+  else { cv.width = sw; cv.height = sh }
+  c.drawImage(v, p.sx, p.sy, p.sw, p.sh, 0, 0, sw, sh); c.setTransform(1, 0, 0, 1, 0, 0);
+  gambarWM(c, cv.width, cv.height, d);
+  bunyi(1200, .05, .08);
+  await selesaiFoto(cv, waktu, d);
+  liveTutup(); if (view() !== 'kamera') location.hash = 'kamera'; else render();
+}
+async function tambahLogo(file) {
+  try {
+    const im = await muatGambar(file), h = Math.min(320, im.height), w = Math.round(im.width * h / im.height);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(im, 0, 0, w, h);
+    LOGO = LOGO.concat(cv.toDataURL('image/png')).slice(0, 4); ls.set('omc-logo', LOGO); muatLogo(); toast('Logo ditambah'); render();
+  } catch (e) { toast('Logo ga bisa dibaca') }
+}
+async function simpanFoto() {
+  const f = U.foto; if (!f || !f.blob) return;
+  const file = new File([f.blob], f.nama, { type: 'image/jpeg' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: f.nama, data: f.blob }); toast('Foto disimpan') } catch (e) { toast('Fotonya ga jadi disimpan') } return }
+  const a = document.createElement('a'); a.href = f.url; a.download = f.nama; document.body.append(a); a.click(); a.remove();
+  toast('Kalau ga kesimpen, tekan lama fotonya terus Simpan');
+}
+H.kamera = () => {
+  const c = hitung(), f = U.foto;
+  const belumAbsen = c && c.modeAbsen && c.hariSet.has(c.t) && !c.absen.has(c.t);
+  const ikonKam = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
+  return `<div class="tumpuk">
+    <div class="judul"><span class="label">Kamera OMC</span><h1>Foto dengan cap waktu</h1></div>
+    <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
+    ${f && f.proses ? '<div class="kosong">Lagi nempel cap waktu...</div>' : f ? `<section class="kartu tumpuk" style="gap:12px"><img class="hasilfoto" src="${f.url}" alt="Foto dengan cap waktu">
+      <div class="dua"><button class="btn mint" type="button" data-fsimpan>Simpan ke galeri</button><button class="btn garis" type="button" data-livebuka>Foto lagi</button></div>
+      ${belumAbsen && /absen/i.test(f.cat || '') ? `<button class="btn utama" type="button" data-absen="${c.t}">Tandai udah absen hari ini</button>` : ''}
+      ${f.gps ? '' : '<p class="redup" style="font-size:12px">Foto ini ga ada lokasinya karena GPS belum kebaca pas jepret.</p>'}</section>` : ''}
+    <section class="kartu tumpuk" style="gap:12px">
+      ${f && !f.proses ? '' : `<button class="btn mint penuh" type="button" data-livebuka style="min-height:56px">${ikonKam}Buka kamera</button>`}
+      <div class="dua"><label class="btn garis" for="cam">Kamera bawaan HP</label><label class="btn garis" for="gal">Dari galeri</label></div>
+      <p class="redup" style="font-size:12px">"Buka kamera" nampilin cap waktu sebelum jepret dan ikut muter pas HP dimiringin. "Kamera bawaan HP" kualitasnya paling tinggi, cap waktunya ditempel abis jepret.</p>
+    </section>
+    <section class="kartu tumpuk" style="gap:12px"><span class="label">Pengaturan foto</span>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Format</span><div class="baris"><button type="button" class="chip" data-ktpl="koordinat" aria-pressed="${KAM.template === 'koordinat'}">Koordinat</button><button type="button" class="chip" data-ktpl="alamat" aria-pressed="${KAM.template === 'alamat'}">Alamat</button></div>
+        <p class="redup" style="font-size:12px">${KAM.template === 'koordinat' ? 'Tanggal & jam, koordinat, arah, ketinggian, teks bawah.' : 'Tanggal & jam, nama desa sampai provinsi (lewat OpenStreetMap, butuh internet sekali per lokasi baru), teks bawah.'}</p></div>
+      <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Rasio</span><div class="baris">${Object.keys(RASIO).map(k => `<button type="button" class="chip" data-krasio="${k}" aria-pressed="${KAM.rasio === k}">${k}</button>`).join('')}</div></div>
+      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : ''}</div>
+      <label class="isi">Teks bawah<input class="in" id="k-teks" maxlength="60" value="${esc(KAM.teks)}" placeholder="mis. PT. SMART CAKRAWALA AVIATION" style="font-size:14px"></label>
+      <label class="isi">Catatan (opsional, di baris paling bawah)<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:14px"></label>
+      <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-kcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
+      <span class="label" style="margin-top:4px">Logo di kanan atas</span>
+      <div class="logos">${LOGO.map((s, i) => `<span class="logo-item"><img src="${s}" alt="Logo ${i + 1}"><button type="button" class="mini" data-logohapus="${i}" aria-label="Hapus logo ${i + 1}">✕</button></span>`).join('')}${LOGO.length < 4 ? '<label class="logo-tambah" for="logo-in">+ Logo</label>' : ''}</div>
+      <p class="redup" style="font-size:12px">Upload satu-satu urut dari kiri (BNPB, BMKG, Smart Aviation). PNG berlatar transparan paling rapi.</p>
+    </section>
+    <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden><input type="file" id="logo-in" accept="image/*" hidden>
+  </div>`;
+};
+
+/* ---------- render ---------- */
+const VIEWS = Object.keys(H);
+const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'beranda' };
+function render(gulir) {
+  const v = view();
+  const fokus = document.activeElement && document.activeElement.id;
+  hal.innerHTML = H[v]();
+  $$('.tabbar a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
+  if (v === 'atur') $('#ke-atur').setAttribute('aria-current', 'page'); else $('#ke-atur').removeAttribute('aria-current');
+  if (v === 'kamera') { $('#ke-kamera').setAttribute('aria-current', 'page'); gpsMulai() } else { $('#ke-kamera').removeAttribute('aria-current'); gpsStop() }
+  $('#tab-terbang').classList.toggle('jalan', !!SW);
+  const cfg = cfgAktif(); $('#base').textContent = (cfg && cfg.base ? cfg.base + ' · ' : '') + 'FS';
+  if (v === 'rekap') simulasi();
+  naik();
+  if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih', 'k-cat', 'k-teks'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
+  if (gulir) window.scrollTo(0, 0);
+}
+function naik() {
+  const kurangi = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $$('[data-naik]').forEach(el => { const ke = +el.dataset.naik, dari = U.tampil.naik ?? 0; U.tampil.naik = ke; if (kurangi || dari === ke) { el.textContent = rp(ke); return } const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); el.textContent = rp(dari + (ke - dari) * e); if (p < 1 && el.isConnected) requestAnimationFrame(f) }; requestAnimationFrame(f) });
+}
+window.addEventListener('hashchange', () => { if (LIVE.aktif) liveTutup(); U.ubah = null; U.formAtur = null; U.dmode = null; render(true) });
+setInterval(() => { if (SW) $$('[data-swjam]').forEach(el => el.textContent = jamStop(Date.now() - SW.t0)) }, 500);
+
+/* ---------- aksi ---------- */
+function hapus(id) {
+  const e = semuaEntri().find(x => x.id === id); if (!e) return;
+  const data = Object.assign({}, e); delete data.id; delete data.tunda;
+  tulis({ op: 'del', id }); bunyi(300, .12);
+  toast(e.kind === 'pay' ? 'Transfer dihapus' : 'Sortie dihapus', { label: 'Batalin', fn: () => { tulis({ op: 'set', id, data }); bunyi(780, .1) } });
+}
+function setDur(m) { m = Math.max(0, Math.min(23 * 60 + 59, m)); U.h = Math.floor(m / 60); U.m = m % 60; render() }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button, a'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'mata') { const on = !document.body.classList.contains('tutup'); document.body.classList.toggle('tutup', on); b.setAttribute('aria-pressed', String(on)); ls.set('omc-tutup', on); return }
+  if (d.orbit) { U.orbit = U.orbit === d.orbit ? null : d.orbit; bunyi(560, .05, .06); render(); return }
+  if (d.tagih) { U.pComp = d.tagih; return }
+  if (d.hari) { U.sel = d.hari; render(); return }
+  if (d.bulan) { const [y, m] = U.bulan.split('-').map(Number); U.bulan = new Date(Date.UTC(y, m - 1 + +d.bulan, 1)).toISOString().slice(0, 7); render(); return }
+  if (d.terbangdi) { U.fDate = d.terbangdi; return }
+  if (d.ftgl) { U.fDate = d.ftgl; render(); return }
+  if (d.d) { const [k, v] = d.d.split(':'); setDur(U.h * 60 + U.m + (k === 'h' ? 60 : 1) * +v); return }
+  if (d.preset) { setDur(+d.preset); return }
+  if ('sw' in d) {
+    if (!SW) { SW = { t0: Date.now(), tgl: hariIni() }; ls.set('omc-sw', SW); bunyi(880, .12); toast('Block off ' + jamDari(SW.t0)) }
+    else { const now = Date.now(); U.hasil = { m: Math.max(1, Math.round((now - SW.t0) / 60000)), off: SW.t0, on: now, tgl: SW.tgl }; SW = null; ls.set('omc-sw', null); sukses() }
+    render(); return;
+  }
+  if (d.hasild) { U.hasil.m = Math.max(1, U.hasil.m + +d.hasild); render(); return }
+  if ('hasilbatal' in d) { U.hasil = null; render(); return }
+  if ('hasilsimpan' in d) { const h = U.hasil; await tulis({ op: 'set', id: idBaru(), data: { kind: 'flight', date: h.tgl, minutes: h.m, note: '', ts: Date.now(), blockOff: h.off, blockOn: h.on } }); U.hasil = null; sukses(); toast('Sortie ' + dur(h.m) + ' masuk'); render(); return }
+  if ('simpanmanual' in d) { const m = U.h * 60 + U.m; if (m <= 0) { toast('Durasinya masih 0'); return } await tulis({ op: 'set', id: idBaru(), data: { kind: 'flight', date: U.fDate, minutes: m, note: U.note.trim(), ts: Date.now() } }); U.note = ''; sukses(); toast('Sortie ' + dur(m) + ' masuk'); return }
+  if (d.ubah) { const f = semuaEntri().find(x => x.id === d.ubah); U.ubah = U.ubah === d.ubah ? null : d.ubah; U.ubahM = f ? f.minutes : 0; render(); return }
+  if (d.ubahd) { U.ubahM = Math.max(1, U.ubahM + +d.ubahd); render(); return }
+  if (d.ubahsimpan) { const f = semuaEntri().find(x => x.id === d.ubahsimpan); if (f) { const data = Object.assign({}, f, { minutes: U.ubahM }); delete data.id; delete data.tunda; await tulis({ op: 'set', id: f.id, data }); toast('Durasi diubah jadi ' + dur(U.ubahM)) } U.ubah = null; render(); return }
+  if (d.hapus) { hapus(d.hapus); return }
+  if (d.kcat) { U.kCat = U.kCat === d.kcat ? '' : d.kcat; render(); return }
+  if ('kalamat' in d) { KAM.alamat = !KAM.alamat; ls.set('omc-kam', KAM); if (KAM.alamat && U.gps) cariAlamat(U.gps); render(); return }
+  if (d.logohapus) { LOGO = LOGO.filter((_, i) => i !== +d.logohapus); ls.set('omc-logo', LOGO); muatLogo(); render(); return }
+  if ('livebuka' in d) { liveBuka(); return }
+  if ('livetutup' in d) { liveTutup(); return }
+  if ('livejepret' in d) { liveJepret(); return }
+  if ('liverasio' in d) { const k = Object.keys(RASIO); KAM.rasio = k[(k.indexOf(KAM.rasio) + 1) % k.length]; simpanKAM(); liveLabel(); return }
+  if ('livetpl' in d) { KAM.template = KAM.template === 'koordinat' ? 'alamat' : 'koordinat'; simpanKAM(); liveLabel(); if (U.gps) cariAlamat(U.gps); return }
+  if ('liveori' in d) { const urut = [null, 'p', 'kiri', 'kanan']; ORI_PAKSA = urut[(urut.indexOf(ORI_PAKSA) + 1) % urut.length]; liveLabel(); return }
+  if (d.ktpl) { KAM.template = d.ktpl; simpanKAM(); if (U.gps) cariAlamat(U.gps); render(); return }
+  if (d.krasio) { KAM.rasio = d.krasio; simpanKAM(); render(); return }
+  if ('kkompas' in d) { KAM.kompas = !KAM.kompas; simpanKAM(); render(); return }
+  if ('fsimpan' in d) { simpanFoto(); return }
+  if (d.dmode) { U.dmode = d.dmode; simpanFormAtur(); render(); return }
+  if (d.absen) {
+    const tgl = d.absen, id = 'a-' + tgl, ada = semuaEntri().find(x => x.kind === 'absen' && x.date === tgl);
+    if (ada) { const data = Object.assign({}, ada); delete data.id; delete data.tunda; await tulis({ op: 'del', id: ada.id }); bunyi(300, .12); toast('Absen ' + tglK(tgl) + ' dibatalin', { label: 'Batalin', fn: () => tulis({ op: 'set', id: ada.id, data }) }) }
+    else { const sekarang = tgl === hariIni(); await tulis({ op: 'set', id, data: { kind: 'absen', date: tgl, ts: Date.now(), jam: sekarang ? jamDari(Date.now()) : '' } }); sukses(); toast(sekarang ? 'Absen kecatat, daily hari ini masuk' : 'Absen ' + tglK(tgl) + ' ditandai') }
+    return;
+  }
+  if (d.komp) { U.pComp = d.komp; render(); return }
+  if (d.isi) { U.amt = +d.isi; render(); return }
+  if ('simpanpay' in d) { if (U.amt <= 0 || !U.pDate) { toast('Isi nominal dan tanggal dulu'); return } const a = U.amt; await tulis({ op: 'set', id: idBaru(), data: { kind: 'pay', date: U.pDate, amount: a, comp: U.pComp, note: U.pNote.trim(), ts: Date.now() } }); U.amt = 0; U.pNote = ''; sukses(); toast('Transfer ' + rp(a) + ' masuk'); render(); return }
+  if (d.kd) { U.calc = Math.max(0, Math.min(480, U.calc + +d.kd)); const sl = $('#k-sl'); if (sl) sl.value = U.calc; kalk(); return }
+  if ('salinrekap' in d) { salin(teksRekap(), 'Rekap disalin'); return }
+  if ('simpancfg' in d) {
+    const cfg = { startDate: $('#c-start').value, endDate: $('#c-end').value || '', base: $('#c-base').value.trim(), fhRate: num($('#c-fh').value), dailyRate: num($('#c-da').value), transport: num($('#c-tr').value), dailyMode: dmAktif() };
+    if (!cfg.startDate) { toast('Isi tanggal mulai proyek'); return }
+    const ok = await simpanCfg(cfg); if (ok) { U.formAtur = null; U.dmode = null; sukses(); toast('Pengaturan disimpan'); if (!location.hash || location.hash === '#atur') location.hash = 'beranda' } else toast('Gagal nyimpen, coba lagi');
+    return;
+  }
+  if ('cadangan' in d) { salin(JSON.stringify({ omc: 1, cfg: cfgAktif(), ent: semuaEntri().map(x => { const y = Object.assign({}, x); delete y.tunda; return y }) }), 'Cadangan disalin'); return }
+  if ('pulih' in d) {
+    let data; try { data = JSON.parse(U.pulih) } catch (er) { toast('Teks cadangannya ga kebaca'); return }
+    if (!data || data.omc !== 1 || !Array.isArray(data.ent)) { toast('Ini bukan cadangan OMC Sumut'); return }
+    if (data.cfg) await simpanCfg(data.cfg);
+    for (const x of data.ent) { if (!x.id) continue; const y = Object.assign({}, x); delete y.id; await tulis({ op: 'set', id: x.id, data: y }) }
+    U.pulih = ''; sukses(); toast(data.ent.length + ' catatan dipulihin'); location.hash = 'beranda'; return;
+  }
+});
+async function salin(t, pesan) { try { await navigator.clipboard.writeText(t); toast(pesan) } catch (e) { toast('Ga bisa nyalin di tampilan ini') } }
+function teksRekap() {
+  const c = hitung(); if (!c) return '';
+  return [`OMC Sumut · ${c.cfg.base || ''} · per ${tglP(c.t)}`, `Flight hour: ${dur(c.menit)} (${c.fl.length} sortie) = ${rp(c.hak.fh)}, cair ${rp(c.bayar.fh)}`, `Daily allowance: ${c.hariDA.length} hari${c.modeAbsen ? ' absen' : ''} = ${rp(c.hak.daily)}, cair ${rp(c.bayar.daily)}`, `Transport: ${rp(c.hak.transport)}, cair ${rp(c.bayar.transport)}`, c.bayar.mix ? `Transfer campur: ${rp(c.bayar.mix)}` : null, `Total hak: ${rp(c.hakT)}`, `Udah cair: ${rp(c.bayarT)}`, `Belum cair: ${rp(c.sisa)}`].filter(Boolean).join('\n');
+}
+function kalk() { const c = hitung(); if (!c || !$('#k-dur')) return; $('#k-dur').textContent = dur(U.calc); $('#k-rp').textContent = rp(U.calc * c.cfg.fhRate / 60) }
+document.addEventListener('input', e => {
+  const el = e.target, id = el.id, c = hitung();
+  if (id === 'f-note') U.note = el.value;
+  else if (id === 'f-date') { if (el.value) { U.fDate = el.value; render() } }
+  else if (id === 'p-amt') { U.amt = num(el.value); el.value = U.amt ? U.amt.toLocaleString('id-ID') : ''; if (c) $('#p-sisa').textContent = rp((U.pComp === 'mix' ? c.sisa : sisaK(c, U.pComp)) - U.amt) }
+  else if (id === 'p-date') U.pDate = el.value;
+  else if (id === 'p-note') U.pNote = el.value;
+  else if (id === 'k-sl') { U.calc = +el.value; kalk() }
+  else if (id === 'k-in') { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : ''; U.rp2 = el.value; if (c) $('#k-out').textContent = dur(Math.round(n / c.cfg.fhRate * 60)) }
+  else if (id === 's-j') { U.sJam = +el.value; simulasi() }
+  else if (id === 's-h') { U.sHari = +el.value; simulasi() }
+  else if (id === 'k-teks') { KAM.teks = el.value; simpanKAM() }
+  else if (id === 'live-cat') { U.kCat = el.value }
+  else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
+  else if (id === 'pulih') { U.pulih = el.value; const b = $('[data-pulih]'); if (b) b.disabled = !el.value.trim() }
+  else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
+});
+$('#mata').setAttribute('aria-pressed', String(document.body.classList.contains('tutup')));
+document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
+
+/* ---------- mulai ---------- */
+function modeLokal(alasan) {
+  D.mode = 'lokal'; status(alasan || '');
+  if (!L.cfg && !location.hash) location.hash = 'atur';
+  render();
+}
+render();
+(async () => {
+  const cl = window.claude && window.claude.use;
+  const db = cl ? await window.claude.use('db') : null;
+  const user = cl ? await window.claude.use('user') : null;
+  const owner = user ? await user.isOwner() : null;
+  if (!db || owner === false) { modeLokal(); return }
+  D.db = db;
+  const timer = setTimeout(() => { if (!D.okC || !D.okE) status(OB.length ? 'Lagi ga ada sinyal. Catatan baru disimpen di HP dan bakal dikirim otomatis.' : 'Data belum kejangkau. Cek sinyal, halaman bakal kebuka sendiri pas nyambung.') }, 10000);
+  const siap = () => { if (D.okC && D.okE) { clearTimeout(timer); status(''); kirim() } };
+  db.doc('config/main').onSnapshot(s => {
+    D.cfg = s.exists ? s.data() : null;
+    if (!s.metadata.fromCache) { D.okC = true; if (!D.cfg && owner !== true) { modeLokal(); return } }
+    if (D.mode !== 'lokal') { D.mode = 'awan'; if (!D.cfg && D.okC && !location.hash) location.hash = 'atur' }
+    siap(); render();
+  }, () => { clearTimeout(timer); modeLokal('Data akun ga bisa dibuka, jadi pakai mode HP ini.') });
+  db.collection('entries').onSnapshot(s => {
+    D.ent = s.docs.map(x => Object.assign({ id: x.id }, x.data()));
+    if (!s.metadata.fromCache) D.okE = true;
+    siap(); if (D.mode !== 'lokal') render();
+  }, () => {});
+})();
+})();
+</script>
+
+</body>
+</html>
