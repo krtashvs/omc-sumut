@@ -86,7 +86,7 @@ small { display: block }
 .maplibregl-canvas { outline: none }
 .cu-leg { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; color: var(--redup) }
 .cu-leg i { height: 8px; border-radius: 99px; border: 1px solid var(--garis) }
-.cu-jam { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 12.5px }
+.cu-jam small { font-size: 10px } .cu-jam { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 12.5px }
 .cu-status { font-size: 12px; display: grid; gap: 4px }
 .cu-info { display: grid; gap: 8px }
 .cu-sumber { font-size: 12.5px; color: var(--redup) } .cu-sumber summary { cursor: pointer; font-weight: 600; color: var(--ink) } .cu-sumber p { margin: 8px 0 0; line-height: 1.5 }
@@ -1868,24 +1868,38 @@ function nilaiCU(kunci, i, h = CU.jam) {
   if (kunci === 'base') return baseAwanFt(D.v.temperature_2m[i][h], D.v.dew_point_2m[i][h]);
   const v = D.v[CU_WARNA[kunci] ? CU_WARNA[kunci].var : kunci]; return v && v[i] ? v[i][h] : null;
 }
+let cuTerakhirAmbil = 0, cuJadwalArea = 0;
 async function muatCuaca(paksa, grid) {
-  const lama = ls.get('omc-cuaca', null);
-  const cocok = !!(lama && lama.grid && lama.v && lama.v.cloud_cover_low && lama.v.cloud_cover_low.length === lama.grid.titik.length) && (!grid || (lama.grid.la[0] === grid.la[0] && lama.grid.lo[0] === grid.lo[0] && lama.grid.st === grid.st));
-  if (!paksa && cocok && Date.now() - lama.t < 30 * 60000) { CU.data = lama; await muatRadarMeta(); cuacaUi(); return }
-  if (!navigator.onLine) { if (cocok) CU.data = lama; CU.gagal = 'Lagi offline. Data cuaca butuh internet.'; cuacaUi(); return }
-  const g = grid || (cocok ? lama.grid : gridAwal());
-  CU.muat = true; CU.gagal = ''; cuacaUi();
+  const g = grid || (CU.data && CU.data.grid) || gridAwal(), key = kunciGrid(g), dariCache = cacheCuaca()[key];
+  if (!paksa && dariCache && Date.now() - dariCache.t < 30 * 60000) { CU.data = dariCache; CU.gagal = ''; await muatRadarMeta(); cuacaUi(); render(); return }
+  if (!navigator.onLine) { if (dariCache) CU.data = dariCache; CU.gagal = 'Lagi offline. Data cuaca butuh internet.'; cuacaUi(); return }
+  if (CU.muat) return;
+  CU.muat = true; CU.gagal = ''; cuTerakhirAmbil = Date.now(); cuacaUi();
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${g.titik.map(p => p[0]).join(',')}&longitude=${g.titik.map(p => p[1]).join(',')}&hourly=${CU_VAR.join(',')}&forecast_hours=12&wind_speed_unit=kn&timezone=Asia%2FJakarta`;
     const r = await fetch(url); if (!r.ok) throw new Error(r.status === 429 ? 'server cuaca lagi sibuk, coba lagi bentar' : 'server cuaca ' + r.status);
     const j = await r.json(), arr = Array.isArray(j) ? j : [j];
     if (arr.length !== g.titik.length) throw new Error('data cuaca ga lengkap');
     const v = {}; for (const k of CU_VAR) v[k] = arr.map(o => o.hourly[k]);
-    CU.data = { t: Date.now(), jam: arr[0].hourly.time, v, grid: g }; ls.set('omc-cuaca', CU.data); CU.jam = 0;
-  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; if (cocok && !CU.data) CU.data = lama }
+    const jamLama = CU.data ? CU.jam : 0;
+    CU.data = { t: Date.now(), jam: arr[0].hourly.time, v, grid: g }; simpanCacheCuaca(CU.data); CU.jam = Math.min(jamLama, CU.data.jam.length - 1);
+  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; if (dariCache && !CU.data) CU.data = dariCache }
   CU.muat = false;
   await muatRadarMeta();
-  render();
+  render(); areaOtomatis();
+}
+// pas peta digeser/di-zoom: data model area itu dimuat sendiri (dengan jeda biar ga boros)
+function areaOtomatis() {
+  clearTimeout(cuJadwalArea);
+  cuJadwalArea = setTimeout(() => {
+    const map = CUW.map; if (!map || view() !== 'cuaca' || !navigator.onLine) return;
+    const b = map.getBounds(), c = map.getCenter(), lebar = Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth());
+    const g = gridUntukView(c.lat, c.lng, lebar);
+    if (CU.data && kunciGrid(CU.data.grid) === kunciGrid(g)) return;
+    const tunggu = 12000 - (Date.now() - cuTerakhirAmbil), ada = cacheCuaca()[kunciGrid(g)];
+    if (CU.muat || (tunggu > 0 && !(ada && Date.now() - ada.t < 30 * 60000))) { cuJadwalArea = setTimeout(areaOtomatis, Math.max(1500, tunggu)); return }
+    muatCuaca(false, g);
+  }, 1200);
 }
 async function muatRadarMeta() {
   if (CU.radarFrames && Date.now() - (CU.radarT || 0) < 5 * 60000) return;
@@ -1984,11 +1998,23 @@ function olahSatelit(img) {
 const CUW = { map: null, el: null, siap: false, obs: [], oi: 0, main: true, tick: 0, pantai: false, partikel: [], animasi: 0, marker: null, gps: null, proto: false };
 const KOSONG_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 function buatGrid(lat, lon, span) {
-  const N = 17, st = +(span / (N - 1)).toFixed(4), la = [], lo = [];
+  const N = 13, st = +(span / (N - 1)).toFixed(4), la = [], lo = [];
   for (let i = 0; i < N; i++) { la.push(+(lat + span / 2 - i * st).toFixed(4)); lo.push(+(lon - span / 2 + i * st).toFixed(4)) }
   const titik = []; la.forEach(a => lo.forEach(o => titik.push([a, o]))); return { N, st, la, lo, titik };
 }
-const gridAwal = () => { const B = BASE_OMC[baseRadial() || 'KNO']; return buatGrid(B.lat, B.lon, 9.6) };
+const gridAwal = () => { const B = BASE_OMC[baseRadial() || 'KNO']; return gridUntukView(B.lat, B.lon, 7) };
+// grid ngikutin tampilan peta: ukuran & posisinya dibulatin biar area yang sama bisa pakai simpanan
+const SPAN_CU = [3, 5, 8, 12, 18, 26, 40];
+function gridUntukView(lat, lon, lebar) {
+  const span = SPAN_CU.find(v => v >= lebar * 1.15) || SPAN_CU[SPAN_CU.length - 1], q = span / 4;
+  return buatGrid(+(Math.round(lat / q) * q).toFixed(3), +(Math.round(lon / q) * q).toFixed(3), span);
+}
+const kunciGrid = g => g ? g.la[0] + '_' + g.lo[0] + '_' + g.st : '';
+const cacheCuaca = () => ls.get('omc-cuaca-cache', {}) || {};
+function simpanCacheCuaca(D) { const c = cacheCuaca(); c[kunciGrid(D.grid)] = D; const k = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 5), out = {}; k.forEach(x => out[x] = c[x]); try { localStorage.setItem('omc-cuaca-cache', JSON.stringify(out)) } catch (e) { try { localStorage.setItem('omc-cuaca-cache', JSON.stringify({ [kunciGrid(D.grid)]: D })) } catch (e2) {} } }
+// 33 kabupaten/kota Sumut (titik dari OpenStreetMap), biar namanya udah kelihatan dari zoom jauh
+const KAB_SUMUT = [["Asahan",2.852,99.623,0],["Batu Bara",3.224,99.504,0],["Dairi",2.829,98.312,0],["Deli Serdang",3.474,98.716,0],["Humbang Hasundutan",2.238,98.601,0],["Karo",3.08,98.333,0],["Labuhanbatu",2.103,99.828,0],["Labuhanbatu Selatan",1.893,100.092,0],["Labuhanbatu Utara",2.426,99.768,0],["Langkat",3.762,98.177,0],["Mandailing Natal",0.754,99.216,0],["Nias",1.167,97.971,0],["Nias Barat",0.896,97.343,0],["Nias Selatan",0.573,97.794,0],["Nias Utara",1.394,97.355,0],["Padang Lawas",1.153,99.817,0],["Padang Lawas Utara",1.629,99.693,0],["Pakpak Bharat",2.543,98.326,0],["Samosir",2.594,98.801,0],["Serdang Bedagai",3.349,99.0,0],["Simalungun",2.951,98.784,0],["Tapanuli Selatan",1.551,99.21,0],["Tapanuli Tengah",1.682,98.827,0],["Tapanuli Utara",1.998,99.061,0],["Toba",2.382,99.329,0],["Binjai",3.606,98.49,1],["Gunungsitoli",1.29,97.615,1],["Medan",3.589,98.674,1],["Padangsidimpuan",1.373,99.273,1],["Pematangsiantar",2.959,99.065,1],["Sibolga",1.737,98.785,1],["Tanjungbalai",2.97,99.802,1],["Tebing Tinggi",3.327,99.162,1]];
+const kabGeo = () => ({ type: 'FeatureCollection', features: KAB_SUMUT.map(([n, la, lo, kota]) => ({ type: 'Feature', properties: { n, kota }, geometry: { type: 'Point', coordinates: [lo, la] } })) });
 function radialGeo() {
   const rk = baseRadial() || 'KNO', B = BASE_OMC[rk], F = [];
   for (let d = 10; d <= 250; d += 10) { const q = []; for (let a = 0; a <= 360; a += 3) { const t = tujuan(B.lat, B.lon, a, d * 1852); q.push([t[1], t[0]]) } F.push({ type: 'Feature', properties: { tebal: d % 50 ? 0 : 1 }, geometry: { type: 'LineString', coordinates: q } }) }
@@ -2001,7 +2027,7 @@ function gayaCuacaPeta() {
   const kosong = { type: 'FeatureCollection', features: [] };
   return {
     version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: { v: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, pantai: { type: 'geojson', data: kosong }, radial: { type: 'geojson', data: radialGeo() }, model: { type: 'image', url: KOSONG_PNG, coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] }, kosong: { type: 'geojson', data: kosong } },
+    sources: { v: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, kab: { type: 'geojson', data: kabGeo() }, pantai: { type: 'geojson', data: kosong }, radial: { type: 'geojson', data: radialGeo() }, model: { type: 'image', url: KOSONG_PNG, coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] }, kosong: { type: 'geojson', data: kosong } },
     layers: [
       { id: 'darat', type: 'background', paint: { 'background-color': '#27304A' } },
       { id: 'air', type: 'fill', source: 'v', 'source-layer': 'water', paint: { 'fill-color': '#101A30' } },
@@ -2011,6 +2037,7 @@ function gayaCuacaPeta() {
       { id: 'pantai-garis', type: 'line', source: 'pantai', paint: { 'line-color': 'rgba(235,242,255,.85)', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .6, 8, 1.3] } },
       { id: 'batas', type: 'line', source: 'v', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': ['match', ['get', 'admin_level'], 2, 'rgba(255,255,255,.7)', 'rgba(255,255,255,.35)'], 'line-width': ['match', ['get', 'admin_level'], 2, 1.1, .7], 'line-dasharray': [3, 2] } },
       { id: 'kota', type: 'symbol', source: 'v', 'source-layer': 'place', filter: ['match', ['get', 'class'], ['city', 'town'], true, false], layout: { 'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'city', 12.5, 10.5], 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(0,0,0,.8)', 'text-halo-width': 1.4 } },
+      { id: 'kab', type: 'symbol', source: 'kab', minzoom: 5.6, layout: { 'text-field': ['get', 'n'], 'text-font': ['match', ['get', 'kota'], 1, ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]], 'text-size': ['interpolate', ['linear'], ['zoom'], 5.6, 9, 7, 11, 9, 13.5], 'text-padding': 1, 'symbol-sort-key': ['-', 1, ['get', 'kota']] }, paint: { 'text-color': ['match', ['get', 'kota'], 1, '#FFE9A8', '#E8EEFF'], 'text-halo-color': 'rgba(0,0,0,.85)', 'text-halo-width': 1.5 } },
       { id: 'radial-garis', type: 'line', source: 'radial', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['match', ['get', 'tebal'], 1, 'rgba(255,95,95,.85)', 'rgba(255,95,95,.5)'], 'line-width': ['match', ['get', 'tebal'], 1, 1.3, .7] } },
       { id: 'radial-teks', type: 'symbol', source: 'radial', filter: ['all', ['==', ['geometry-type'], 'Point'], ['!', ['has', 'bandara']]], layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#FFA0A0', 'text-halo-color': 'rgba(0,0,0,.85)', 'text-halo-width': 1.5 } },
       { id: 'bandara', type: 'circle', source: 'radial', filter: ['has', 'bandara'], paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#C0102E', 'circle-stroke-width': 2.5 } },
@@ -2021,9 +2048,20 @@ function gayaCuacaPeta() {
 function daftarProtokol(ml) {
   if (CUW.proto) return; CUW.proto = true;
   // satx://... = ubin satelit NASA yang abu-abu permukaannya dibikin transparan
-  ml.addProtocol('satx', async (params, abort) => {
-    const r = await fetch(params.url.replace('satx://', 'https://'), { signal: abort.signal }); if (!r.ok) throw new Error('satelit ' + r.status);
-    const bmp = await createImageBitmap(await r.blob()), cv = olahSatelit(bmp), b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  const induk = new Map();
+  const ambilInduk = url => { if (!induk.has(url)) { induk.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('satelit ' + r.status); return r.blob() }).then(createImageBitmap).then(olahSatelit)); if (induk.size > 80) induk.delete(induk.keys().next().value); induk.get(url).catch(() => induk.delete(url)) } return induk.get(url) };
+  // satelit cuma ada sampai zoom 6 (±2 km/titik): ubin zoom lebih dekat dipotong dari induknya, diperbesar & dihalusin
+  ml.addProtocol('satx', async (params) => {
+    const url = params.url.replace('satx://', 'https://'), m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.png$/);
+    let cv;
+    if (m && +m[1] > 6) {
+      const z = +m[1], y = +m[2], x = +m[3], d = z - 6, px = x >> d, py = y >> d, sz = 256 >> d;
+      const src = await ambilInduk(url.replace(/\/\d+\/\d+\/\d+\.png$/, `/6/${py}/${px}.png`));
+      cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.filter = `blur(${Math.min(3, d * .9)}px)`;
+      const k = 256 / sz, pad = 2; c.drawImage(src, (x - (px << d)) * sz - pad, (y - (py << d)) * sz - pad, sz + pad * 2, sz + pad * 2, -pad * k, -pad * k, 256 + 2 * pad * k, 256 + 2 * pad * k);
+    } else cv = await ambilInduk(url);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
     return { data: await b.arrayBuffer() };
   });
 }
@@ -2049,7 +2087,7 @@ async function siapkanObservasi() {
   const terakhir = ada[ada.length - 1], sat = ada.filter(t => (terakhir - t) % 1200000 === 0).slice(-7); // tiap 20 menit, maks 2 jam
   const rad = (CU.radarFrames || []).slice(-13);
   const waktu = [...new Set(sat.concat(rad.map(f => f.time * 1000)))].sort((a, b) => a - b).filter(t => t >= Date.now() - 150 * 60000);
-  sat.forEach(t => { const id = 'sat-' + t; map.addSource(id, { type: 'raster', tiles: [SAT_T(t, '{z}', '{x}', '{y}').replace('https://', 'satx://')], tileSize: 256, maxzoom: 6 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.sat ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'jangkar-sat'); CUW.obsLapis.push(id) });
+  sat.forEach(t => { const id = 'sat-' + t; map.addSource(id, { type: 'raster', tiles: [SAT_T(t, '{z}', '{x}', '{y}').replace('https://', 'satx://')], tileSize: 256, maxzoom: 9 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.sat ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'jangkar-sat'); CUW.obsLapis.push(id) });
   rad.forEach(f => { const id = 'rad-' + f.time; map.addSource(id, { type: 'raster', tiles: [`${CU.radarHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`], tileSize: 256, maxzoom: 7 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.radar ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0 } }, 'jangkar-radar'); CUW.obsLapis.push(id) });
   CUW.obs = waktu.map(t => { const s = sat.filter(v => v <= t).pop() || sat[0], r = rad.filter(v => v.time * 1000 <= t).pop() || rad[0]; return { t, sat: s ? 'sat-' + s : null, rad: r ? 'rad-' + r.time : null, satT: s, radT: r ? r.time * 1000 : null } });
   CUW.oi = Math.max(0, CUW.obs.length - 1); tampilObs(); obsUi();
@@ -2127,13 +2165,6 @@ function mulaiAngin() {
   };
   langkah();
 }
-function cekAreaCuaca() {
-  const map = CUW.map, D = CU.data, btn = CUW.el && CUW.el.querySelector('.cu-muat-area'); if (!map || !btn) return;
-  const b = map.getBounds(), c = map.getCenter(), lebar = b.getEast() - b.getWest();
-  let perlu = true;
-  if (D && D.grid) { const G = D.grid, span = G.st * (G.N - 1), mlat = (G.la[0] + G.la[G.N - 1]) / 2, mlon = (G.lo[0] + G.lo[G.N - 1]) / 2; perlu = Math.abs(c.lat - mlat) > span * .3 || Math.abs(c.lng - mlon) > span * .3 || lebar > span * 1.7 || lebar < span / 3.5 }
-  btn.hidden = !perlu || CU.muat;
-}
 function muatAreaIni() {
   const map = CUW.map; if (!map) return; const b = map.getBounds(), c = map.getCenter();
   const span = Math.max(3, Math.min(32, Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth()) * 1.15));
@@ -2143,7 +2174,7 @@ async function pasangPetaCuaca() {
   const wrap = $('#cu-wrap'); if (!wrap) return;
   if (!CUW.el) {
     CUW.el = document.createElement('div'); CUW.el.className = 'cu-map';
-    CUW.el.innerHTML = `<div class="cu-gl"></div><canvas class="cu-angin"></canvas><button type="button" class="trk-pas cu-btn-pas" data-cupas>⌖ Pas</button><button type="button" class="cu-muat-area" data-cuarea hidden>↻ Muat cuaca area ini</button><span class="cu-attr">© OpenStreetMap · OpenFreeMap · NASA GIBS · RainViewer · Open-Meteo</span>`;
+    CUW.el.innerHTML = `<div class="cu-gl"></div><canvas class="cu-angin"></canvas><button type="button" class="trk-pas cu-btn-pas" data-cupas>⌖ Pas</button><span class="cu-attr">© OpenStreetMap · OpenFreeMap · NASA GIBS · RainViewer · Open-Meteo</span>`;
   }
   wrap.append(CUW.el);
   if (CUW.map) { CUW.map.resize(); syncLapisan(); return }
@@ -2153,9 +2184,9 @@ async function pasangPetaCuaca() {
   const B = BASE_OMC[baseRadial() || 'KNO'];
   const map = new ml.Map({ container: CUW.el.querySelector('.cu-gl'), style: gayaCuacaPeta(), center: [B.lon, B.lat], zoom: 5.4, minZoom: 2, maxZoom: 11, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: true });
   map.touchZoomRotate.disableRotation(); CUW.map = map;
-  map.on('load', () => { CUW.siap = true; CUW.radialBase = baseRadial(); muatPantai(); syncLapisan(); siapkanObservasi(); mulaiAngin() });
+  map.on('load', () => { CUW.siap = true; areaOtomatis(); CUW.radialBase = baseRadial(); muatPantai(); syncLapisan(); siapkanObservasi(); mulaiAngin() });
   map.on('click', e => pilihTitikCuaca(e.lngLat.lat, e.lngLat.lng));
-  map.on('moveend', cekAreaCuaca);
+  map.on('moveend', areaOtomatis);
   map.on('movestart', () => { const cv = CUW.el.querySelector('.cu-angin'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height) });
 }
 function pilihTitikCuaca(lat, lon) {
@@ -2169,7 +2200,7 @@ function infoCuacaHtml() {
   const rk = baseRadial() || 'KNO', r = radialDari(P, rk), D = CU.data;
   if (!D || !D.grid) return `<b class="mono">${radialTeks(r)}</b>`;
   let best = 0, bd = Infinity; D.grid.titik.forEach((p, i) => { const d = (p[0] - P.lat) ** 2 + ((p[1] - P.lon) * Math.cos(P.lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = i } });
-  if (Math.sqrt(bd) > D.grid.st * 1.2) return `<div class="cu-pos"><span class="label">Titik dipilih · dari ${rk}</span><b class="mono">R${deg3(r.brg)}° / ${r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)} NM</b></div><p class="redup" style="font-size:12.5px">Di luar area data model. Ketuk "Muat cuaca area ini" di peta.</p>`;
+  if (Math.sqrt(bd) > D.grid.st * 1.2) return `<div class="cu-pos"><span class="label">Titik dipilih · dari ${rk}</span><b class="mono">R${deg3(r.brg)}° / ${r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)} NM</b></div><p class="redup" style="font-size:12.5px">Data model area ini lagi dimuat, ketuk lagi bentar.</p>`;
   const v = D.v, h = CU.jam, i = best, n = k => v[k][i][h], bft = baseAwanFt(n('temperature_2m'), n('dew_point_2m'));
   const baris = (l, x) => `<div><span class="redup">${l}</span><b class="mono">${x}</b></div>`;
   return `<div class="cu-pos"><span class="label">Titik dipilih · dari ${rk}</span><b class="mono">R${deg3(r.brg)}° / ${r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)} NM</b></div>
@@ -2180,9 +2211,9 @@ function infoCuacaHtml() {
     </div>
     <p class="redup" style="font-size:11.5px">Prakiraan model jam ${D.jam[h].slice(11, 16)} di titik grid terdekat (±${Math.round(D.grid.st * 111)} km). 850 hPa ≈ 5.000 ft, 700 hPa ≈ 10.000 ft.</p>`;
 }
-function cuacaUi() { const s = $('#cu-status'); if (s) s.innerHTML = statusCuacaHtml(); const i = $('#cu-info'); if (i) i.innerHTML = infoCuacaHtml(); if (CUW.siap) { renderModel(); cekAreaCuaca() } }
+function cuacaUi() { const s = $('#cu-status'); if (s) s.innerHTML = statusCuacaHtml(); const i = $('#cu-info'); if (i) i.innerHTML = infoCuacaHtml(); if (CUW.siap) renderModel() }
 function statusCuacaHtml() {
-  if (CU.muat) return '<span class="redup">Ngambil data cuaca...</span>';
+  if (CU.muat) return '<span class="redup">Ngambil data cuaca area ini...</span>';
   const D = CU.data;
   return `${CU.gagal ? `<span class="trk-putus" style="margin:0">${esc(CU.gagal)}</span>` : ''}${D ? `<span class="redup">Prakiraan model diambil ${jamDari(D.t)} WIB</span>` : ''}`;
 }
@@ -2211,7 +2242,8 @@ H.cuaca = () => {
       <div class="cu-wrap" id="cu-wrap"></div>
       <div class="cu-player"><button type="button" class="cu-main" id="cu-main" data-cumain aria-label="Putar/jeda animasi">${CUW.main ? '⏸' : '▶'}</button><div><span class="label">Pengamatan (satelit & radar)</span><input type="range" id="cu-obs" min="0" max="${Math.max(0, CUW.obs.length - 1)}" value="${CUW.oi}"></div><b class="mono" id="cu-obst"></b></div>
       ${legendaHtml()}
-      ${D ? `<div class="cu-jam"><span class="redup">Prakiraan</span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)}</b></div>` : ''}
+      ${D ? `<div class="cu-jam"><span class="redup">Prakiraan<br><small>warna & angin</small></span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)} (+${CU.jam}j)</b></div>
+      <p class="redup" style="font-size:11.5px;margin-top:-4px">${CU.warna === 'mati' && !CU.angin ? 'Pilih salah satu warna peta (mis. Hujan atau CAPE) atau nyalain Angin, baru slider ini kelihatan efeknya.' : 'Geser buat lihat perkiraan beberapa jam ke depan. Satelit & radar ga ikut berubah karena itu rekaman yang udah terjadi.'}</p>` : ''}
       <div id="cu-status" class="cu-status">${statusCuacaHtml()}</div>
       <div id="cu-info" class="cu-info">${infoCuacaHtml()}</div>
       <details class="cu-sumber"><summary>Datanya dari mana?</summary>
@@ -2426,7 +2458,7 @@ document.addEventListener('input', e => {
   else if (id === 'lap-fs') { LAPG.fs = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'lap-pt') { LAPG.pt = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'windy-link') { const m = el.value.match(/windy\.com\/(?:upload|uploader)\/([A-Za-z0-9]+)/); if (m) { const s = ls.get('omc-windy-up', {}) || {}; s[baseRadial() || 'KNO'] = m[1]; ls.set('omc-windy-up', s); toast('Link Windy kesimpen'); render() } }
-  else if (id === 'cu-jam') { CU.jam = +el.value; const t = $('#cu-jamt'); if (t && CU.data) t.textContent = CU.data.jam[CU.jam].slice(11, 16); cuacaUi() }
+  else if (id === 'cu-jam') { CU.jam = +el.value; const t = $('#cu-jamt'); if (t && CU.data) t.textContent = CU.data.jam[CU.jam].slice(11, 16) + ' (+' + CU.jam + 'j)'; cuacaUi() }
   else if (id === 'cu-obs') { CUW.main = false; CUW.oi = +el.value; tampilObs(); obsUi() }
   else if (id === 'gt-reg') { GT.reg = el.value.toUpperCase(); simpanGT(); const cp = $('#gt-cap'); if (cp) cp.textContent = captionTrack(); lapSegarkan() }
   else if (id === 'k-cat') { U.kCat = el.value; $$('[data-kcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kcat === U.kCat))) }
@@ -2437,7 +2469,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-013639';
+const VERSI = '20261201-020832';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
