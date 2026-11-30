@@ -75,6 +75,7 @@ small { display: block }
 .cu-jam { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 12.5px }
 .cu-status { font-size: 12px; display: grid; gap: 4px }
 .cu-info { display: grid; gap: 8px }
+.cu-sumber { font-size: 12.5px; color: var(--redup) } .cu-sumber summary { cursor: pointer; font-weight: 600; color: var(--ink) } .cu-sumber p { margin: 8px 0 0; line-height: 1.5 }
 .cu-pos b { display: block; font-size: 22px; margin-top: 2px }
 .cu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
 .cu-grid div { display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--garis); min-width: 0 }
@@ -1828,11 +1829,12 @@ async function simpanKML(pakaiTrack) {
 }
 /* ---------- cuaca & awan (butuh internet; buat mantau calon lokasi semai) ---------- */
 // Data model: Open-Meteo (gratis, tanpa kunci). Radar hujan: RainViewer. Tampilan lengkap: embed Windy.
-const CU = Object.assign({ manual: false, z: 7, cx: 128, cy: 128, warna: 'awanRendah', radar: true, angin: true, radial: true, jam: 0, windy: 'radar' }, ls.get('omc-cu', {}), { data: null, pilih: null, muat: false, gagal: '', radarMeta: null });
+const CU = Object.assign({ manual: false, z: 7, cx: 128, cy: 128, warna: 'awanRendah', radar: true, angin: true, radial: true, sat: true, jam: 0, windy: 'radar' }, ls.get('omc-cu', {}), { data: null, pilih: null, muat: false, gagal: '', radarMeta: null });
 CU.manual = false;
-const simpanCU = () => ls.set('omc-cu', { warna: CU.warna, radar: CU.radar, angin: CU.angin, radial: CU.radial, windy: CU.windy });
+const simpanCU = () => ls.set('omc-cu', { warna: CU.warna, radar: CU.radar, angin: CU.angin, radial: CU.radial, sat: CU.sat, windy: CU.windy });
 const CU_LA = [], CU_LO = [];
-for (let i = 0; i < 15; i++) { CU_LA.push(+(6.2 - i * .4).toFixed(2)); CU_LO.push(+(96.6 + i * .4).toFixed(2)) }
+const CU_N = 17, CU_STEP = .6;
+for (let i = 0; i < CU_N; i++) { CU_LA.push(+(8.2 - i * CU_STEP).toFixed(2)); CU_LO.push(+(94.6 + i * CU_STEP).toFixed(2)) }
 const CU_TITIK = []; CU_LA.forEach(la => CU_LO.forEach(lo => CU_TITIK.push([la, lo])));
 const CU_VAR = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation', 'temperature_2m', 'dew_point_2m', 'cape', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa'];
 const CU_WARNA = {
@@ -1858,7 +1860,8 @@ function nilaiCU(kunci, i, h = CU.jam) {
 }
 async function muatCuaca(paksa) {
   const lama = ls.get('omc-cuaca', null);
-  if (!paksa && lama && Date.now() - lama.t < 30 * 60000) { CU.data = lama; return }
+  const cocok = lama && lama.v && lama.v.cloud_cover_low && lama.v.cloud_cover_low.length === CU_TITIK.length;
+  if (!paksa && cocok && Date.now() - lama.t < 30 * 60000) { CU.data = lama; return }
   if (!navigator.onLine) { if (lama) CU.data = lama; CU.gagal = 'Lagi offline. Data cuaca butuh internet.'; return }
   CU.muat = true; CU.gagal = ''; cuacaUi();
   try {
@@ -1868,19 +1871,19 @@ async function muatCuaca(paksa) {
     if (arr.length !== CU_TITIK.length) throw new Error('data cuaca ga lengkap');
     const v = {}; for (const k of CU_VAR) v[k] = arr.map(o => o.hourly[k]);
     CU.data = { t: Date.now(), jam: arr[0].hourly.time, v }; ls.set('omc-cuaca', CU.data); CU.jam = 0;
-  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; if (lama) CU.data = lama }
+  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; if (cocok) CU.data = lama }
   CU.muat = false;
   try { const r = await fetch('https://api.rainviewer.com/public/weather-maps.json'); const j = await r.json(); const a = j.radar && j.radar.past; CU.radarMeta = a && a.length ? { host: j.host, path: a[a.length - 1].path, time: a[a.length - 1].time } : null } catch (e) { CU.radarMeta = null }
   cuacaUi(); render();
 }
 const CU_UBIN = new Map();
 function ubinUrl(url) { let t = CU_UBIN.get(url); if (!t) { t = { img: new Image(), ok: false }; CU_UBIN.set(url, t); t.p = new Promise(r => { t.img.onload = () => { t.ok = true; r() }; t.img.onerror = () => r() }); t.img.crossOrigin = 'anonymous'; t.img.src = url } return t }
-function lapisUbin(c, W, Hh, st, urlZ, zmax, alpha) {
+function lapisUbin(c, W, Hh, st, urlZ, zmax, alpha, olah) {
   const zi = Math.max(0, Math.min(zmax, Math.round(st.z))), k = 2 ** (st.z - zi), ts = 256 * k, ox = st.cx * 2 ** zi, oy = st.cy * 2 ** zi, n = 2 ** zi;
   const x0 = Math.floor((ox - W / 2 / k) / 256), x1 = Math.floor((ox + W / 2 / k) / 256), y0 = Math.max(0, Math.floor((oy - Hh / 2 / k) / 256)), y1 = Math.min(n - 1, Math.floor((oy + Hh / 2 / k) / 256));
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > 40) return;
   c.save(); c.globalAlpha = alpha;
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const t = ubinUrl(urlZ(zi, ((x % n) + n) % n, y)); if (t.ok) c.drawImage(t.img, W / 2 + (x * 256 - ox) * k, Hh / 2 + (y * 256 - oy) * k, ts + .5, ts + .5); else t.p.then(() => { if (t.ok) jadwalCuaca() }) }
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const t = ubinUrl(urlZ(zi, ((x % n) + n) % n, y)); if (t.ok) { if (olah && !t.cv) { try { t.cv = olah(t.img) } catch (e) { t.cv = t.img } } c.drawImage(olah ? t.cv : t.img, W / 2 + (x * 256 - ox) * k, Hh / 2 + (y * 256 - oy) * k, ts + .5, ts + .5) } else t.p.then(() => { if (t.ok) jadwalCuaca() }) }
   c.restore();
 }
 /* ---------- peta vektor gaya Garmin BaseCamp (OpenFreeMap + elevasi AWS), dipakai buat gambar track seeding ---------- */
@@ -1958,6 +1961,17 @@ async function petaGarminVektor(W, H, cx0, cy0, sk, rasioPiksel) {
   } finally { box.remove() }
 }
 
+const SAT_URL = (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/${z}/${y}/${x}.png`;
+function olahSatelit(img) {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0); const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (Math.abs(r - g) < 14 && Math.abs(g - b) < 14) { const a = Math.max(0, Math.min(1, (r - 140) / 80)); d[i] = d[i + 1] = d[i + 2] = 235; d[i + 3] = Math.round(a * 200) } // abu-abu: makin terang (makin dingin) makin kelihatan
+    else d[i + 3] = 235; // puncak awan dingin (berwarna): konvektif
+  }
+  c.putImageData(im, 0, 0); return cv;
+}
 let cuJadwal = 0; const jadwalCuaca = () => { clearTimeout(cuJadwal); cuJadwal = setTimeout(gambarCuaca, 120) };
 function gambarCuaca() {
   const cv = $('#cu-peta'); if (!cv) return;
@@ -1971,25 +1985,35 @@ function gambarCuaca() {
   // peta dasar
   if (navigator.onLine) lapisUbin(c, W, Hh, CU, (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, 18, .55);
   c.fillStyle = 'rgba(7,11,26,.35)'; c.fillRect(0, 0, W, Hh);
-  // lapisan warna (model) — 15x15 titik dihalusin
+  // lapisan warna (model): nilai grid diinterpolasi halus, pinggirnya memudar biar ga kelihatan kotak
   const kw = CU_WARNA[CU.warna];
   if (CU.data && kw && kw.skala.length) {
-    const off = document.createElement('canvas'); off.width = 15; off.height = 15; const oc = off.getContext('2d'), im = oc.createImageData(15, 15);
-    CU_TITIK.forEach((_, i) => { const w = warnaSkala(kw.skala, nilaiCU(CU.warna, i)); im.data.set([w[0], w[1], w[2], Math.round(w[3] * 255)], i * 4) });
+    const N = CU_N, F = 12, S = (N - 1) * F + 1, val = CU_TITIK.map((_, i) => nilaiCU(CU.warna, i));
+    const off = document.createElement('canvas'); off.width = S; off.height = S; const oc = off.getContext('2d'), im = oc.createImageData(S, S);
+    const at = (r, k) => { const v = val[r * N + k]; return v == null || isNaN(v) ? null : v };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const gy = y / F, gx = x / F, r0 = Math.min(N - 2, Math.floor(gy)), k0 = Math.min(N - 2, Math.floor(gx)), ty = gy - r0, tx = gx - k0;
+      const q = [at(r0, k0), at(r0, k0 + 1), at(r0 + 1, k0), at(r0 + 1, k0 + 1)]; if (q.some(v => v == null)) continue;
+      const v = q[0] * (1 - tx) * (1 - ty) + q[1] * tx * (1 - ty) + q[2] * (1 - tx) * ty + q[3] * tx * ty, w = warnaSkala(kw.skala, v);
+      const e = Math.min(x, y, S - 1 - x, S - 1 - y) / (S * .14), fade = e >= 1 ? 1 : e * e * (3 - 2 * e);
+      im.data.set([w[0], w[1], w[2], Math.round(w[3] * 255 * fade)], (y * S + x) * 4);
+    }
     oc.putImageData(im, 0, 0);
-    const a = XY(CU_LA[0] + .2, CU_LO[0] - .2), b = XY(CU_LA[14] - .2, CU_LO[14] + .2);
+    const a = XY(CU_LA[0], CU_LO[0]), b = XY(CU_LA[N - 1], CU_LO[N - 1]);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(off, a[0], a[1], b[0] - a[0], b[1] - a[1]); c.restore();
   }
+  // satelit awan Himawari (pengamatan asli, ±10 menit sekali; NASA GIBS)
+  if (CU.sat && navigator.onLine) lapisUbin(c, W, Hh, CU, SAT_URL, 6, .9, olahSatelit);
   // radar hujan (observasi)
   if (CU.radar && CU.radarMeta && navigator.onLine) lapisUbin(c, W, Hh, CU, (z, x, y) => `${CU.radarMeta.host}${CU.radarMeta.path}/256/${z}/${x}/${y}/2/1_1.png`, 7, .85);
   // radial
   if (CU.radial) gambarRadial(c, W, Hh, XY, sk, rk, { cx: CU.cx, cy: CU.cy, f: 1 });
   // angin 850 hPa (±5.000 ft): panah ke arah angin bertiup
   if (CU.angin && CU.data) {
-    const jarakPx = XY(CU_LA[0], CU_LO[1])[0] - XY(CU_LA[0], CU_LO[0])[0], lompat = jarakPx < 26 ? 2 : 1;
+    const jarakPx = XY(CU_LA[0], CU_LO[1])[0] - XY(CU_LA[0], CU_LO[0])[0], lompat = jarakPx < 22 ? 2 : 1;
     c.save(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.fillStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.4; c.font = '600 9px ui-monospace, monospace'; c.textAlign = 'center';
     CU_TITIK.forEach((p, i) => {
-      const r = Math.floor(i / 15), k = i % 15; if (r % lompat || k % lompat) return;
+      const r = Math.floor(i / CU_N), k = i % CU_N; if (r % lompat || k % lompat) return;
       const kt = CU.data.v.wind_speed_850hPa[i][CU.jam], dir = CU.data.v.wind_direction_850hPa[i][CU.jam]; if (kt == null || dir == null) return;
       const [x, y] = XY(p[0], p[1]); if (x < -10 || y < -10 || x > W + 10 || y > Hh + 10) return;
       const L = Math.min(22, 6 + kt * .9), a = (dir + 180) * Math.PI / 180, dx = Math.sin(a) * L / 2, dy = -Math.cos(a) * L / 2;
@@ -2015,7 +2039,7 @@ function infoCuacaHtml() {
   if (!CU.data) return `<b class="mono">${radialTeks(r)}</b>`;
   let best = 0, bd = Infinity; CU_TITIK.forEach((p, i) => { const d = (p[0] - P.lat) ** 2 + ((p[1] - P.lon) * Math.cos(P.lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = i } });
   const D = CU.data.v, h = CU.jam, i = best, n = k => D[k][i][h];
-  if (bd > .5 * .5) return `<b class="mono">${radialTeks(r)}</b><p class="redup" style="font-size:12.5px">Di luar area data cuaca.</p>`;
+  if (bd > .7 * .7) return `<b class="mono">${radialTeks(r)}</b><p class="redup" style="font-size:12.5px">Di luar area data cuaca.</p>`;
   const bft = baseAwanFt(n('temperature_2m'), n('dew_point_2m'));
   const baris = (l, v) => `<div><span class="redup">${l}</span><b class="mono">${v}</b></div>`;
   return `<div class="cu-pos"><span class="label">Titik dipilih · dari ${rk}</span><b class="mono">R${deg3(r.brg)}° / ${r.nm < 10 ? r.nm.toFixed(1) : Math.round(r.nm)} NM</b></div>
@@ -2024,13 +2048,13 @@ function infoCuacaHtml() {
       ${baris('Base awan ±', bft != null ? (Math.round(bft / 100) * 100).toLocaleString('id-ID') + ' ft' : '–')}${baris('Hujan', angkaId(n('precipitation'), 1) + ' mm/j')}${baris('CAPE', Math.round(n('cape')) + ' J/kg')}
       ${baris('Suhu / embun', angkaId(n('temperature_2m'), 1) + ' / ' + angkaId(n('dew_point_2m'), 1) + '°C')}${baris('Angin 850 hPa', deg3(n('wind_direction_850hPa')) + '°/' + Math.round(n('wind_speed_850hPa')) + ' kt')}${baris('Angin 700 hPa', deg3(n('wind_direction_700hPa')) + '°/' + Math.round(n('wind_speed_700hPa')) + ' kt')}
     </div>
-    <p class="redup" style="font-size:11.5px">Nilai model di titik grid terdekat (±40 km). 850 hPa ≈ 5.000 ft, 700 hPa ≈ 10.000 ft. Base awan = perkiraan dari suhu & titik embun.</p>`;
+    <p class="redup" style="font-size:11.5px">Nilai model di titik grid terdekat (±60 km). 850 hPa ≈ 5.000 ft, 700 hPa ≈ 10.000 ft. Base awan = perkiraan dari suhu & titik embun.</p>`;
 }
 function cuacaUi() { const s = $('#cu-status'); if (s) s.innerHTML = statusCuacaHtml(); const i = $('#cu-info'); if (i) i.innerHTML = infoCuacaHtml(); gambarCuaca() }
 function statusCuacaHtml() {
   if (CU.muat) return '<span class="redup">Ngambil data cuaca...</span>';
   const D = CU.data, jam = D ? D.jam[CU.jam] : null;
-  return `${CU.gagal ? `<span class="trk-putus" style="margin:0">${esc(CU.gagal)}</span>` : ''}${D ? `<span class="redup">Model ${jam ? jam.slice(11, 16) + ' WIB' : ''} · diambil ${jamDari(D.t)}${CU.radarMeta ? ` · radar ${jamDari(CU.radarMeta.time * 1000)}` : CU.radar ? ' · radar ga ada' : ''}</span>` : ''}`;
+  return `${CU.gagal ? `<span class="trk-putus" style="margin:0">${esc(CU.gagal)}</span>` : ''}${D ? `<span class="redup">Model ${jam ? jam.slice(11, 16) + ' WIB' : ''} · diambil ${jamDari(D.t)}${CU.radarMeta ? ` · radar ${jamDari(CU.radarMeta.time * 1000)}` : CU.radar ? ' · radar ga ada' : ''}${CU.sat ? ' · satelit terbaru (±1 jam)' : ''}</span>` : ''}`;
 }
 function legendaHtml() {
   const kw = CU_WARNA[CU.warna]; if (!kw || !kw.skala.length) return '';
@@ -2053,14 +2077,19 @@ H.cuaca = () => {
     <div class="baris"><a class="chip" href="#track">← Track</a><span class="spasi"></span><button type="button" class="chip" data-curefresh>↻ Muat ulang</button></div>
     <section class="kartu tumpuk" style="gap:10px">
       <div class="baris" style="gap:6px">${Object.entries(CU_WARNA).map(([k, v]) => `<button type="button" class="chip" data-cuwarna="${k}" aria-pressed="${CU.warna === k}">${k === 'mati' ? 'Tanpa warna' : v.nama.replace(' (potensi awan konvektif)', '').replace(' (perkiraan)', '').replace(' (model)', '')}</button>`).join('')}</div>
-      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Tampilkan</span>${[['radar', '☔ Radar hujan'], ['angin', '➶ Angin 850'], ['radial', '◎ Radial ' + (baseRadial() || 'KNO')]].map(([k, n]) => `<button type="button" class="chip" data-cutog="${k}" aria-pressed="${!!CU[k]}">${n}</button>`).join('')}</div>
+      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Tampilkan</span>${[['sat', '🛰 Satelit awan'], ['radar', '☔ Radar hujan'], ['angin', '➶ Angin 850'], ['radial', '◎ Radial ' + (baseRadial() || 'KNO')]].map(([k, n]) => `<button type="button" class="chip" data-cutog="${k}" aria-pressed="${!!CU[k]}">${n}</button>`).join('')}</div>
       <div class="trk-wrap"><canvas class="trk-peta cu-peta" id="cu-peta" aria-label="Peta cuaca. Ketuk buat detail, cubit buat zoom."></canvas>
         <button type="button" class="trk-pas" id="cu-pas" data-cupas hidden>⌖ Pas</button>
-        <button type="button" class="trk-info" data-cuinfo aria-label="Sumber data">i</button><span class="trk-atr" id="cu-atr" hidden>Peta © OpenStreetMap · Model Open-Meteo · Radar RainViewer</span></div>
+        <button type="button" class="trk-info" data-cuinfo aria-label="Sumber data">i</button><span class="trk-atr" id="cu-atr" hidden>Peta © OpenStreetMap · Satelit Himawari via NASA GIBS · Radar RainViewer · Model Open-Meteo</span></div>
       ${legendaHtml()}
       ${D ? `<div class="cu-jam"><span class="redup">Jam</span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)}</b></div>` : ''}
       <div id="cu-status" class="cu-status">${statusCuacaHtml()}</div>
       <div id="cu-info" class="cu-info">${infoCuacaHtml()}</div>
+      <details class="cu-sumber"><summary>Datanya dari mana?</summary>
+        <p><b>🛰 Satelit awan</b>: satelit Himawari-9 (Jepang) kanal inframerah, lewat NASA GIBS. <b>Pengamatan asli</b>, gambar baru tiap 10 menit, telat ±1 jam. Putih = awan, makin terang makin tinggi/dingin; hijau-kuning-merah = puncak awan sangat dingin (awan konvektif, Cb).</p>
+        <p><b>☔ Radar hujan</b>: RainViewer, <b>pengamatan asli</b> tiap ±10 menit. Cakupan di Indonesia terbatas, jadi ga semua hujan kelihatan.</p>
+        <p><b>Warna peta</b> (awan rendah, hujan, CAPE, base awan, suhu) & <b>panah angin</b>: <b>prakiraan model</b> cuaca (Open-Meteo, gabungan ECMWF/GFS), per jam sampai 12 jam ke depan, titik data tiap ±60 km.</p>
+        <p><b>Peta dasar</b>: OpenStreetMap.</p></details>
     </section>
     <section class="kartu tumpuk" style="gap:10px"><span class="label">Windy (tampilan lengkap)</span>
       <div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<button type="button" class="chip" data-cuwindy="${k}" aria-pressed="${CU.windy === k}">${n}</button>`).join('')}</div>
@@ -2276,7 +2305,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-005836';
+const VERSI = '20261201-010849';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
