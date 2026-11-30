@@ -1814,11 +1814,9 @@ function buatKML(pakaiTrack) {
   const isi = [];
   for (let d = 10; d <= 200; d += 10) { const q = []; for (let a = 0; a <= 360; a += 3) q.push(tujuan(B.lat, B.lon, a, d * 1852)); isi.push(garis(d + ' NM', q, d % 50 ? 'cincin' : 'cincin50')) }
   for (let a = 0; a < 360; a += 30) { const q = []; for (let d = 0; d <= 200; d += 5) q.push(tujuan(B.lat, B.lon, a, d * 1852)); isi.push(garis('R' + deg3(a), q, 'radial')) } // label angka sengaja ga dimasukin: Windy nampilinnya jadi pin
-  isi.push(titik(rk + ' ' + B.nama, B.lat, B.lon, 'bandara'));
   if (pakaiTrack && TRK.pts.length > 1) {
     const segs = []; let cur = []; TRK.pts.forEach((q, i) => { if (i && TRK.seg.includes(i)) { segs.push(cur); cur = [] } cur.push(q) }); segs.push(cur);
     segs.forEach((sg, i) => isi.push(garis('Track ' + namaTrack() + (segs.length > 1 ? ' #' + (i + 1) : ''), sg, 'track')));
-    TRK.wpt.forEach((w, i) => isi.push(titik('Tanda ' + (i + 1) + ' ' + jamDari(w[3]), w[0], w[1], 'tanda')));
   }
   const gaya = `<Style id="cincin"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="cincin50"><LineStyle><color>e01e1edc</color><width>2</width></LineStyle></Style><Style id="radial"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="track"><LineStyle><color>ffe01fe2</color><width>4</width></LineStyle></Style><Style id="label"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff3c3cff</color></LabelStyle></Style><Style id="bandara"><IconStyle><color>ff2000b0</color></IconStyle></Style><Style id="tanda"><IconStyle><color>ffc44f1d</color></IconStyle></Style>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Radial ${rk}${pakaiTrack && TRK.pts.length > 1 ? ' + ' + namaTrack() : ''}</name>${gaya}\n${isi.join('\n')}\n</Document></kml>\n`;
@@ -2275,7 +2273,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-004525';
+const VERSI = '20261201-005258';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
