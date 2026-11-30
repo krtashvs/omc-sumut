@@ -941,21 +941,25 @@ async function liveBuka() {
     <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" id="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
     <div class="l-sheet" id="l-sheet" hidden></div>`;
   document.body.append(el); document.body.classList.add('ada-live');
-  const pakaiUlang = LIVE.stream && LIVE.stream.active && LIVE.stream.getVideoTracks().some(t => t.readyState === 'live');
-  if (pakaiUlang) { clearTimeout(LIVE.lepasT); const vid = $('#vid'); vid.srcObject = LIVE.stream; try { await vid.play() } catch (e) {} }
+  const pakaiUlang = LIVE.stream && LIVE.stream.getVideoTracks().some(t => t.readyState === 'live') && (LIVE.mode !== 'video' || LIVE.stream.getAudioTracks().length || LIVE.tanpaSuara);
+  if (pakaiUlang) { LIVE.stream.getVideoTracks().forEach(t => { t.enabled = true }); const vid = $('#vid'); vid.srcObject = LIVE.stream; try { await vid.play() } catch (e) {} }
   else try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
   await izin;
   LIVE.aktif = true; gpsMulai(); liveLabel();
   const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
   gambar();
 }
-function kameraLepas(st) { st = st || LIVE.stream; if (!st || (LIVE.aktif && st === LIVE.stream)) return; st.getTracks().forEach(t => t.stop()); if (LIVE.stream === st) LIVE.stream = null }
-document.addEventListener('visibilitychange', () => { if (document.hidden && !LIVE.aktif && LIVE.stream) { clearTimeout(LIVE.lepasT); kameraLepas() } });
 function liveTutup() {
   rekamStop();
   LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
-  // kamera ga langsung dimatiin: kalau dibuka lagi dalam 3 menit, ga perlu izin ulang
-  if (LIVE.stream) { const st = LIVE.stream; clearTimeout(LIVE.lepasT); if (LIVE.torch) { st.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); LIVE.torch = false } LIVE.lepasT = setTimeout(() => kameraLepas(st), 180000) }
+  // kamera ga dimatiin, cuma dijeda (enabled = false): iPhone nanya izin tiap kamera dinyalain ulang,
+  // tapi kamera yang dijeda bisa diterusin tanpa nanya. Mic (mode video) tetap dimatiin.
+  if (LIVE.stream) {
+    const st = LIVE.stream;
+    if (LIVE.torch) { st.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); LIVE.torch = false }
+    st.getAudioTracks().forEach(t => { t.stop(); st.removeTrack(t) });
+    st.getVideoTracks().forEach(t => { t.enabled = false });
+  }
   const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
   if (view() !== 'kamera') gpsStop(); else render();
 }
@@ -1897,7 +1901,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-210006';
+const VERSI = '20261130-212257';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
