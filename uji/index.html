@@ -952,14 +952,8 @@ async function liveBuka() {
 function liveTutup() {
   rekamStop();
   LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
-  // kamera ga dimatiin, cuma dijeda (enabled = false): iPhone nanya izin tiap kamera dinyalain ulang,
-  // tapi kamera yang dijeda bisa diterusin tanpa nanya. Mic (mode video) tetap dimatiin.
-  if (LIVE.stream) {
-    const st = LIVE.stream;
-    if (LIVE.torch) { st.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); LIVE.torch = false }
-    st.getAudioTracks().forEach(t => { t.stop(); st.removeTrack(t) });
-    st.getVideoTracks().forEach(t => { t.enabled = false });
-  }
+  // kamera langsung dimatiin pas ditutup (biar titik hijau ilang & ga boros baterai)
+  if (LIVE.stream) { LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null }
   const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
   if (view() !== 'kamera') gpsStop(); else render();
 }
@@ -1901,7 +1895,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-212257';
+const VERSI = '20261130-212710';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
