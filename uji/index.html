@@ -210,12 +210,6 @@ body.ada-live { overflow: hidden }
 .l-zoom button { min-width: 48px; height: 36px; border-radius: 99px; background: rgba(255,255,255,.1); color: #fff; font: 500 15px Roboto, Arial, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,.7) }
 .l-zoom button[aria-pressed="true"] { color: #F5A623; font-size: 21px; font-weight: 500 }
 .l-hitung { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; font: 300 130px Roboto, Arial, sans-serif; text-shadow: 0 2px 24px rgba(0,0,0,.6) }
-.peta-mini { position: absolute; left: 0; bottom: 0; width: 27%; max-width: 120px; aspect-ratio: 1; overflow: hidden; z-index: 2; background: #1A2233 }
-.peta-mini.atas { bottom: auto; top: 0 }
-.peta-isi { position: absolute; left: 0; top: 0; width: 768px; height: 768px; filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) }
-.peta-isi img { position: absolute; width: 256px; height: 256px }
-.peta-titik { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #2F7BFF; box-shadow: 0 0 0 2px #fff, 0 0 0 12px rgba(47,123,255,.25) }
-.peta-atr { position: absolute; right: 3px; bottom: 1px; font-size: 7px; color: rgba(255,255,255,.7) }
 .l-mode { display: flex; justify-content: center; gap: 28px; padding: 6px 0 2px }
 .l-mode button { color: rgba(255,255,255,.88); font: 500 17px Roboto, Arial, sans-serif; padding: 4px 2px }
 .l-mode button[aria-pressed="true"] { color: #F5A623 }
@@ -560,7 +554,9 @@ H.atur = () => {
 const dms = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60; return `${d}°${pad(m)}'${s.toFixed(1).padStart(4, '0')}"${v >= 0 ? p : n}` };
 const PRESET_K = ['Absen', 'Block off', 'Block on', 'Loading NaCl', 'Briefing', 'Cuaca'];
 const RASIO = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1 };
-const KAM = Object.assign({ alamat: true, template: 'koordinat', rasio: '16:9', kompas: true, teks: 'PT. SMART CAKRAWALA AVIATION' }, ls.get('omc-kam', {}));
+const KAM = Object.assign({ alamat: true, template: 'koordinat', rasio: '4:3', kompas: true, peta: true, warna: 'putih', akurasi: false, speed: false, wilayah: false, teks: 'PT. SMART CAKRAWALA AVIATION' }, ls.get('omc-kam', {}));
+if (KAM.v !== 2) { KAM.v = 2; KAM.rasio = '4:3'; KAM.peta = true }
+const WARNA = { putih: '#fff', kuning: '#FFE14D' };
 const simpanKAM = () => ls.set('omc-kam', KAM);
 const ALAMAT = { data: ls.get('omc-alamat', null), jalan: false, gagal: '' };
 let LOGO = ls.get('omc-logo', []), LOGO_IMG = [];
@@ -578,11 +574,14 @@ function susunAlamat(a) {
   const kec = a.city_district || a.district || a.municipality || a.subdistrict || '';
   const kecT = kec ? (/^kecamatan\b/i.test(kec) ? kec : 'Kecamatan ' + kec) : '';
   const kab = a.county ? (/^(kabupaten|kota)\b/i.test(a.county) ? a.county : 'Kabupaten ' + a.county) : a.city ? (/^(kabupaten|kota)\b/i.test(a.city) ? a.city : 'Kota ' + a.city) : '';
-  return [desa, kecT, kab, a.state || ''].filter((x, i, arr) => x && arr.indexOf(x) === i);
+  const baris = [desa, kecT, kab, a.state || ''].filter((x, i, arr) => x && arr.indexOf(x) === i);
+  baris.wilayah = [kab, a.state || ''].filter(Boolean);
+  return baris;
 }
+const perluAlamat = () => KAM.template === 'alamat' ? KAM.alamat : KAM.wilayah;
 async function cariAlamat(g) {
-  if (!KAM.alamat || KAM.template !== 'alamat' || ALAMAT.jalan || !g) return;
-  if (ALAMAT.data && jarakM(ALAMAT.data, g) < 250) return;
+  if (!perluAlamat() || ALAMAT.jalan || !g) return;
+  if (ALAMAT.data && ALAMAT.data.wilayah && jarakM(ALAMAT.data, g) < 250) return;
   if (!navigator.onLine) { ALAMAT.gagal = 'Ga ada sinyal, alamat diganti koordinat'; gpsTampil(); return }
   ALAMAT.jalan = true; gpsTampil();
   try {
@@ -590,18 +589,22 @@ async function cariAlamat(g) {
     if (!r.ok) throw new Error('status ' + r.status);
     const j = await r.json(), baris = susunAlamat(j.address || {});
     if (!baris.length) throw new Error('kosong');
-    ALAMAT.data = { lat: g.lat, lon: g.lon, baris, t: Date.now() }; ALAMAT.gagal = ''; ls.set('omc-alamat', ALAMAT.data);
+    ALAMAT.data = { lat: g.lat, lon: g.lon, baris, wilayah: baris.wilayah, t: Date.now() }; ALAMAT.gagal = ''; ls.set('omc-alamat', ALAMAT.data);
   } catch (e) { ALAMAT.gagal = 'Alamat ga kebaca, diganti koordinat' }
   ALAMAT.jalan = false; gpsTampil();
 }
 const alamatUntuk = g => KAM.alamat && g && ALAMAT.data && jarakM(ALAMAT.data, g) < 1500 ? ALAMAT.data.baris : null;
+const wilayahUntuk = g => KAM.wilayah && g && ALAMAT.data && ALAMAT.data.wilayah && ALAMAT.data.wilayah.length && jarakM(ALAMAT.data, g) < 5000 ? ALAMAT.data.wilayah.join(', ') : null;
 
 /* GPS */
 function gpsMulai() {
   if (gpsWatch != null) return;
   if (!('geolocation' in navigator)) { U.gpsErr = 'HP ini ga dukung GPS di browser'; gpsTampil(); return }
   try {
-    gpsWatch = navigator.geolocation.watchPosition(p => { U.gps = { lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy, t: Date.now() }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
+    gpsWatch = navigator.geolocation.watchPosition(p => {
+      const sk = { lat: p.coords.latitude, lon: p.coords.longitude }, lama = U.gps, now = Date.now();
+      let spd = p.coords.speed; if ((spd == null || isNaN(spd) || spd < 0) && lama) { const dt = (now - lama.t) / 1000; spd = dt > .5 && dt < 30 ? jarakM(lama, sk) / dt : lama.spd }
+      U.gps = { lat: sk.lat, lon: sk.lon, alt: p.coords.altitude, acc: p.coords.accuracy, spd: spd == null || isNaN(spd) ? null : spd, t: now }; U.gpsErr = ''; gpsTampil(); cariAlamat(U.gps) },
       er => { U.gpsErr = er.code === 1 ? 'Izin lokasi ditolak. Nyalain di pengaturan browser.' : er.code === 3 ? 'GPS belum ngunci, coba ke tempat terbuka' : 'Lokasi ga kebaca di tampilan ini'; gpsTampil() },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
   } catch (e) { U.gpsErr = 'Lokasi ga kebaca di tampilan ini'; gpsTampil() }
@@ -641,15 +644,45 @@ function sensorMulai() {
 const oriAktif = () => ORI_PAKSA || ORI;
 
 /* gambar watermark (dipakai pratinjau live dan hasil foto) */
-function gambarKompas(c, cx, cy, r, h) {
+function gambarKompas(c, cx, cy, R, h) {
+  // ala Timestamp Camera: jarum selalu ke atas (arah kamera), cincin huruf muter ngikutin utara
+  const lw = R * .2, r = R - lw / 2;
   c.save(); c.translate(cx, cy);
-  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = r * .12;
-  c.lineWidth = r * .2; c.strokeStyle = 'rgba(105,105,105,.9)'; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
-  c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = `600 ${r * .24}px Roboto, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { const g = (a - h) * Math.PI / 180; c.fillText(t, Math.sin(g) * r, -Math.cos(g) * r) });
-  c.rotate(-h * Math.PI / 180);
-  c.fillStyle = '#3FC4DC'; c.beginPath(); c.moveTo(0, -r * .78); c.lineTo(r * .1, 0); c.lineTo(-r * .1, 0); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(0, r * .78); c.lineTo(r * .1, 0); c.lineTo(-r * .1, 0); c.closePath(); c.fill();
+  c.lineWidth = lw; c.strokeStyle = 'rgba(112,112,112,.92)'; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#fff'; c.font = `italic 700 ${lw * .78}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => { c.save(); c.rotate((a - h) * Math.PI / 180); c.fillText(t, 0, -r); c.restore() });
+  c.fillStyle = '#12B5D9'; c.beginPath(); c.moveTo(0, -R * .58); c.lineTo(R * .12, R * .6); c.lineTo(-R * .12, R * .6); c.closePath(); c.fill();
+  c.restore();
+}
+/* peta mini di dalam foto (ubin OpenStreetMap) */
+const UBIN = new Map(), PZ = 17, PV = 230;
+function ubin(x, y) {
+  const k = PZ + '/' + x + '/' + y; let t = UBIN.get(k);
+  if (!t) {
+    t = { img: new Image(), ok: false }; UBIN.set(k, t);
+    t.p = new Promise(res => { t.img.onload = () => { t.ok = true; res() }; t.img.onerror = () => { setTimeout(() => UBIN.delete(k), 20000); res() } });
+    t.img.crossOrigin = 'anonymous'; t.img.src = `https://tile.openstreetmap.org/${k}.png`;
+  }
+  return t;
+}
+function ubinPeta(g) {
+  const n = 256 * 2 ** PZ, px = (g.lon + 180) / 360 * n, lr = g.lat * Math.PI / 180, py = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n, list = [];
+  if (navigator.onLine) for (let x = Math.floor((px - PV / 2) / 256); x <= Math.floor((px + PV / 2) / 256); x++) for (let y = Math.floor((py - PV / 2) / 256); y <= Math.floor((py + PV / 2) / 256); y++) list.push({ x, y, t: ubin(x, y) });
+  return { px, py, list };
+}
+async function siapkanPeta(g) { if (!KAM.peta || !g) return; const { list } = ubinPeta(g); await Promise.race([Promise.all(list.map(o => o.t.p)), new Promise(r => setTimeout(r, 2500))]) }
+function gambarPeta(c, x, y, s, g) {
+  c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip();
+  c.fillStyle = 'rgba(150,168,196,.62)'; c.fillRect(x, y, s, s);
+  const { px, py, list } = ubinPeta(g), k = s / PV;
+  c.globalAlpha = .62; for (const o of list) if (o.t.ok) c.drawImage(o.t.img, x + s / 2 + (o.x * 256 - px) * k, y + s / 2 + (o.y * 256 - py) * k, 256 * k + 1, 256 * k + 1);
+  c.globalAlpha = 1; c.fillStyle = 'rgba(110,130,170,.18)'; c.fillRect(x, y, s, s);
+  const cx = x + s / 2, cy = y + s / 2;
+  c.fillStyle = 'rgba(120,160,230,.3)'; c.beginPath(); c.arc(cx, cy, s * .11, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, s * .042, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#7FA6E8'; c.beginPath(); c.arc(cx, cy, s * .03, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.88)'; c.font = `500 ${s * .05}px "Helvetica Neue", Helvetica, Arial, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillText('© OpenStreetMap', x + s * .05, y + s * .95);
   c.restore();
 }
 function barisWM(d) {
@@ -657,9 +690,11 @@ function barisWM(d) {
   const b = [];
   if (KAM.template === 'koordinat') {
     b.push(t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + jam.join(':'));
-    if (d.g) b.push(`${d.g.lat >= 0 ? '+' : ''}${d.g.lat.toFixed(6)},${d.g.lon >= 0 ? '+' : ''}${d.g.lon.toFixed(6)}`);
+    if (d.g) b.push(`${d.g.lat >= 0 ? '+' : ''}${d.g.lat.toFixed(6)},${d.g.lon >= 0 ? '+' : ''}${d.g.lon.toFixed(6)}` + (KAM.akurasi && d.g.acc != null ? ` ±${d.g.acc.toFixed(2)}m` : ''));
     if (d.heading != null) b.push(`${Math.round(d.heading) % 360}° ${arah8(d.heading)}`);
+    if (d.wilayah) b.push(d.wilayah);
     if (d.g && d.g.alt != null) b.push(`${d.g.alt.toFixed(1)} m a.s.l.`);
+    if (KAM.speed && d.g) b.push(`Speed:${((d.g.spd || 0) * 3.6).toFixed(1)}km/h`);
   } else {
     b.push(t.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + jam.join('.'));
     if (d.alamat) b.push(...d.alamat); else if (d.g) b.push(`${dms(d.g.lat, 'N', 'S')} ${dms(d.g.lon, 'E', 'W')}`);
@@ -669,18 +704,25 @@ function barisWM(d) {
   return b;
 }
 function gambarWM(c, W, H, d) {
-  const m = Math.min(W, H), tepi = m * .028;
-  if (KAM.kompas && d.heading != null) { const r = m * .085; gambarKompas(c, tepi + r * 1.1, tepi + r * 1.1, r, d.heading) }
+  // ukuran diukur dari foto Timestamp Camera asli (2000x1500)
+  const m = Math.min(W, H);
+  if (KAM.kompas && d.heading != null) { const R = m * .099; gambarKompas(c, R + m * .002, R + m * .002, R, d.heading) }
   const logos = LOGO_IMG.filter(Boolean);
-  if (logos.length) { const lh = m * .17, jeda = lh * .12; let lx = W - tepi; for (const im of logos.slice().reverse()) { const lw = im.width * lh / im.height; lx -= lw; c.drawImage(im, lx, tepi, lw, lh); lx -= jeda } }
-  const fs = m * .04, baris = barisWM(d);
-  c.save(); c.font = `400 ${fs}px Roboto, "Helvetica Neue", Arial, sans-serif`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
-  c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = fs * .16; c.shadowOffsetX = c.shadowOffsetY = Math.max(1, fs * .04);
-  const lh2 = fs * 1.22, xR = W - tepi * .8; let y = H - tepi - (baris.length - 1) * lh2;
+  if (logos.length) { const lh = m * .171, jeda = lh * .1, top = m * .025; let lx = W - m * .033; for (const im of logos.slice().reverse()) { const lw = im.width * lh / im.height; lx -= lw; c.drawImage(im, lx, top, lw, lh); lx -= jeda } }
+  const ps = KAM.peta && d.g ? m * .3 : 0;
+  if (ps) gambarPeta(c, 0, H - ps, ps, d.g);
+  const baris = barisWM(d), xR = W - m * .043, font = f => `400 ${f}px "Helvetica Neue", Helvetica, Arial, Roboto, sans-serif`;
+  let fs = m * .042;
+  c.save(); c.font = font(fs);
+  const lebar = Math.max(...baris.map(t => c.measureText(t).width)), muat = xR - (ps ? ps + m * .03 : m * .03);
+  if (lebar > muat) { fs *= muat / lebar; c.font = font(fs) }
+  c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = WARNA[KAM.warna] || '#fff';
+  c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = fs * .12; c.shadowOffsetX = c.shadowOffsetY = Math.max(1, fs * .03);
+  const lh2 = fs * 1.11; let y = H - m * .05 - (baris.length - 1) * lh2;
   for (const t of baris) { c.fillText(t, xR, y); y += lh2 }
   c.restore();
 }
-const dataWM = waktu => { const g = gpsSegar(); return { waktu, g, alamat: KAM.template === 'alamat' ? alamatUntuk(g) : null, heading: HEAD.deg, cat: U.kCat.trim() } };
+const dataWM = waktu => { const g = gpsSegar(); return { waktu, g, alamat: KAM.template === 'alamat' ? alamatUntuk(g) : null, wilayah: KAM.template === 'koordinat' ? wilayahUntuk(g) : null, heading: HEAD.deg, cat: U.kCat.trim() } };
 
 /* hasil foto */
 async function selesaiFoto(cv, waktu, d) {
@@ -701,7 +743,7 @@ async function prosesFoto(file) {
     const cv = document.createElement('canvas'); cv.width = Math.round(p.sw * sk); cv.height = Math.round(p.sh * sk);
     const c = cv.getContext('2d'); c.drawImage(src, p.sx, p.sy, p.sw, p.sh, 0, 0, cv.width, cv.height);
     try { await document.fonts.load('400 40px Roboto') } catch (e) {}
-    const d = dataWM(waktu); gambarWM(c, cv.width, cv.height, d);
+    const d = dataWM(waktu); await siapkanPeta(d.g); gambarWM(c, cv.width, cv.height, d);
     await selesaiFoto(cv, waktu, d);
   } catch (e) { U.foto = null; toast('Fotonya ga bisa diproses, coba lagi') }
   render();
@@ -709,7 +751,6 @@ async function prosesFoto(file) {
 
 /* kamera live ala Timestamp Camera */
 const LIVE = { aktif: false, stream: null, loop: 0, facing: 'environment', zoom: 1, digital: 1, lensa: {}, timer: 0, hitung: 0, sheet: false, torch: false, bisaTorch: false, petaT: 0 };
-if (KAM.peta === undefined) KAM.peta = true;
 U.galeri = U.galeri || [];
 const IK = {
   flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 10a4 4 0 0 1 7-1.5M15.5 14a4 4 0 0 1-7 1.5"/><path d="M15.5 6.5v2h-2M8.5 17.5v-2h2"/></svg>',
@@ -753,7 +794,7 @@ async function liveBuka() {
       <button type="button" class="l-ik" data-ltorch aria-label="Lampu" hidden>${IK.kilat}</button>
       <button type="button" class="l-ik" data-lsetel aria-label="Pengaturan watermark">${IK.setel}</button>
       <button type="button" class="l-ik" data-livetutup aria-label="Tutup kamera">${IK.tutup}</button></div>
-    <div class="l-tengah"><div class="bingkai" id="bingkai"><video id="vid" playsinline muted autoplay></video><canvas id="wmc"></canvas><i class="silang"></i><div class="peta-mini" id="peta" hidden></div><div class="l-hitung" id="l-hitung" hidden></div></div></div>
+    <div class="l-tengah"><div class="bingkai" id="bingkai"><video id="vid" playsinline muted autoplay></video><canvas id="wmc"></canvas><i class="silang"></i><div class="l-hitung" id="l-hitung" hidden></div></div></div>
     <div class="l-zoom" id="l-zoom"></div>
     <div class="l-mode" id="l-mode"></div>
     <div class="l-bawah"><button type="button" class="l-thumb" id="l-thumb" data-lthumb aria-label="Lihat foto yang udah diambil"></button><button type="button" class="rana" data-livejepret aria-label="Jepret"></button><button type="button" class="l-tpl" id="l-tpl" data-livetpl aria-label="Ganti format watermark"></button></div>
@@ -762,13 +803,13 @@ async function liveBuka() {
   try { await bukaStream() } catch (e) { el.remove(); document.body.classList.remove('ada-live'); toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Nyalain di pengaturan browser.' : 'Kamera live ga bisa dibuka di sini. Pakai "Kamera bawaan HP".'); return }
   await izin;
   LIVE.aktif = true; gpsMulai(); liveLabel();
-  const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); if (Date.now() - LIVE.petaT > 1500) { LIVE.petaT = Date.now(); petaUpdate() } LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
+  const gambar = () => { if (!LIVE.aktif) return; livePratinjau(); LIVE.loop = setTimeout(() => requestAnimationFrame(gambar), 200) };
   gambar();
 }
 function liveTutup() {
   LIVE.aktif = false; LIVE.sheet = false; clearTimeout(LIVE.loop);
   if (LIVE.stream) LIVE.stream.getTracks().forEach(t => t.stop()); LIVE.stream = null;
-  const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live'); petaKunci = '';
+  const el = $('#live'); if (el) el.remove(); document.body.classList.remove('ada-live');
   if (view() !== 'kamera') gpsStop();
 }
 function liveLabel() {
@@ -785,7 +826,8 @@ function liveLabel() {
 function sheetHtml() {
   return `<div class="baris"><b style="font-size:16px">Watermark</b><span class="spasi"></span><button type="button" class="chip" data-lsetel>Selesai</button></div>
     <div class="baris">${[['koordinat', 'Koordinat'], ['alamat', 'Alamat']].map(([k, n]) => `<button type="button" class="chip" data-lsf="${k}" aria-pressed="${KAM.template === k}">${n}</button>`).join('')}</div>
-    <div class="baris"><button type="button" class="chip" data-lsk="kompas" aria-pressed="${KAM.kompas}">Kompas</button><button type="button" class="chip" data-lsk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-lsk="alamat" aria-pressed="${KAM.alamat}">Nama tempat</button>` : ''}</div>
+    <div class="baris"><button type="button" class="chip" data-lsk="kompas" aria-pressed="${KAM.kompas}">Kompas</button><button type="button" class="chip" data-lsk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-lsk="alamat" aria-pressed="${KAM.alamat}">Nama tempat</button>` : `<button type="button" class="chip" data-lsk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-lsk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-lsk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+    <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
     <label class="isi">Teks bawah<input class="in" id="live-teks" maxlength="60" value="${esc(KAM.teks)}" style="font-size:16px"></label>
     <label class="isi">Catatan<input class="in" id="live-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:16px"></label>
     <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-lcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
@@ -809,21 +851,6 @@ function livePratinjau() {
   if (putar === 'kiri') { c.translate(W, 0); c.rotate(Math.PI / 2) } else { c.translate(0, Hh); c.rotate(-Math.PI / 2) }
   c.drawImage(L, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
 }
-let petaKunci = '';
-function petaUpdate() {
-  const el = $('#peta'); if (!el) return;
-  const g = gpsSegar(), tampil = KAM.peta && g && navigator.onLine;
-  el.hidden = !tampil; if (!tampil) return;
-  el.classList.toggle('atas', !!putarPerlu());
-  const z = 16, n = 256 * 2 ** z, px = (g.lon + 180) / 360 * n, lr = g.lat * Math.PI / 180, py = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
-  const tx = Math.floor(px / 256), ty = Math.floor(py / 256), ox = px - tx * 256, oy = py - ty * 256, kunci = tx + '/' + ty;
-  if (kunci !== petaKunci) {
-    petaKunci = kunci; let h = '';
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) h += `<img alt="" src="https://tile.openstreetmap.org/${z}/${tx + i}/${ty + j}.png" style="left:${(i + 1) * 256}px;top:${(j + 1) * 256}px">`;
-    el.innerHTML = `<div class="peta-isi">${h}</div><i class="peta-titik"></i><span class="peta-atr">© OpenStreetMap</span>`;
-  }
-  const isi = el.querySelector('.peta-isi'); if (isi) isi.style.transform = `translate(${el.clientWidth / 2 - 256 - ox}px, ${el.clientHeight / 2 - 256 - oy}px)`;
-}
 async function liveJepret() {
   if (LIVE.hitung) return;
   if (LIVE.timer) {
@@ -840,7 +867,7 @@ async function liveJepret() {
   if (putar) { cv.width = sh; cv.height = sw; if (putar === 'kiri') { c.translate(0, cv.height); c.rotate(-Math.PI / 2) } else { c.translate(cv.width, 0); c.rotate(Math.PI / 2) } }
   else { cv.width = sw; cv.height = sh }
   c.drawImage(v, sx0, sy0, sw0, sh0, 0, 0, sw, sh); c.setTransform(1, 0, 0, 1, 0, 0);
-  gambarWM(c, cv.width, cv.height, d);
+  await siapkanPeta(d.g); gambarWM(c, cv.width, cv.height, d);
   const bk = $('#bingkai'); if (bk) { bk.classList.remove('kilat'); void bk.offsetWidth; bk.classList.add('kilat') }
   bunyi(1200, .05, .08);
   await selesaiFoto(cv, waktu, d);
@@ -887,9 +914,10 @@ H.kamera = () => {
     </section>
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Pengaturan foto</span>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Format</span><div class="baris"><button type="button" class="chip" data-ktpl="koordinat" aria-pressed="${KAM.template === 'koordinat'}">Koordinat</button><button type="button" class="chip" data-ktpl="alamat" aria-pressed="${KAM.template === 'alamat'}">Alamat</button></div>
-        <p class="redup" style="font-size:12px">${KAM.template === 'koordinat' ? 'Tanggal & jam, koordinat, arah, ketinggian, teks bawah.' : 'Tanggal & jam, nama desa sampai provinsi (lewat OpenStreetMap, butuh internet sekali per lokasi baru), teks bawah.'}</p></div>
+        <p class="redup" style="font-size:12px">${KAM.template === 'koordinat' ? 'Tanggal & jam, koordinat, arah, ketinggian, teks bawah. Bisa ditambah akurasi, kabupaten, dan kecepatan (buat di pesawat).' : 'Tanggal & jam, nama desa sampai provinsi (lewat OpenStreetMap, butuh internet sekali per lokasi baru), teks bawah.'}</p></div>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Rasio</span><div class="baris">${Object.keys(RASIO).map(k => `<button type="button" class="chip" data-krasio="${k}" aria-pressed="${KAM.rasio === k}">${k}</button>`).join('')}</div></div>
-      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : ''}</div>
+      <div class="baris"><button type="button" class="chip" data-kkompas aria-pressed="${KAM.kompas}">Kompas kiri atas</button><button type="button" class="chip" data-ksk="peta" aria-pressed="${KAM.peta}">Peta mini</button>${KAM.template === 'alamat' ? `<button type="button" class="chip" data-kalamat aria-pressed="${KAM.alamat}">Nama tempat dari GPS</button>` : `<button type="button" class="chip" data-ksk="akurasi" aria-pressed="${KAM.akurasi}">Akurasi ±m</button><button type="button" class="chip" data-ksk="wilayah" aria-pressed="${KAM.wilayah}">Kabupaten</button><button type="button" class="chip" data-ksk="speed" aria-pressed="${KAM.speed}">Kecepatan</button>`}</div>
+      <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Warna teks</span>${[['putih', 'Putih'], ['kuning', 'Kuning']].map(([k, n]) => `<button type="button" class="chip" data-lwarna="${k}" aria-pressed="${KAM.warna === k}">${n}</button>`).join('')}</div>
       <label class="isi">Teks bawah<input class="in" id="k-teks" maxlength="60" value="${esc(KAM.teks)}" placeholder="mis. PT. SMART CAKRAWALA AVIATION" style="font-size:14px"></label>
       <label class="isi">Catatan (opsional, di baris paling bawah)<input class="in" id="k-cat" maxlength="60" value="${esc(U.kCat)}" placeholder="mis. Block off sortie 1" style="font-size:14px"></label>
       <div class="baris">${PRESET_K.map(p => `<button type="button" class="chip" data-kcat="${esc(p)}" aria-pressed="${U.kCat === p}">${p}</button>`).join('')}</div>
@@ -970,7 +998,8 @@ document.addEventListener('click', async e => {
   if (d.lrasio) { KAM.rasio = d.lrasio; simpanKAM(); liveLabel(); return }
   if ('lthumb' in d) { if (U.galeri.length) { liveTutup(); if (view() !== 'kamera') location.hash = 'kamera'; else render() } return }
   if (d.lsf) { KAM.template = d.lsf; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
-  if (d.lsk) { KAM[d.lsk] = !KAM[d.lsk]; simpanKAM(); if (d.lsk === 'peta') petaUpdate(); liveLabel(); return }
+  if (d.lsk) { KAM[d.lsk] = !KAM[d.lsk]; simpanKAM(); if (U.gps) cariAlamat(U.gps); liveLabel(); return }
+  if (d.lwarna) { KAM.warna = d.lwarna; simpanKAM(); liveLabel(); if (!LIVE.aktif) render(); return }
   if (d.lcat) { U.kCat = U.kCat === d.lcat ? '' : d.lcat; liveLabel(); return }
   if ('lsa' in d) { ORI_PAKSA = d.lsa || null; liveLabel(); return }
   if (d.fpilih) { U.foto = U.galeri[+d.fpilih]; render(); return }
@@ -980,6 +1009,7 @@ document.addEventListener('click', async e => {
   if ('livetpl' in d) { KAM.template = KAM.template === 'koordinat' ? 'alamat' : 'koordinat'; simpanKAM(); liveLabel(); if (U.gps) cariAlamat(U.gps); return }
   if (d.ktpl) { KAM.template = d.ktpl; simpanKAM(); if (U.gps) cariAlamat(U.gps); render(); return }
   if (d.krasio) { KAM.rasio = d.krasio; simpanKAM(); render(); return }
+  if (d.ksk) { KAM[d.ksk] = !KAM[d.ksk]; simpanKAM(); if (U.gps) cariAlamat(U.gps); render(); return }
   if ('kkompas' in d) { KAM.kompas = !KAM.kompas; simpanKAM(); render(); return }
   if ('fsimpan' in d) { simpanFoto(); return }
   if (d.dmode) { U.dmode = d.dmode; simpanFormAtur(); render(); return }
