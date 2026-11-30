@@ -591,6 +591,8 @@ async function simpanFoto() {
   const f = U.foto; if (!f || !f.blob) return;
   const file = new File([f.blob], f.nama, { type: 'image/jpeg' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: f.nama, data: f.blob }); toast('Foto disimpan') } catch (e) { toast('Fotonya ga jadi disimpan') } return }
   const a = document.createElement('a'); a.href = f.url; a.download = f.nama; document.body.append(a); a.click(); a.remove();
   toast('Kalau ga kesimpen, tekan lama fotonya terus Simpan');
 }
