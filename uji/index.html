@@ -1391,16 +1391,17 @@ function polaLaut() {
   gel(3, 6); gel(29, 23);
   return p;
 }
-function gayaGarmin(c, W, H) {
+function gayaGarmin(c, W, H, sk = 1) {
   const im = c.getImageData(0, 0, W, H), d = im.data, mask = new Uint8ClampedArray(W * H * 4);
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     if (b > r + 25 && g > r + 15 && b >= g - 4 && r > 120 && b > 190) mask[i + 3] = 255; // air (laut/sungai OSM ±#AAD3DF)
+    else if (r > 180 && r - b > 60 && g < r - 12) { if (g > 105) { d[i] = 236; d[i + 1] = 160; d[i + 2] = 52 } else { d[i] = 96; d[i + 1] = 52; d[i + 2] = 14 } } // jalan besar (merah muda/salem OSM) -> oranye Garmin
     else if (r > 222 && g > 216 && b > 200 && Math.abs(r - g) < 16 && r - b < 45) { d[i] = 255; d[i + 1] = 253; d[i + 2] = 226 } // darat terang -> krem
   }
   c.putImageData(im, 0, 0);
   const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const l = lay.getContext('2d');
-  l.fillStyle = l.createPattern(polaLaut(), 'repeat'); l.fillRect(0, 0, W, H);
+  const pl = l.createPattern(polaLaut(), 'repeat'); if (sk !== 1 && pl.setTransform) pl.setTransform(new DOMMatrix().scale(sk * .8)); l.fillStyle = pl; l.fillRect(0, 0, W, H);
   const mk = document.createElement('canvas'); mk.width = W; mk.height = H; mk.getContext('2d').putImageData(new ImageData(mask, W, H), 0, 0);
   l.globalCompositeOperation = 'destination-in'; l.drawImage(mk, 0, 0);
   c.drawImage(lay, 0, 0);
@@ -1425,17 +1426,18 @@ async function buatGambarTrack() {
   const P = TRK.pts; if (P.length < 2) { toast('Track-nya masih kependekan'); return }
   U.gbr = { proses: true }; render();
   try {
-    const M = 80, f = 2.2;
+    // gaya Garmin: digambar di ukuran kecil kayak layar BaseCamp (peta otomatis lebih polos), terus diperbesar 2x biar tajam
+    const garmin = GT.gaya === 'garmin', LB = garmin ? 820 : 1600, q2 = garmin ? 2 : 1, u = LB / 1600, M = garmin ? LB * .13 : 80, f = 2.2 * u;
     const rk = GT.radial ? baseRadial() : null;
     let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const q of P.concat(TRK.wpt)) { la0 = Math.min(la0, q[0]); la1 = Math.max(la1, q[0]); lo0 = Math.min(lo0, q[1]); lo1 = Math.max(lo1, q[1]) }
     const a0 = merc(la1, lo0, 0), b0 = merc(la0, lo1, 0), spX = Math.max(b0[0] - a0[0], 1e-7), spY = Math.max(b0[1] - a0[1], 1e-7);
     // ukuran gambar ngikutin bentuk jalur (jalur lebar -> gambar lebar kayak Garmin), antara 16:9 dan 4:3 / tegak
-    const rasio = spX / spY, W = rasio >= 1 ? 1600 : 1200, H = rasio >= 1 ? Math.round(Math.max(900, Math.min(1200, (1600 - 2 * M) / rasio + 2 * M))) : 1600;
+    const rasio = spX / spY, W = rasio >= 1 ? LB : Math.round(LB * .75), H = rasio >= 1 ? Math.round(Math.max(LB * .5625, Math.min(LB * .75, (LB - 2 * M) / rasio + 2 * M))) : LB;
     const zf = Math.min(Math.log2((W - 2 * M) / spX), Math.log2((H - 2 * M) / spY), 15.5);
-    const zmax = navigator.onLine ? 14 : PETA_OFF_ZMAX, zi = Math.max(0, Math.min(zmax, Math.round(zf) - (GT.detail === 'sedikit' ? 1 : 0))), k = 2 ** (zf - zi), sk = 2 ** zf;
+    const zmax = navigator.onLine ? 14 : PETA_OFF_ZMAX, zi = Math.max(0, Math.min(zmax, Math.round(zf) - (!garmin && GT.detail === 'sedikit' ? 1 : 0))), k = 2 ** (zf - zi), sk = 2 ** zf;
     const cx0 = (a0[0] + b0[0]) / 2, cy0 = (a0[1] + b0[1]) / 2;
     const XY = (la, lo) => { const m = merc(la, lo, 0); return [W / 2 + (m[0] - cx0) * sk, H / 2 + (m[1] - cy0) * sk] };
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = W * q2; cv.height = H * q2; const c = cv.getContext('2d'); c.scale(q2, q2);
     c.fillStyle = '#F2EFE9'; c.fillRect(0, 0, W, H);
     // ubin peta
     const ox = cx0 * 2 ** zi, oy = cy0 * 2 ** zi, n = 2 ** zi, ts = 256 * k, daftar = [];
@@ -1450,25 +1452,28 @@ async function buatGambarTrack() {
       for (let e = 1; e <= 9 && zi - e >= 0; e++) { const ta = UBIN.get((zi - e) + '/' + (d.xw >> e) + '/' + (d.y >> e)); if (!ta || !ta.ok) continue; const sz = 256 >> e; c.drawImage(ta.img, (d.xw & ((1 << e) - 1)) * sz, (d.y & ((1 << e) - 1)) * sz, sz, sz, dx, dy, ts + .5, ts + .5); ada = true; break }
       if (!ada) kosong++;
     }
-    if (GT.gaya === 'garmin') { try { gayaGarmin(c, W, H) } catch (e) {} }
+    if (garmin) { try { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); gayaGarmin(c, W * q2, H * q2, q2); c.restore() } catch (e) {} }
     if (rk) gambarRadial(c, W, H, XY, sk, rk, { cx: cx0, cy: cy0, f, terang: true });
     // jalur: magenta tebal ala Garmin, ga nyambung lewat jeda
     const seg = []; let cur = [];
     P.forEach((q, i) => { if (i && TRK.seg.includes(i)) { seg.push(cur); cur = [] } cur.push(XY(q[0], q[1])) }); seg.push(cur);
     c.lineJoin = c.lineCap = 'round';
-    for (const [lw, warna] of [[17, '#2A0030'], [11, '#E21FE0']]) { c.strokeStyle = warna; c.lineWidth = lw; for (const s2 of seg) { c.beginPath(); s2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke() } }
+    for (const [lw, warna] of [[17 * u * (garmin ? 1.15 : 1), '#2A0030'], [11 * u * (garmin ? 1.15 : 1), '#E21FE0']]) { c.strokeStyle = warna; c.lineWidth = lw; for (const s2 of seg) { c.beginPath(); s2.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke() } }
     // panah arah tiap ±170 px
-    for (const s2 of seg) { let jalan = 85; for (let i = 1; i < s2.length; i++) { const a = s2[i - 1], b = s2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (L > 0 && jalan <= L) { const t = jalan / L; gambarPanah(c, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]), 19); jalan += 190 } jalan -= L } }
+    const jp = 190 * u * (garmin ? 1.4 : 1);
+    for (const s2 of seg) { let jalan = jp / 2; for (let i = 1; i < s2.length; i++) { const a = s2[i - 1], b = s2[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); while (L > 0 && jalan <= L) { const t = jalan / L; gambarPanah(c, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]), 19 * u * (garmin ? 1.2 : 1)); jalan += jp } jalan -= L } }
     // tanda tempat: bendera biru
-    TRK.wpt.forEach(w => { const q = XY(w[0], w[1]); gambarBendera(c, q[0], q[1], 36) });
+    TRK.wpt.forEach(w => { const q = XY(w[0], w[1]); gambarBendera(c, q[0], q[1], 36 * u * (garmin ? 1.25 : 1)) });
     // bandara base kalau kelihatan
-    const bb = baseRadial(); if (bb && !rk) { const q = XY(BASE_OMC[bb].lat, BASE_OMC[bb].lon); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) { c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 5; c.fillRect(q[0] - 13, q[1] - 13, 26, 26); c.strokeRect(q[0] - 13, q[1] - 13, 26, 26); c.fillStyle = '#B00020'; c.font = '700 28px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(bb, q[0] + 20, q[1] - 14) } }
+    const bb = baseRadial(); if (bb && !rk) { const q = XY(BASE_OMC[bb].lat, BASE_OMC[bb].lon); if (q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H) { const v = u * (garmin ? 1.3 : 1); c.fillStyle = '#fff'; c.strokeStyle = '#B00020'; c.lineWidth = 5 * v; c.fillRect(q[0] - 13 * v, q[1] - 13 * v, 26 * v, 26 * v); c.strokeRect(q[0] - 13 * v, q[1] - 13 * v, 26 * v, 26 * v); c.fillStyle = '#B00020'; c.font = `700 ${28 * v}px system-ui, sans-serif`; c.textAlign = 'left'; c.fillText(bb, q[0] + 20 * v, q[1] - 14 * v) } }
     // skala + sumber peta
-    const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk, km = [1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 120) || 100, px = km * 1000 / mPerPx;
-    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(20, H - 64, px + 36, 46);
-    c.strokeStyle = '#222'; c.lineWidth = 4; c.beginPath(); c.moveTo(38, H - 30); c.lineTo(38 + px, H - 30); c.moveTo(38, H - 40); c.lineTo(38, H - 30); c.moveTo(38 + px, H - 40); c.lineTo(38 + px, H - 30); c.stroke();
-    c.fillStyle = '#222'; c.font = '600 20px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(km + ' km', 44, H - 40);
-    c.fillStyle = 'rgba(60,60,60,.55)'; c.font = '15px system-ui, sans-serif'; c.textAlign = 'right'; c.fillText('© OpenStreetMap', W - 12, H - 10);
+    const e2 = garmin ? .55 : 1, mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk, km = [1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 120 * e2) || 100, px = km * 1000 / mPerPx;
+    c.save(); c.translate(0, H); c.scale(e2, e2);
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(20, -64, px / e2 + 36, 46);
+    c.strokeStyle = '#222'; c.lineWidth = 4; c.beginPath(); c.moveTo(38, -30); c.lineTo(38 + px / e2, -30); c.moveTo(38, -40); c.lineTo(38, -30); c.moveTo(38 + px / e2, -40); c.lineTo(38 + px / e2, -30); c.stroke();
+    c.fillStyle = '#222'; c.font = '600 20px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(km + ' km', 44, -40);
+    c.restore();
+    c.fillStyle = 'rgba(60,60,60,.55)'; c.font = `${15 * (garmin ? .6 : 1)}px system-ui, sans-serif`; c.textAlign = 'right'; c.fillText('© OpenStreetMap', W - 8, H - 6);
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
     const d0 = new Date(TRK.t0), nama = `Track_Seeding_S${TRK.s}_${d0.getDate()}_${BULAN_EN[d0.getMonth()]}${TRK.bahan ? '_' + TRK.bahan : ''}.jpg`;
     if (U.gbr && U.gbr.url) URL.revokeObjectURL(U.gbr.url);
@@ -1561,7 +1566,7 @@ H.track = () => {
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Gambar track seeding</span>
       <label class="isi">Registrasi pesawat<input class="in" id="gt-reg" maxlength="12" value="${esc(GT.reg)}" placeholder="mis. PK-SNM" style="font-size:16px;text-transform:uppercase"></label>
       <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Gaya peta</span>${[['garmin', 'Ala Garmin'], ['osm', 'OpenStreetMap']].map(([k, n]) => `<button type="button" class="chip" data-gtgaya="${k}" aria-pressed="${GT.gaya === k}">${n}</button>`).join('')}</div>
-      <div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Detail</span>${[['sedikit', 'Sedikit (ala Garmin)'], ['normal', 'Lengkap']].map(([k, n]) => `<button type="button" class="chip" data-gtdetail="${k}" aria-pressed="${GT.detail === k}">${n}</button>`).join('')}</div>
+      ${GT.gaya === 'osm' ? `<div class="baris"><span class="redup" style="font-size:12.5px;font-weight:600">Detail</span>${[['sedikit', 'Sedikit'], ['normal', 'Lengkap']].map(([k, n]) => `<button type="button" class="chip" data-gtdetail="${k}" aria-pressed="${GT.detail === k}">${n}</button>`).join('')}</div>` : ''}
       <div class="baris"><button type="button" class="chip" data-gtrad aria-pressed="${GT.radial}">Pakai radial ${baseRadial() || ''}</button></div>
       ${U.gbr && U.gbr.proses ? '<div class="kosong">Lagi ngegambar peta & jalur...</div>' : U.gbr && U.gbr.t0 === TRK.t0 ? `<img class="hasilfoto" src="${U.gbr.url}" alt="Gambar track seeding">
         <div class="caption-box"><pre id="gt-cap">${esc(captionTrack())}</pre><button type="button" class="chip" data-gtsalin>Salin caption</button></div>
@@ -2188,7 +2193,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261130-223009';
+const VERSI = '20261201-000851';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
