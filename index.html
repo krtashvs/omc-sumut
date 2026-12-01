@@ -86,6 +86,8 @@ small { display: block }
 .maplibregl-canvas { outline: none }
 .cu-leg { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; color: var(--redup) }
 .cu-leg i { height: 8px; border-radius: 99px; border: 1px solid var(--garis) }
+.cu-leg2 { display: grid; gap: 5px } .cu-leg2 .baris { gap: 8px; font-size: 12.5px } .cu-leg2 .redup { font-size: 11.5px }
+.cu-bar { display: flex; justify-content: space-between; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font: 600 10.5px var(--mono); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.9) }
 .cu-jam small { font-size: 10px } .cu-jam { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 12.5px }
 .cu-status { font-size: 12px; display: grid; gap: 4px }
 .cu-info { display: grid; gap: 8px }
@@ -1853,14 +1855,18 @@ const simpanCU = () => ls.set('omc-cu', { warna: CU.warna, radar: CU.radar, angi
 // radial per bandara: kalau belum pernah dipilih, ikut base di pengaturan
 const radialNyala = rk => CU['rad' + rk] != null ? CU['rad' + rk] : (CU.radial !== false && (baseRadial() || 'KNO') === rk);
 const CU_VAR = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation', 'temperature_2m', 'dew_point_2m', 'cape', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa'];
+// nama, urutan & legenda disamain kayak Windy biar gampang dibaca
 const CU_WARNA = {
-  awanRendah: { nama: 'Awan rendah', sat: '%', var: 'cloud_cover_low', skala: [[0, [255, 255, 255, 0]], [30, [255, 255, 255, .25]], [70, [255, 255, 255, .6]], [100, [255, 255, 255, .85]]] },
-  awanTengah: { nama: 'Awan menengah', sat: '%', var: 'cloud_cover_mid', skala: [[0, [200, 220, 255, 0]], [30, [200, 220, 255, .25]], [70, [200, 220, 255, .6]], [100, [200, 220, 255, .85]]] },
-  hujan: { nama: 'Hujan (model)', sat: 'mm/j', var: 'precipitation', skala: [[0, [0, 0, 0, 0]], [.1, [90, 170, 255, .45]], [1, [40, 200, 120, .6]], [5, [255, 220, 40, .7]], [10, [255, 140, 30, .75]], [20, [230, 40, 40, .8]]] },
-  cape: { nama: 'CAPE (potensi awan konvektif)', sat: 'J/kg', var: 'cape', skala: [[0, [0, 0, 0, 0]], [300, [255, 240, 120, .3]], [1000, [255, 170, 40, .55]], [2000, [240, 60, 40, .7]], [3500, [200, 40, 200, .8]]] },
-  base: { nama: 'Base awan (perkiraan)', sat: 'ft', var: null, skala: [[0, [40, 220, 140, .65]], [2000, [140, 230, 90, .55]], [4000, [255, 220, 60, .45]], [7000, [255, 140, 40, .35]], [10000, [255, 80, 60, .2]]] },
-  suhu: { nama: 'Suhu permukaan', sat: '°C', var: 'temperature_2m', skala: [[18, [70, 120, 255, .55]], [24, [60, 210, 150, .5]], [28, [250, 220, 60, .5]], [32, [250, 130, 40, .55]], [36, [230, 40, 40, .6]]] },
-  mati: { nama: 'Tanpa warna', var: null, skala: [] }
+  angin: { nama: 'Angin', ket: '850 hPa ≈ 5.000 ft', sat: 'kt', var: 'wind_speed_850hPa', tick: [0, 5, 10, 20, 30, 40, 60], skala: [[0, [98, 113, 183, .55]], [5, [57, 97, 159, .6]], [10, [74, 148, 169, .6]], [20, [77, 141, 123, .65]], [30, [83, 165, 83, .65]], [40, [190, 130, 60, .7]], [60, [160, 50, 140, .75]]] },
+  hujan: { nama: 'Hujan', ket: 'prakiraan per jam', sat: 'mm/j', var: 'precipitation', tick: [1.5, 2, 3, 7, 10, 20, 30], skala: [[0, [0, 0, 0, 0]], [.2, [70, 150, 220, .35]], [1.5, [60, 140, 210, .6]], [2, [50, 170, 190, .65]], [3, [60, 190, 130, .7]], [7, [150, 200, 60, .75]], [10, [240, 200, 40, .8]], [20, [240, 110, 40, .85]], [30, [200, 40, 120, .9]]] },
+  suhu: { nama: 'Suhu', ket: '2 m di atas permukaan', sat: '°C', var: 'temperature_2m', tick: [18, 22, 26, 30, 34], skala: [[18, [70, 120, 255, .55]], [22, [60, 190, 200, .5]], [26, [80, 210, 120, .5]], [30, [250, 210, 60, .55]], [34, [240, 90, 40, .6]]] },
+  awan: { nama: 'Awan', ket: 'total semua lapisan', sat: '%', var: null, tick: [0, 25, 50, 75, 100], skala: [[0, [255, 255, 255, 0]], [25, [235, 240, 250, .2]], [50, [235, 240, 250, .4]], [75, [235, 240, 250, .6]], [100, [245, 248, 255, .8]]] },
+  awanRendah: { nama: 'Awan rendah', ket: 'di bawah ±6.500 ft', sat: '%', var: 'cloud_cover_low', tick: [0, 25, 50, 75, 100], skala: [[0, [255, 255, 255, 0]], [30, [255, 255, 255, .25]], [70, [255, 255, 255, .6]], [100, [255, 255, 255, .85]]] },
+  awanTengah: { nama: 'Awan menengah', ket: '±6.500–20.000 ft', sat: '%', var: 'cloud_cover_mid', tick: [0, 25, 50, 75, 100], skala: [[0, [200, 220, 255, 0]], [30, [200, 220, 255, .25]], [70, [200, 220, 255, .6]], [100, [200, 220, 255, .85]]] },
+  awanTinggi: { nama: 'Awan tinggi', ket: 'di atas ±20.000 ft', sat: '%', var: 'cloud_cover_high', tick: [0, 25, 50, 75, 100], skala: [[0, [220, 200, 255, 0]], [30, [220, 200, 255, .22]], [70, [220, 200, 255, .5]], [100, [220, 200, 255, .75]]] },
+  base: { nama: 'Dasar awan', ket: 'perkiraan dari suhu & titik embun', sat: 'ft', var: null, tick: [0, 2000, 4000, 7000, 10000], skala: [[0, [40, 220, 140, .65]], [2000, [140, 230, 90, .55]], [4000, [255, 220, 60, .45]], [7000, [255, 140, 40, .35]], [10000, [255, 80, 60, .2]]] },
+  cape: { nama: 'Indeks CAPE', ket: 'potensi awan konvektif', sat: 'J/kg', var: 'cape', tick: [0, 500, 1000, 2000, 3500], skala: [[0, [0, 0, 0, 0]], [300, [255, 240, 120, .3]], [1000, [255, 170, 40, .55]], [2000, [240, 60, 40, .7]], [3500, [200, 40, 200, .8]]] },
+  mati: { nama: 'Tanpa lapisan', var: null, skala: [] }
 };
 function warnaSkala(sk, v) {
   if (v == null || isNaN(v) || !sk.length) return [0, 0, 0, 0];
@@ -1872,6 +1878,7 @@ const baseAwanFt = (t, td) => t == null || td == null ? null : Math.max(0, (t - 
 function nilaiCU(kunci, i, h = CU.jam) {
   const D = CU.data; if (!D) return null;
   if (kunci === 'base') return baseAwanFt(D.v.temperature_2m[i][h], D.v.dew_point_2m[i][h]);
+  if (kunci === 'awan') { const l = D.v.cloud_cover_low[i][h], m = D.v.cloud_cover_mid[i][h], t = D.v.cloud_cover_high[i][h]; return l == null ? null : 100 * (1 - (1 - l / 100) * (1 - (m || 0) / 100) * (1 - (t || 0) / 100)) }
   const v = D.v[CU_WARNA[kunci] ? CU_WARNA[kunci].var : kunci]; return v && v[i] ? v[i][h] : null;
 }
 let cuTerakhirAmbil = 0, cuJadwalArea = 0;
@@ -1882,17 +1889,27 @@ async function muatCuaca(paksa, grid) {
   if (CU.muat) return;
   CU.muat = true; CU.gagal = ''; cuTerakhirAmbil = Date.now(); cuacaUi();
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${g.titik.map(p => p[0]).join(',')}&longitude=${g.titik.map(p => p[1]).join(',')}&hourly=${CU_VAR.join(',')}&forecast_hours=12&wind_speed_unit=kn&timezone=Asia%2FJakarta`;
-    const r = await fetch(url); if (!r.ok) throw new Error(r.status === 429 ? 'server cuaca lagi sibuk, coba lagi bentar' : 'server cuaca ' + r.status);
-    const j = await r.json(), arr = Array.isArray(j) ? j : [j];
+    // dipecah 3 permintaan barengan + batas waktu, biar ga nyangkut kalau server lagi lambat
+    const ctrl = new AbortController(), batas = setTimeout(() => ctrl.abort(), 30000), bagian = [];
+    for (let k = 0; k < g.titik.length; k += Math.ceil(g.titik.length / 3)) bagian.push(g.titik.slice(k, k + Math.ceil(g.titik.length / 3)));
+    let arr;
+    try {
+      arr = (await Promise.all(bagian.map(async b => {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${b.map(p => p[0]).join(',')}&longitude=${b.map(p => p[1]).join(',')}&hourly=${CU_VAR.join(',')}&forecast_hours=12&wind_speed_unit=kn&timezone=Asia%2FJakarta`;
+        const r = await fetch(url, { signal: ctrl.signal }); if (!r.ok) throw new Error(r.status === 429 ? 'server cuaca lagi sibuk, coba lagi bentar' : 'server cuaca ' + r.status);
+        const j = await r.json(); return Array.isArray(j) ? j : [j];
+      }))).flat();
+    } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'server cuaca lagi lambat, ketuk Muat ulang bentar lagi' : (e.message || e)) }
+    finally { clearTimeout(batas) }
     if (arr.length !== g.titik.length) throw new Error('data cuaca ga lengkap');
     const v = {}; for (const k of CU_VAR) v[k] = arr.map(o => o.hourly[k]);
     const jamLama = CU.data ? CU.jam : 0;
     CU.data = { t: Date.now(), jam: arr[0].hourly.time, v, grid: g }; simpanCacheCuaca(CU.data); CU.jam = Math.min(jamLama, CU.data.jam.length - 1);
-  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; if (dariCache && !CU.data) CU.data = dariCache }
+    CU.gagalT = 0;
+  } catch (e) { CU.gagal = 'Data cuaca gagal dimuat (' + (e.message || e) + ')'; CU.gagalT = Date.now(); if (dariCache && !CU.data) CU.data = dariCache }
   CU.muat = false;
   await muatRadarMeta();
-  render(); areaOtomatis();
+  render(); if (!CU.gagalT) areaOtomatis();
 }
 // pas peta digeser/di-zoom: data model area itu dimuat sendiri (dengan jeda biar ga boros)
 function areaOtomatis() {
@@ -1902,6 +1919,7 @@ function areaOtomatis() {
     const b = map.getBounds(), c = map.getCenter(), lebar = Math.max(b.getEast() - b.getWest(), b.getNorth() - b.getSouth());
     const g = gridUntukView(c.lat, c.lng, lebar);
     if (CU.data && kunciGrid(CU.data.grid) === kunciGrid(g)) return;
+    if (CU.gagalT && Date.now() - CU.gagalT < 60000) { cuJadwalArea = setTimeout(areaOtomatis, 60000 - (Date.now() - CU.gagalT)); return } // abis gagal, tunggu dulu
     const tunggu = 12000 - (Date.now() - cuTerakhirAmbil), ada = cacheCuaca()[kunciGrid(g)];
     if (CU.muat || (tunggu > 0 && !(ada && Date.now() - ada.t < 30 * 60000))) { cuJadwalArea = setTimeout(areaOtomatis, Math.max(1500, tunggu)); return }
     muatCuaca(false, g);
@@ -2216,8 +2234,8 @@ function infoCuacaHtml() {
   return `${posHtml}
     <div class="cu-grid">
       ${baris('Awan rendah', Math.round(n('cloud_cover_low')) + '%')}${baris('Awan menengah', Math.round(n('cloud_cover_mid')) + '%')}${baris('Awan tinggi', Math.round(n('cloud_cover_high')) + '%')}
-      ${baris('Base awan ±', bft != null ? (Math.round(bft / 100) * 100).toLocaleString('id-ID') + ' ft' : '–')}${baris('Hujan', angkaId(n('precipitation'), 1) + ' mm/j')}${baris('CAPE', Math.round(n('cape')) + ' J/kg')}
-      ${baris('Suhu / embun', angkaId(n('temperature_2m'), 1) + ' / ' + angkaId(n('dew_point_2m'), 1) + '°C')}${baris('Angin 850 hPa', deg3(n('wind_direction_850hPa')) + '°/' + Math.round(n('wind_speed_850hPa')) + ' kt')}${baris('Angin 700 hPa', deg3(n('wind_direction_700hPa')) + '°/' + Math.round(n('wind_speed_700hPa')) + ' kt')}
+      ${baris('Dasar awan ±', bft != null ? (Math.round(bft / 100) * 100).toLocaleString('id-ID') + ' ft' : '–')}${baris('Hujan', angkaId(n('precipitation'), 1) + ' mm/j')}${baris('Indeks CAPE', Math.round(n('cape')) + ' J/kg')}
+      ${baris('Suhu / titik embun', angkaId(n('temperature_2m'), 1) + ' / ' + angkaId(n('dew_point_2m'), 1) + '°C')}${baris('Angin 850 hPa', deg3(n('wind_direction_850hPa')) + '°/' + Math.round(n('wind_speed_850hPa')) + ' kt')}${baris('Angin 700 hPa', deg3(n('wind_direction_700hPa')) + '°/' + Math.round(n('wind_speed_700hPa')) + ' kt')}
     </div>
     <p class="redup" style="font-size:11.5px">Prakiraan model jam ${D.jam[h].slice(11, 16)} di titik grid terdekat (±${Math.round(D.grid.st * 111)} km). 850 hPa ≈ 5.000 ft, 700 hPa ≈ 10.000 ft.</p>`;
 }
@@ -2229,8 +2247,9 @@ function statusCuacaHtml() {
 }
 function legendaHtml() {
   const kw = CU_WARNA[CU.warna]; if (!kw || !kw.skala.length) return '';
-  const st = kw.skala.map((s, i) => `${s[1].slice(0, 3).join(',')}`), grad = kw.skala.map((s, i) => `rgba(${s[1][0]},${s[1][1]},${s[1][2]},${Math.max(.15, s[1][3])}) ${Math.round(i / (kw.skala.length - 1) * 100)}%`).join(',');
-  return `<div class="cu-leg"><span>${esc(kw.nama)}</span><i style="background:linear-gradient(90deg,${grad})"></i><span class="mono">${kw.skala[0][0]}–${kw.skala[kw.skala.length - 1][0]} ${kw.sat}</span></div>`;
+  const t = kw.tick, grad = t.map((v, i) => { const w = warnaSkala(kw.skala, v); return `rgba(${w.slice(0, 3).map(Math.round).join(',')},${Math.max(.35, w[3])}) ${Math.round(i / (t.length - 1) * 100)}%` }).join(',');
+  return `<div class="cu-leg2"><div class="baris"><b>${esc(kw.nama)}</b><span class="redup">${esc(kw.ket || '')}</span></div>
+    <div class="cu-bar" style="background:linear-gradient(90deg,${grad})"><span>${kw.sat}</span>${t.map(v => `<span>${v.toLocaleString('id-ID')}</span>`).join('')}</div></div>`;
 }
 // file radial yang udah di-upload ke Windy (sekali aja, dipakai semua orang). Link tempelan user tetap bisa nimpa.
 const WINDY_UPLOAD = { KNO: '6b0db8555b392998b3ba47ef', DTB: '6b0db8955b392998b3ba47f0' };
@@ -2247,19 +2266,19 @@ H.cuaca = () => {
   return `<div class="tumpuk">
     <div class="baris"><div class="judul" style="flex:1"><span class="label">Satelit · radar · prakiraan · butuh internet</span><h1>Cuaca</h1></div><button type="button" class="chip" data-curefresh>↻ Muat ulang</button></div>
     <section class="kartu tumpuk" style="gap:10px">
-      <div class="baris" style="gap:6px">${Object.entries(CU_WARNA).map(([k, v]) => `<button type="button" class="chip" data-cuwarna="${k}" aria-pressed="${CU.warna === k}">${k === 'mati' ? 'Tanpa warna' : v.nama.replace(' (potensi awan konvektif)', '').replace(' (perkiraan)', '').replace(' (model)', '')}</button>`).join('')}</div>
-      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Tampilkan</span>${[['sat', '🛰 Satelit awan'], ['radar', '☔ Radar hujan'], ['angin', '〰 Angin 850']].map(([k, n]) => `<button type="button" class="chip" data-cutog="${k}" aria-pressed="${!!CU[k]}">${n}</button>`).join('')}${['KNO', 'DTB'].map(rk => `<button type="button" class="chip" data-curad="${rk}" aria-pressed="${radialNyala(rk)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${rk === 'KNO' ? '#FF5F5F' : '#5AD7FF'}"></i>Radial ${rk}</button>`).join('')}</div>
+      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Lapisan</span>${Object.entries(CU_WARNA).map(([k, v]) => `<button type="button" class="chip" data-cuwarna="${k}" aria-pressed="${CU.warna === k}">${v.nama}</button>`).join('')}</div>
+      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Tampilkan</span>${[['sat', '🛰 Satelit'], ['radar', '☔ Radar'], ['angin', '〰 Partikel angin']].map(([k, n]) => `<button type="button" class="chip" data-cutog="${k}" aria-pressed="${!!CU[k]}">${n}</button>`).join('')}${['KNO', 'DTB'].map(rk => `<button type="button" class="chip" data-curad="${rk}" aria-pressed="${radialNyala(rk)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${rk === 'KNO' ? '#FF5F5F' : '#5AD7FF'}"></i>Radial ${rk}</button>`).join('')}</div>
       <div class="cu-wrap" id="cu-wrap"></div>
-      <div class="cu-player"><button type="button" class="cu-main" id="cu-main" data-cumain aria-label="Putar/jeda animasi">${CUW.main ? '⏸' : '▶'}</button><div><span class="label">Pengamatan (satelit & radar)</span><input type="range" id="cu-obs" min="0" max="${Math.max(0, CUW.obs.length - 1)}" value="${CUW.oi}"></div><b class="mono" id="cu-obst"></b></div>
+      <div class="cu-player"><button type="button" class="cu-main" id="cu-main" data-cumain aria-label="Putar/jeda animasi">${CUW.main ? '⏸' : '▶'}</button><div><span class="label">Rekaman Satelit & Radar</span><input type="range" id="cu-obs" min="0" max="${Math.max(0, CUW.obs.length - 1)}" value="${CUW.oi}"></div><b class="mono" id="cu-obst"></b></div>
       ${legendaHtml()}
-      ${D ? `<div class="cu-jam"><span class="redup">Prakiraan<br><small>warna & angin</small></span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)} (+${CU.jam}j)</b></div>
-      <p class="redup" style="font-size:11.5px;margin-top:-4px">${CU.warna === 'mati' && !CU.angin ? 'Pilih salah satu warna peta (mis. Hujan atau CAPE) atau nyalain Angin, baru slider ini kelihatan efeknya.' : 'Geser buat lihat perkiraan beberapa jam ke depan. Satelit & radar ga ikut berubah karena itu rekaman yang udah terjadi.'}</p>` : ''}
+      ${D ? `<div class="cu-jam"><span class="redup">Prakiraan<br><small>lapisan & angin</small></span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)} (+${CU.jam}j)</b></div>
+      <p class="redup" style="font-size:11.5px;margin-top:-4px">${CU.warna === 'mati' && !CU.angin ? 'Pilih salah satu lapisan (mis. Hujan atau Indeks CAPE) atau nyalain Partikel angin, baru slider ini kelihatan efeknya.' : 'Geser buat lihat perkiraan beberapa jam ke depan. Satelit & Radar ga ikut berubah karena itu rekaman yang udah terjadi.'}</p>` : ''}
       <div id="cu-status" class="cu-status">${statusCuacaHtml()}</div>
       <div id="cu-info" class="cu-info">${infoCuacaHtml()}</div>
       <details class="cu-sumber"><summary>Datanya dari mana?</summary>
         <p><b>🛰 Satelit awan</b>: satelit Himawari-9 (Jepang) kanal inframerah, lewat NASA GIBS. <b>Pengamatan asli</b>, gambar baru tiap 10 menit, telat ±1 jam. Putih = awan, makin terang makin tinggi/dingin; hijau-kuning-merah = puncak awan sangat dingin (awan konvektif, Cb).</p>
         <p><b>☔ Radar hujan</b>: RainViewer, <b>pengamatan asli</b> tiap ±10 menit. Cakupan di Indonesia terbatas, jadi ga semua hujan kelihatan.</p>
-        <p><b>Warna peta</b> (awan rendah, hujan, CAPE, base awan, suhu) & <b>garis angin yang ngalir</b>: <b>prakiraan model</b> cuaca (Open-Meteo, gabungan ECMWF/GFS), per jam sampai 12 jam ke depan.</p>
+        <p><b>Lapisan</b> (Angin, Hujan, Suhu, Awan, Dasar awan, Indeks CAPE) & <b>partikel angin</b>: <b>prakiraan model</b> cuaca (Open-Meteo, gabungan ECMWF/GFS), per jam sampai 12 jam ke depan.</p>
         <p><b>Peta dasar</b>: OpenStreetMap lewat OpenFreeMap, garis pantai Natural Earth. Peta bisa digeser & dicubit ke mana aja; satelit Himawari nyakup Asia–Pasifik. Kalau geser jauh dari Sumut, ketuk <b>Muat cuaca area ini</b> biar warna & angin ikut ke sana.</p></details>
     </section>
     <section class="kartu tumpuk" style="gap:10px"><span class="label">Windy (tampilan lengkap)</span>
@@ -2486,7 +2505,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-072628';
+const VERSI = '20261201-080010';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
