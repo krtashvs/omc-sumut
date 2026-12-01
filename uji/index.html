@@ -1255,13 +1255,13 @@ async function simpanGPX() {
   const nama = namaTrack() + '.gpx', isi = buatGPX();
   for (const type of ['application/gpx+xml', 'application/octet-stream', 'text/xml']) {
     const f = new File([isi], nama, { type });
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); TRK.disimpan = true; trkSimpan(true); render(); return } } catch (e) { if (e && e.name === 'AbortError') return; break }
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); TRK.disimpan = true; trkSimpan(true); render(); tawarBackup(); return } } catch (e) { if (e && e.name === 'AbortError') return; break }
   }
   const blob = new Blob([isi], { type: 'application/gpx+xml' });
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-  if (dl) { try { await dl.save({ filename: nama, data: blob }); TRK.disimpan = true; trkSimpan(true); toast('GPX disimpan'); render() } catch (e) { toast('GPX-nya ga jadi disimpan') } return }
+  if (dl) { try { await dl.save({ filename: nama, data: blob }); TRK.disimpan = true; trkSimpan(true); toast('GPX disimpan'); render(); tawarBackup() } catch (e) { toast('GPX-nya ga jadi disimpan') } return }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.append(a); a.click(); a.remove();
-  TRK.disimpan = true; trkSimpan(true); render();
+  TRK.disimpan = true; trkSimpan(true); render(); tawarBackup();
 }
 function trackMulai() {
   if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
@@ -1289,7 +1289,10 @@ function trackStop() {
   if (Date.now() - trkStopT > 3000) { trkStopT = Date.now(); toast('Ketuk Stop sekali lagi buat ngakhirin track'); return }
   trkStopT = 0; TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
   if (TRK.pts.length) simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat().filter(r => r.t0 !== TRK.t0)).slice(0, RIWAYAT_MAX)); bunyi(500, .12); if (view() !== 'kamera') gpsStop(); render();
+  if (TRK.pts.length) setTimeout(() => toast('Track selesai. Amankan dulu: simpan GPX ke Files', { label: 'Simpan GPX', fn: simpanGPX }), 300);
 }
+// habis GPX aman, tawarin backup data fee (kalau udah >12 jam belum backup)
+const tawarBackup = () => { if (D.mode === 'lokal' && semuaEntri().length && Date.now() - ls.get('omc-backup-t', 0) > 432e5) setTimeout(() => toast('GPX aman. Sekalian backup data catatan?', { label: 'Backup', fn: simpanFileBackup }), 400) };
 function trackJeda() {
   if (!TRK.aktif) return;
   TRK.jeda = !TRK.jeda;
@@ -1638,6 +1641,7 @@ H.track = () => {
       <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang / lengkapi peta' : 'Unduh peta offline (±15 MB)'}</button>
       <p class="redup" style="font-size:12px">Unduh sekali pas ada wifi, sebelum terbang. Isinya Sumatra bagian utara, Selat Malaka sampai pesisir Malaysia; detail sampai jalan besar & kota dalam ±120 NM dari KNO/DTB. Yang udah pernah diunduh ga diunduh ulang.</p></section>`}
     ${ada && !TRK.aktif ? `<a class="btn utama penuh" href="#laporan" style="min-height:54px">📝 Bikin laporan sortie</a>` : ''}
+    ${ada && !TRK.aktif && !TRK.disimpan ? `<div class="kartu hariini perlu"><div><span class="label">Belum diamankan</span><b>Simpan GPX ke Files dulu</b><small class="redup">Biar track ini tetep ada walaupun aplikasi kereset.</small></div><button type="button" class="btn mint" data-tgpx>Simpan</button></div>` : ''}
     ${ada && !TRK.aktif ? `<section class="kartu tumpuk" style="gap:12px"><span class="label">Simpan GPX</span>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Sortie ke</span><div class="baris">${[1, 2, 3, 4].map(n => `<button type="button" class="chip" data-ts="${n}" aria-pressed="${TRK.s === n}">S${n}</button>`).join('')}</div></div>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Bahan</span><div class="baris">${['NaCl', 'CaO', ''].map(b => `<button type="button" class="chip" data-tbahan="${b}" aria-pressed="${TRK.bahan === b}">${b || 'Tanpa'}</button>`).join('')}</div></div>
@@ -2613,7 +2617,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-124142';
+const VERSI = '20261201-145600';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;

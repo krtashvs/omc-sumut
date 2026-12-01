@@ -404,7 +404,15 @@ const KOMP = { fh: ['Flight hour', ['#1FA2FF', '#7B5CFF']], daily: ['Daily allow
 const BAWAAN = { fhRate: 200000, dailyRate: 350000, transport: 400000, base: '' };
 
 /* ---------- penyimpanan kecil di HP ---------- */
-const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { if (k === 'omc-lokal') setTimeout(() => toast('Penyimpanan HP penuh, data GAGAL disimpan. Buka Pengaturan → Data & cadangan.'), 0); return false } } };
+// penyimpanan besar (IndexedDB) buat data berat: track, riwayat track, cache cuaca. localStorage cuma ±5 MB & bikin lag kalau isinya gede.
+const IDB = (() => {
+  let dbp = null;
+  const buka = () => dbp || (dbp = new Promise((ok, gagal) => { try { const r = indexedDB.open('omc-sumut', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => gagal(r.error) } catch (e) { gagal(e) } }));
+  const tx = async (mode, fn) => { const db = await buka(); return new Promise((ok, gagal) => { const t = db.transaction('kv', mode), req = fn(t.objectStore('kv')); t.oncomplete = () => ok(req ? req.result : true); t.onerror = () => gagal(t.error); t.onabort = () => gagal(t.error) }) };
+  return { get: k => tx('readonly', st => st.get(k)).catch(() => undefined), set: (k, v) => tx('readwrite', st => st.put(v, k)).then(() => true).catch(e => { console.warn('IDB', e); return false }) };
+})();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}) } catch (e) {} // minta iPhone jangan hapus data aplikasi
 
 /* ---------- state ---------- */
 const D = { mode: 'memuat', db: null, cfg: null, ent: [], okC: false, okE: false };
@@ -497,6 +505,7 @@ const memuat = () => `<div class="kosong" style="margin-top:24px">Memuat data...
 const belumAtur = () => `<div class="tumpuk"><div class="judul"><span class="label">Mulai</span><h1>Atur proyek dulu</h1></div><div class="kartu tumpuk"><p class="redup">Isi tanggal mulai proyek dan tarif, abis itu semua hitungan jalan sendiri.</p><a class="btn utama" href="#atur">Buka pengaturan</a></div></div>`;
 const swKartu = () => SW ? `<a class="kartu hariini" href="#terbang" style="text-decoration:none;color:inherit"><div><span class="label"><span class="denyut"></span>&nbsp; Lagi terbang · block off ${jamDari(SW.t0)}</span><b class="mono" style="font-size:24px" data-swjam>${jamStop(Date.now() - SW.t0)}</b></div><span class="btn garis">Buka</span></a>` : '';
 
+const pengingatBackup = c => { if (D.mode !== 'lokal' || !semuaEntri().length) return ''; const t = ls.get('omc-backup-t', 0); if (Date.now() - t < 3 * 86400000) return ''; return `<div class="kartu hariini perlu"><div><span class="label">Backup data</span><b>${t ? 'Udah ' + Math.floor((Date.now() - t) / 86400000) + ' hari belum backup' : 'Belum pernah backup'}</b><small class="redup">Simpan file backup ke Files biar data aman kalau HP penuh atau aplikasi kereset.</small></div><button type="button" class="btn mint" data-cadfile>Backup</button></div>` };
 H.beranda = () => {
   const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
   const R = [104, 80, 56], ks = ['fh', 'daily', 'transport'];
@@ -664,7 +673,10 @@ H.atur = () => {
     </section>
     <section class="kartu tumpuk" style="gap:10px"><span class="label">Data & cadangan</span>
       <p class="redup" style="font-size:12.5px">${lokal ? 'Data lu disimpen di browser HP ini aja. Kalau ganti HP atau browser-nya dibersihin, datanya hilang, jadi rajin-rajin salin cadangan dan simpan di catatan atau chat ke diri sendiri.' : 'Data lu disimpen di akun claude.ai dan cuma kebaca sama akun lu. Cadangan tetap berguna buat jaga-jaga.'}${OB.length ? ` Ada ${OB.length} perubahan yang belum terkirim, bakal dikirim otomatis pas ada sinyal.` : ''}</p>
-      <button class="btn garis" type="button" data-cadangan>Salin cadangan</button>
+      <div id="info-simpan" class="redup" style="font-size:12px"></div>
+      <button class="btn mint" type="button" data-cadfile>💾 Simpan file backup (ke Files)</button>
+      <label class="btn garis" for="pulih-file">📂 Pulihin dari file backup</label><input type="file" id="pulih-file" accept=".json,application/json,text/plain" hidden>
+      <button class="btn garis" type="button" data-cadangan>Salin cadangan (teks)</button>
       <label class="isi">Pulihin dari cadangan<textarea class="in" id="pulih" rows="3" placeholder="Tempel teks cadangan di sini" style="font:500 12px var(--mono)">${esc(U.pulih)}</textarea></label>
       <button class="btn garis" type="button" data-pulih ${U.pulih.trim() ? '' : 'disabled'}>Pulihin data</button>
     </section></div>`;
@@ -1138,15 +1150,33 @@ H.kamera = () => {
 const TRK = Object.assign({ aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], s: 1, bahan: 'NaCl', disimpan: false }, ls.get('omc-track', {}));
 if (!TRK.seg) TRK.seg = [];
 const RIWAYAT_MAX = 10;
-const riwayat = () => ls.get('omc-track-riwayat', []);
-function simpanRiwayat(list) { for (let n = list.length; n >= 0; n--) { try { localStorage.setItem('omc-track-riwayat', JSON.stringify(list.slice(0, n))); return } catch (e) {} } }
+let RIW = ls.get('omc-track-riwayat', null) || [];
+const riwayat = () => RIW;
+function simpanRiwayat(list) { RIW = list.slice(0, RIWAYAT_MAX); IDB.set('riwayat', RIW) }
 const ftDari = m => Math.round(m * 3.28084).toLocaleString('id-ID');
 // GPS HP ngukur tinggi geometris; altimeter pesawat pakai tekanan udara. Di udara tropis yang hangat bedanya makin gede makin tinggi,
 // jadi koreksinya pakai perbandingan (bukan selisih tetap) yang diambil sekali dari angka altimeter.
 const kAlt = () => (TRK.kalib && TRK.kalib.k) || 1;
 const ftAlt = m => Math.round(m * 3.28084 * kAlt());
 let trkSimpanT = 0, kunciLayar = null, trkStopT = 0, trkBuangT = 0, trkUiT = 0;
-const trkSimpan = paksa => { if (paksa || Date.now() - trkSimpanT > 10000) { trkSimpanT = Date.now(); ls.set('omc-track', TRK) } };
+const trkSimpan = paksa => { if (paksa || Date.now() - trkSimpanT > 10000) { trkSimpanT = Date.now(); IDB.set('track', TRK) } };
+// muat data berat dari IndexedDB; data lama di localStorage dipindah ke sana biar localStorage lega lagi
+const SIMPANAN_SIAP = (async () => {
+  try {
+    const [t, r, cc] = await Promise.all([IDB.get('track'), IDB.get('riwayat'), IDB.get('cuaca')]);
+    const lamaT = localStorage.getItem('omc-track'), lamaR = localStorage.getItem('omc-track-riwayat'), lamaC = localStorage.getItem('omc-cuaca-cache');
+    if (t && t.pts && (!lamaT || (t.hidup || t.t1 || 0) >= (TRK.hidup || TRK.t1 || 0))) { for (const k of Object.keys(TRK)) if (!(k in t)) delete TRK[k]; Object.assign(TRK, t) }
+    if (!TRK.seg) TRK.seg = [];
+    if (r && r.length) RIW = r;
+    if (cc) CUC = cc;
+    const okT = lamaT ? await IDB.set('track', TRK) : true, okR = lamaR ? await IDB.set('riwayat', RIW) : true, okC = lamaC ? await IDB.set('cuaca', CUC) : true;
+    if (okT && lamaT) localStorage.removeItem('omc-track');
+    if (okR && lamaR) localStorage.removeItem('omc-track-riwayat');
+    if (okC && lamaC) localStorage.removeItem('omc-cuaca-cache');
+    localStorage.removeItem('omc-cuaca');
+  } catch (e) { console.warn('simpanan', e) }
+  try { render() } catch (e) {}
+})();
 // catat putus: dari jarak waktu sejak aplikasi terakhir kelihatan jalan
 function cekPutus(batas) {
   if (!TRK.aktif) return;
@@ -1225,13 +1255,13 @@ async function simpanGPX() {
   const nama = namaTrack() + '.gpx', isi = buatGPX();
   for (const type of ['application/gpx+xml', 'application/octet-stream', 'text/xml']) {
     const f = new File([isi], nama, { type });
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); TRK.disimpan = true; trkSimpan(true); render(); return } } catch (e) { if (e && e.name === 'AbortError') return; break }
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); TRK.disimpan = true; trkSimpan(true); render(); tawarBackup(); return } } catch (e) { if (e && e.name === 'AbortError') return; break }
   }
   const blob = new Blob([isi], { type: 'application/gpx+xml' });
   const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-  if (dl) { try { await dl.save({ filename: nama, data: blob }); TRK.disimpan = true; trkSimpan(true); toast('GPX disimpan'); render() } catch (e) { toast('GPX-nya ga jadi disimpan') } return }
+  if (dl) { try { await dl.save({ filename: nama, data: blob }); TRK.disimpan = true; trkSimpan(true); toast('GPX disimpan'); render(); tawarBackup() } catch (e) { toast('GPX-nya ga jadi disimpan') } return }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.append(a); a.click(); a.remove();
-  TRK.disimpan = true; trkSimpan(true); render();
+  TRK.disimpan = true; trkSimpan(true); render(); tawarBackup();
 }
 function trackMulai() {
   if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
@@ -1259,7 +1289,10 @@ function trackStop() {
   if (Date.now() - trkStopT > 3000) { trkStopT = Date.now(); toast('Ketuk Stop sekali lagi buat ngakhirin track'); return }
   trkStopT = 0; TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
   if (TRK.pts.length) simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat().filter(r => r.t0 !== TRK.t0)).slice(0, RIWAYAT_MAX)); bunyi(500, .12); if (view() !== 'kamera') gpsStop(); render();
+  if (TRK.pts.length) setTimeout(() => toast('Track selesai. Amankan dulu: simpan GPX ke Files', { label: 'Simpan GPX', fn: simpanGPX }), 300);
 }
+// habis GPX aman, tawarin backup data fee (kalau udah >12 jam belum backup)
+const tawarBackup = () => { if (D.mode === 'lokal' && semuaEntri().length && Date.now() - ls.get('omc-backup-t', 0) > 432e5) setTimeout(() => toast('GPX aman. Sekalian backup data catatan?', { label: 'Backup', fn: simpanFileBackup }), 400) };
 function trackJeda() {
   if (!TRK.aktif) return;
   TRK.jeda = !TRK.jeda;
@@ -1608,6 +1641,7 @@ H.track = () => {
       <button class="btn garis" type="button" data-tpetaoff ${PETA_OFF.jalan ? 'disabled' : ''}>${ls.get('omc-peta-off', null) ? 'Unduh ulang / lengkapi peta' : 'Unduh peta offline (±15 MB)'}</button>
       <p class="redup" style="font-size:12px">Unduh sekali pas ada wifi, sebelum terbang. Isinya Sumatra bagian utara, Selat Malaka sampai pesisir Malaysia; detail sampai jalan besar & kota dalam ±120 NM dari KNO/DTB. Yang udah pernah diunduh ga diunduh ulang.</p></section>`}
     ${ada && !TRK.aktif ? `<a class="btn utama penuh" href="#laporan" style="min-height:54px">📝 Bikin laporan sortie</a>` : ''}
+    ${ada && !TRK.aktif && !TRK.disimpan ? `<div class="kartu hariini perlu"><div><span class="label">Belum diamankan</span><b>Simpan GPX ke Files dulu</b><small class="redup">Biar track ini tetep ada walaupun aplikasi kereset.</small></div><button type="button" class="btn mint" data-tgpx>Simpan</button></div>` : ''}
     ${ada && !TRK.aktif ? `<section class="kartu tumpuk" style="gap:12px"><span class="label">Simpan GPX</span>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Sortie ke</span><div class="baris">${[1, 2, 3, 4].map(n => `<button type="button" class="chip" data-ts="${n}" aria-pressed="${TRK.s === n}">S${n}</button>`).join('')}</div></div>
       <div style="display:grid;gap:6px"><span class="redup" style="font-size:12.5px;font-weight:600">Bahan</span><div class="baris">${['NaCl', 'CaO', ''].map(b => `<button type="button" class="chip" data-tbahan="${b}" aria-pressed="${TRK.bahan === b}">${b || 'Tanpa'}</button>`).join('')}</div></div>
@@ -1633,7 +1667,7 @@ H.track = () => {
   </div>`;
 };
 // dijalanin abis seluruh script kebaca (fungsi tampilan belum siap di titik ini)
-setTimeout(() => { if (!TRK.aktif) return; try { if (TRK.sembunyi) balikKelihatan(); else cekPutus(3000) } catch (e) {} gpsMulai(); layarNyala() }, 0);
+SIMPANAN_SIAP.then(() => { if (!TRK.aktif) return; try { if (TRK.sembunyi) balikKelihatan(); else cekPutus(3000) } catch (e) {} gpsMulai(); layarNyala() });
 
 /* ---------- laporan sortie (broadcast ke grup koordinasi) ---------- */
 const LAPG = Object.assign({ fs: '', pt: 'PT. Smart Cakrawala Aviation' }, ls.get('omc-lap', {}));
@@ -2056,8 +2090,9 @@ function gridUntukView(lat, lon, lebar) {
   return buatGrid(+(Math.round(lat / q) * q).toFixed(3), +(Math.round(lon / q) * q).toFixed(3), span);
 }
 const kunciGrid = g => g ? g.la[0] + '_' + g.lo[0] + '_' + g.st : '';
-const cacheCuaca = () => ls.get('omc-cuaca-cache', {}) || {};
-function simpanCacheCuaca(D) { const c = cacheCuaca(); c[kunciGrid(D.grid)] = D; const k = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 5), out = {}; k.forEach(x => out[x] = c[x]); try { localStorage.setItem('omc-cuaca-cache', JSON.stringify(out)) } catch (e) { try { localStorage.setItem('omc-cuaca-cache', JSON.stringify({ [kunciGrid(D.grid)]: D })) } catch (e2) {} } }
+let CUC = ls.get('omc-cuaca-cache', null) || {};
+const cacheCuaca = () => CUC;
+function simpanCacheCuaca(D) { const c = Object.assign({}, CUC, { [kunciGrid(D.grid)]: D }), out = {}; Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 5).forEach(x => out[x] = c[x]); CUC = out; IDB.set('cuaca', CUC) }
 // 33 kabupaten/kota Sumut (titik dari OpenStreetMap), biar namanya udah kelihatan dari zoom jauh
 const KAB_SUMUT = [["Asahan",2.852,99.623,0],["Batu Bara",3.224,99.504,0],["Dairi",2.829,98.312,0],["Deli Serdang",3.474,98.716,0],["Humbang Hasundutan",2.238,98.601,0],["Karo",3.08,98.333,0],["Labuhanbatu",2.103,99.828,0],["Labuhanbatu Selatan",1.893,100.092,0],["Labuhanbatu Utara",2.426,99.768,0],["Langkat",3.762,98.177,0],["Mandailing Natal",0.754,99.216,0],["Nias",1.167,97.971,0],["Nias Barat",0.896,97.343,0],["Nias Selatan",0.573,97.794,0],["Nias Utara",1.394,97.355,0],["Padang Lawas",1.153,99.817,0],["Padang Lawas Utara",1.629,99.693,0],["Pakpak Bharat",2.543,98.326,0],["Samosir",2.594,98.801,0],["Serdang Bedagai",3.349,99.0,0],["Simalungun",2.951,98.784,0],["Tapanuli Selatan",1.551,99.21,0],["Tapanuli Tengah",1.682,98.827,0],["Tapanuli Utara",1.998,99.061,0],["Toba",2.382,99.329,0],["Binjai",3.606,98.49,1],["Gunungsitoli",1.29,97.615,1],["Medan",3.589,98.674,1],["Padangsidimpuan",1.373,99.273,1],["Pematangsiantar",2.959,99.065,1],["Sibolga",1.737,98.785,1],["Tanjungbalai",2.97,99.802,1],["Tebing Tinggi",3.327,99.162,1]];
 const SUMUT_BATAS = {"type":"Polygon","coordinates":[[[96.72,1.459],[96.868,1.313],[96.881,1.193],[96.891,1.151],[96.908,1.112],[97.664,-0.169],[98.236,-1.034],[98.632,-0.806],[98.749,-0.657],[98.912,-0.025],[99.089,0.161],[99.163,0.223],[99.175,0.24],[99.175,0.249],[99.196,0.272],[99.187,0.292],[99.19,0.308],[99.194,0.312],[99.21,0.318],[99.223,0.329],[99.242,0.328],[99.246,0.338],[99.258,0.338],[99.263,0.345],[99.268,0.342],[99.276,0.345],[99.288,0.339],[99.295,0.343],[99.317,0.334],[99.35,0.385],[99.366,0.432],[99.379,0.443],[99.378,0.447],[99.383,0.447],[99.398,0.463],[99.402,0.475],[99.41,0.484],[99.418,0.485],[99.428,0.476],[99.439,0.478],[99.47,0.514],[99.476,0.526],[99.503,0.538],[99.519,0.552],[99.52,0.546],[99.513,0.538],[99.519,0.535],[99.528,0.522],[99.559,0.51],[99.573,0.509],[99.582,0.516],[99.59,0.517],[99.597,0.524],[99.619,0.53],[99.635,0.545],[99.643,0.545],[99.651,0.537],[99.65,0.532],[99.655,0.532],[99.665,0.516],[99.66,0.51],[99.661,0.504],[99.677,0.473],[99.684,0.469],[99.699,0.469],[99.704,0.461],[99.718,0.451],[99.725,0.453],[99.738,0.476],[99.744,0.479],[99.785,0.481],[99.807,0.469],[99.81,0.463],[99.836,0.459],[99.849,0.47],[99.859,0.464],[99.877,0.469],[99.884,0.467],[99.891,0.471],[99.907,0.472],[99.927,0.497],[99.946,0.511],[99.956,0.51],[99.961,0.513],[99.95,0.524],[99.964,0.546],[99.965,0.555],[99.961,0.56],[99.96,0.569],[99.94,0.593],[99.931,0.597],[99.929,0.603],[99.92,0.605],[99.923,0.616],[99.909,0.626],[99.91,0.629],[99.926,0.632],[99.916,0.65],[99.911,0.68],[99.905,0.681],[99.896,0.677],[99.887,0.689],[99.851,0.684],[99.831,0.696],[99.835,0.711],[99.829,0.716],[99.825,0.736],[99.832,0.746],[99.835,0.757],[99.848,0.763],[99.843,0.781],[99.85,0.791],[99.845,0.798],[99.847,0.806],[99.845,0.814],[99.838,0.821],[99.842,0.836],[99.841,0.852],[99.831,0.88],[99.839,0.892],[99.858,0.897],[99.867,0.906],[99.88,0.904],[99.913,0.885],[99.944,0.883],[99.951,0.88],[99.961,0.868],[99.96,0.861],[99.967,0.851],[99.977,0.85],[99.985,0.844],[100.01,0.84],[100.019,0.831],[100.025,0.831],[100.034,0.821],[100.052,0.811],[100.065,0.801],[100.07,0.79],[100.077,0.787],[100.091,0.788],[100.107,0.778],[100.121,0.781],[100.125,0.777],[100.154,0.764],[100.175,0.757],[100.186,0.758],[100.165,0.783],[100.138,0.8],[100.124,0.816],[100.12,0.826],[100.123,0.839],[100.129,0.844],[100.138,0.844],[100.134,0.866],[100.141,0.9],[100.138,0.902],[100.115,0.899],[100.109,0.906],[100.1,0.909],[100.096,0.926],[100.086,0.936],[100.085,0.944],[100.131,0.947],[100.142,0.953],[100.148,0.966],[100.148,0.975],[100.139,0.981],[100.156,0.992],[100.163,1.002],[100.137,1.015],[100.131,1.022],[100.125,1.046],[100.14,1.059],[100.129,1.054],[100.117,1.061],[100.106,1.076],[100.101,1.091],[100.148,1.122],[100.178,1.121],[100.181,1.124],[100.173,1.133],[100.166,1.133],[100.162,1.137],[100.158,1.154],[100.141,1.16],[100.13,1.171],[100.13,1.186],[100.116,1.2],[100.121,1.213],[100.116,1.219],[100.116,1.239],[100.122,1.252],[100.12,1.255],[100.108,1.268],[100.074,1.276],[100.05,1.313],[100.036,1.319],[100.029,1.326],[100.026,1.336],[100.025,1.357],[100.03,1.378],[100.036,1.387],[100.043,1.393],[100.068,1.398],[100.095,1.4],[100.114,1.395],[100.136,1.404],[100.2,1.399],[100.222,1.41],[100.252,1.413],[100.266,1.423],[100.283,1.425],[100.296,1.418],[100.308,1.417],[100.316,1.426],[100.337,1.435],[100.327,1.437],[100.287,1.461],[100.278,1.463],[100.272,1.472],[100.287,1.475],[100.291,1.468],[100.3,1.467],[100.315,1.47],[100.322,1.474],[100.319,1.448],[100.349,1.454],[100.377,1.45],[100.388,1.462],[100.405,1.468],[100.422,1.485],[100.434,1.52],[100.421,1.528],[100.416,1.535],[100.412,1.547],[100.414,1.554],[100.407,1.564],[100.404,1.578],[100.421,1.608],[100.417,1.612],[100.418,1.619],[100.408,1.625],[100.408,1.635],[100.416,1.653],[100.418,1.665],[100.412,1.674],[100.403,1.666],[100.39,1.675],[100.369,1.667],[100.343,1.679],[100.32,1.68],[100.319,1.69],[100.338,1.71],[100.352,1.738],[100.354,1.782],[100.296,1.791],[100.284,1.801],[100.278,1.813],[100.281,1.834],[100.282,1.865],[100.289,1.877],[100.305,1.882],[100.311,1.893],[100.314,1.91],[100.316,2.052],[100.337,2.122],[100.364,2.169],[100.365,2.211],[100.359,2.212],[100.335,2.253],[100.328,2.276],[100.317,2.29],[100.313,2.31],[100.303,2.334],[100.295,2.428],[100.3,2.461],[100.306,2.475],[100.307,2.491],[100.316,2.516],[100.322,2.548],[100.323,2.546],[100.55,3.227],[99.608,3.946],[98.687,4.44],[98.439,4.282],[98.286,4.279],[98.256,4.286],[98.246,4.294],[98.24,4.29],[98.237,4.283],[98.23,4.285],[98.228,4.292],[98.215,4.287],[98.21,4.295],[98.211,4.299],[98.202,4.298],[98.199,4.303],[98.198,4.295],[98.195,4.298],[98.191,4.293],[98.155,4.289],[98.154,4.274],[98.15,4.269],[98.152,4.266],[98.145,4.26],[98.107,4.252],[98.087,4.255],[98.072,4.25],[98.07,4.245],[98.077,4.234],[98.092,4.228],[98.095,4.209],[98.092,4.194],[98.088,4.19],[98.075,4.191],[98.062,4.185],[98.072,4.16],[98.071,4.153],[98.075,4.145],[98.057,4.134],[98.052,4.105],[98.045,4.09],[98.045,4.064],[98.04,4.041],[98.048,4.033],[98.046,4.023],[98.054,4.015],[98.064,4.014],[98.069,4.007],[98.077,4.008],[98.087,3.999],[98.087,3.991],[98.093,3.989],[98.096,3.984],[98.091,3.973],[98.094,3.968],[98.09,3.969],[98.087,3.964],[98.081,3.962],[98.079,3.96],[98.083,3.954],[98.077,3.953],[98.078,3.949],[98.074,3.951],[98.074,3.957],[98.066,3.954],[98.066,3.95],[98.063,3.952],[98.055,3.948],[98.054,3.944],[98.041,3.953],[98.035,3.949],[98.036,3.953],[98.031,3.951],[98.02,3.956],[98.011,3.95],[98.014,3.941],[98.01,3.936],[98.012,3.923],[98.006,3.916],[98.008,3.902],[97.998,3.905],[97.994,3.901],[97.981,3.898],[97.962,3.898],[97.95,3.889],[97.942,3.897],[97.934,3.895],[97.928,3.903],[97.913,3.914],[97.901,3.911],[97.902,3.885],[97.91,3.878],[97.909,3.869],[97.915,3.86],[97.915,3.852],[97.922,3.846],[97.909,3.818],[97.901,3.818],[97.896,3.808],[97.882,3.796],[97.861,3.785],[97.856,3.775],[97.849,3.774],[97.839,3.768],[97.815,3.736],[97.801,3.723],[97.827,3.675],[97.838,3.669],[97.845,3.661],[97.854,3.64],[97.854,3.627],[97.872,3.613],[97.864,3.597],[97.868,3.571],[97.886,3.561],[97.899,3.56],[97.907,3.555],[97.912,3.543],[97.912,3.534],[97.924,3.513],[97.921,3.498],[97.93,3.492],[97.959,3.483],[97.95,3.473],[97.934,3.442],[97.936,3.434],[97.951,3.413],[97.949,3.39],[97.978,3.372],[97.992,3.37],[97.996,3.373],[98.003,3.369],[98.029,3.331],[98.01,3.307],[97.989,3.293],[97.969,3.274],[97.955,3.273],[97.951,3.269],[97.943,3.267],[97.943,3.264],[97.94,3.267],[97.936,3.262],[97.928,3.259],[97.919,3.263],[97.915,3.26],[97.905,3.258],[97.921,3.241],[97.925,3.232],[97.924,3.227],[97.927,3.226],[97.932,3.21],[97.942,3.209],[97.948,3.201],[97.948,3.183],[97.941,3.18],[97.943,3.175],[97.94,3.173],[97.942,3.164],[97.95,3.16],[97.958,3.146],[97.971,3.138],[97.982,3.116],[97.98,3.099],[97.984,3.086],[97.981,3.079],[97.977,3.079],[97.971,3.069],[97.965,3.069],[97.961,3.065],[97.949,3.065],[97.95,3.075],[97.942,3.073],[97.939,3.076],[97.93,3.055],[97.943,3.047],[97.938,3.029],[97.947,3.007],[97.936,2.99],[97.952,2.986],[97.955,2.981],[97.956,2.96],[97.951,2.934],[97.945,2.929],[97.948,2.916],[97.942,2.904],[97.95,2.895],[97.992,2.882],[97.997,2.875],[98.004,2.875],[98.028,2.856],[98.032,2.849],[98.04,2.848],[98.047,2.826],[98.054,2.82],[98.065,2.817],[98.099,2.823],[98.105,2.791],[98.117,2.785],[98.108,2.776],[98.095,2.775],[98.069,2.764],[98.076,2.75],[98.072,2.736],[98.075,2.727],[98.086,2.705],[98.104,2.682],[98.103,2.653],[98.107,2.635],[98.105,2.626],[98.111,2.611],[98.107,2.604],[98.084,2.603],[98.077,2.572],[98.077,2.561],[98.082,2.554],[98.081,2.518],[98.085,2.503],[98.098,2.48],[98.137,2.431],[98.148,2.423],[98.184,2.331],[98.197,2.312],[98.188,2.296],[98.182,2.26],[98.172,2.251],[98.179,2.24],[98.128,2.161],[98.198,2.105],[98.179,2.078],[97.751,1.961],[96.72,1.459]]]};
@@ -2378,6 +2413,7 @@ function render(gulir) {
   $('#tab-terbang').classList.toggle('jalan', !!SW || TRK.aktif);
   const cfg = cfgAktif(); $('#base').textContent = (cfg && cfg.base ? cfg.base + ' · ' : '') + 'FS';
   if (v === 'rekap') simulasi();
+  if (v === 'atur') infoSimpan();
   naik();
   if (fokus && ['f-note', 'p-amt', 'p-note', 'k-in', 'pulih', 'k-cat', 'k-teks'].includes(fokus)) { const el = $('#' + fokus); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n) } catch (e) {} } }
   if (gulir) window.scrollTo(0, 0);
@@ -2517,15 +2553,31 @@ document.addEventListener('click', async e => {
     const ok = await simpanCfg(cfg); if (ok) { U.formAtur = null; U.dmode = null; sukses(); toast('Pengaturan disimpan'); if (!location.hash || location.hash === '#atur') location.hash = 'beranda' } else toast('Gagal nyimpen, coba lagi');
     return;
   }
+  if ('cadfile' in d) { simpanFileBackup(); return }
   if ('cadangan' in d) { salin(JSON.stringify({ omc: 1, cfg: cfgAktif(), ent: semuaEntri().map(x => { const y = Object.assign({}, x); delete y.tunda; return y }) }), 'Cadangan disalin'); return }
-  if ('pulih' in d) {
-    let data; try { data = JSON.parse(U.pulih) } catch (er) { toast('Teks cadangannya ga kebaca'); return }
+  if ('pulih' in d) { pulihkan(U.pulih); return }
+});
+async function pulihkan(teks) {
+  {
+    let data; try { data = JSON.parse(teks) } catch (er) { toast('Teks cadangannya ga kebaca'); return }
     if (!data || data.omc !== 1 || !Array.isArray(data.ent)) { toast('Ini bukan cadangan OMC Sumut'); return }
     if (data.cfg) await simpanCfg(data.cfg);
     for (const x of data.ent) { if (!x.id) continue; const y = Object.assign({}, x); delete y.id; await tulis({ op: 'set', id: x.id, data: y }) }
     U.pulih = ''; sukses(); toast(data.ent.length + ' catatan dipulihin'); location.hash = 'beranda'; return;
   }
-});
+}
+const dataBackup = () => ({ omc: 1, dibuat: new Date().toISOString(), cfg: cfgAktif(), ent: semuaEntri().map(x => { const y = Object.assign({}, x); delete y.tunda; return y }) });
+async function simpanFileBackup() {
+  const isi = JSON.stringify(dataBackup(), null, 1), nama = `OMC_backup_${hariIni()}.json`;
+  for (const type of ['application/json', 'text/plain']) { const f = new File([isi], nama, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); ls.set('omc-backup-t', Date.now()); render(); return } } catch (e) { if (e && e.name === 'AbortError') return; break } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: 'application/json' })); a.download = nama; document.body.append(a); a.click(); a.remove();
+  ls.set('omc-backup-t', Date.now()); render();
+}
+async function infoSimpan() {
+  const el = $('#info-simpan'); if (!el) return;
+  let teks = ''; try { let ls0 = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls0 += k.length + (localStorage.getItem(k) || '').length } teks = `Data utama: ${(ls0 * 2 / 1024).toFixed(0)} KB dari ±5.000 KB`; if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); teks += ` · total aplikasi (track, peta, cuaca): ${(e.usage / 1048576).toFixed(1)} MB` } } catch (e) {}
+  const t = ls.get('omc-backup-t', 0); el.textContent = teks + (t ? ` · backup terakhir ${tglK(new Date(t).toISOString().slice(0, 10))}` : ' · belum pernah backup file');
+}
 async function salin(t, pesan) { try { await navigator.clipboard.writeText(t); toast(pesan) } catch (e) { toast('Ga bisa nyalin di tampilan ini') } }
 function teksRekap() {
   const c = hitung(); if (!c) return '';
@@ -2562,10 +2614,10 @@ document.addEventListener('input', e => {
   else if (['c-fh', 'c-da', 'c-tr'].includes(id)) { const n = num(el.value); el.value = n ? n.toLocaleString('id-ID') : '' }
 });
 $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains('tutup')));
-document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
+document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-083955';
+const VERSI = '20261201-145600';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
