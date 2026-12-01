@@ -69,8 +69,30 @@ small { display: block }
 .ikon.rek::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #FF3B30; box-shadow: 0 0 0 2px var(--bg); animation: kedip 1.2s ease-in-out infinite }
 @keyframes kedip { 50% { opacity: .35 } }
 .trk-wrap { position: relative }
-.cu-wrap { position: relative; margin: 0 -6px }
-.cu-map { position: relative; height: 430px; border-radius: 16px; overflow: hidden; border: 1px solid var(--garis); background: #1B2234 }
+.cu-kartu { padding: 8px }
+.cu-wrap { position: relative; margin: 0 }
+.cu-ov { position: absolute; inset: 0; z-index: 4; pointer-events: none }
+.cu-ov > * { pointer-events: auto }
+.cu-lapis { position: absolute; left: 8px; top: 8px; display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 6px 12px; border-radius: 12px; background: rgba(12,16,30,.82); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+.cu-lapis small { grid-column: 1 / -1; font: 500 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--redup-2) }
+.cu-lapis b { font-size: 14px } .cu-lapis i { font-style: normal; color: var(--mint) }
+.cu-menu { position: absolute; left: 8px; top: 62px; z-index: 6; display: grid; max-height: 300px; overflow: auto; min-width: 210px; padding: 6px; border-radius: 14px; background: rgba(12,16,30,.95); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 30px rgba(0,0,0,.5) }
+.cu-menu button { display: grid; text-align: left; padding: 8px 10px; border-radius: 10px }
+.cu-menu button b { font-size: 13.5px } .cu-menu button small { font-size: 11px; color: var(--redup) }
+.cu-menu button[aria-checked="true"] { background: rgba(45,226,180,.16) } .cu-menu button[aria-checked="true"] b { color: var(--mint) }
+.cu-sisi { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px }
+.cu-sisi button { width: 46px; height: 44px; display: grid; place-items: center; align-content: center; gap: 0; border-radius: 12px; background: rgba(12,16,30,.82); border: 1px solid rgba(255,255,255,.14); color: var(--redup); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+.cu-sisi button span { font-size: 16px; line-height: 1.1; filter: grayscale(.6); opacity: .65 } .cu-sisi button small { font-size: 9px; font-weight: 600 }
+.cu-sisi button[aria-pressed="true"] { border-color: rgba(45,226,180,.6); color: #fff; background: rgba(20,60,55,.85) }
+.cu-sisi button[aria-pressed="true"] span { filter: none; opacity: 1 }
+.cu-bawah { position: absolute; left: 8px; right: 62px; bottom: 8px; display: grid; gap: 5px }
+.cu-bawah .cu-player { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 4px 8px 4px 4px; border-radius: 99px; background: rgba(12,16,30,.82); border: 1px solid rgba(255,255,255,.12) }
+.cu-bawah .cu-main { width: 34px; height: 34px; font-size: 13px }
+.cu-bawah .cu-player b { font-size: 10.5px; color: #fff; max-width: none; white-space: nowrap }
+.cu-bawah .cu-bar { height: 18px; font-size: 10px }
+.cu-i { right: auto; left: auto; position: absolute; right: 18px !important; bottom: 14px }
+.cu-atr2 { position: absolute; left: 8px; right: 62px; top: 66px; bottom: auto; max-width: none; white-space: normal; line-height: 1.35; z-index: 7 }
+.cu-map { position: relative; height: 520px; border-radius: 16px; overflow: hidden; border: 1px solid var(--garis); background: #1B2234 }
 .cu-map .cu-gl { position: absolute; inset: 0; width: 100%; height: 100% }
 .cu-angin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .cu-btn-pas { z-index: 3 }
@@ -2079,6 +2101,11 @@ function daftarProtokol(ml) {
   const induk = new Map();
   const ambilInduk = url => { if (!induk.has(url)) { induk.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('satelit ' + r.status); return r.blob() }).then(createImageBitmap).then(olahSatelit)); if (induk.size > 80) induk.delete(induk.keys().next().value); induk.get(url).catch(() => induk.delete(url)) } return induk.get(url) };
   // satelit cuma ada sampai zoom 6 (±2 km/titik): ubin zoom lebih dekat dipotong dari induknya, diperbesar & dihalusin
+  ml.addProtocol('radx', async (params) => {
+    const r = await fetch(params.url.replace('radx://', 'https://')); if (!r.ok) throw new Error('radar ' + r.status);
+    const cv = olahRadar(await createImageBitmap(await r.blob())), b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    return { data: await b.arrayBuffer() };
+  });
   ml.addProtocol('satx', async (params) => {
     const url = params.url.replace('satx://', 'https://'), m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.png$/);
     let cv;
@@ -2101,6 +2128,20 @@ async function muatPantai() {
     CUW.map.getSource('pantai').setData(window.topojson.mesh(tj, tj.objects.land));
   } catch (e) { CUW.pantai = false }
 }
+// RainViewer gratis cuma ngasih skema "Universal Blue"; warnanya diterjemahin balik ke dBZ (tabel resmi RainViewer), terus diwarnain ulang pakai skala ala Windy
+const UB_DBZ = new Map('636159:-10,66635a:-9,69665c:-8,6c685d:-7,6f6b5f:-6,726e61:-5,757062:-4,787364:-3,7c7565:-2,7f7867:-1,827b69:0,857d6a:1,88806c:2,8b826d:3,8e856f:4,928871:5,9e9375:6,aa9e79:7,b6a97e:8,c2b482:9,cec087:10,d2c48b:11,d6c88f:12,dacc93:13,ded097:14,88ddee:15,6cd1eb:16,51c5e8:17,36bae5:18,1baee2:19,00a3e0:20,009ad5:21,0091ca:22,0088bf:23,007fb4:24,0077aa:25,0070a3:26,00699c:27,006295:28,005b8e:29,005588:30,005180:31,004e78:32,004a70:33,004768:34,ffee00:35,ffe000:36,ffd200:37,ffc500:38,ffb700:39,ffaa00:40,ff9f00:41,ff9500:42,ff8b00:43,ff8100:44,ff4400:45,f23600:46,e62800:47,d91b00:48,cd0d00:49,c10000:50,a80000:51,8f0000:52,760000:53,5d0000:54,ffaaff:55,ff9fff:56,ff95ff:57,ff8bff:58,ff81ff:59,ff77ff:60,ff6cff:61,ff62ff:62,ff58ff:63,ff4eff:64,ffffff:65,00ff00:75,ceffff:-9,cdffff:-8,ccffff:-7,cbffff:-6,caffff:-4,c9ffff:-3,c8ffff:-2,c7ffff:-1,c6ffff:1,c5ffff:2,c4ffff:3,c3ffff:4,c2ffff:6,c1ffff:7,c0ffff:8,bfffff:9,b8f8ff:11,b2f2ff:12,abebff:13,a5e5ff:14,9fdfff:15,98d8ff:16,92d2ff:17,8bcbff:18,85c5ff:19,7fbfff:20,78b8ff:21,72b2ff:22,6babff:23,65a5ff:24,5f9fff:25,5b9bff:26,5898ff:27,5595ff:28,5292ff:29,4f8fff:30,4b8bff:31,4888ff:32,4585ff:33,4282ff:34,3f7fff:35,3b7bff:36,3878ff:37,3575ff:38,3272ff:39,2f6fff:40,2b6bff:41,2868ff:42,2565ff:43,2262ff:44,1f5fff:45,1b5bff:46,1858ff:47,1555ff:48,1252ff:49,0f4fff:50,0c4bff:51,0948ff:52,0645ff:53,0242ff:54,003fff:55,003bff:56,0038ff:57,0035ff:58,0032ff:59,002fff:60,002bff:61,0028ff:62,0025ff:63,0022ff:64,001fff:65,001bff:66,0018ff:67,0015ff:68,0012ff:69,000fff:70,000cff:71,0009ff:72,0006ff:73,0002ff:74,0000ff:75'.split(',').map(x => { const [h, d] = x.split(':'); return [parseInt(h, 16), +d] }));
+const WARNA_DBZ = [[5, [60, 40, 120, 0]], [10, [70, 50, 160, .45]], [20, [40, 90, 210, .75]], [25, [30, 160, 210, .8]], [30, [40, 190, 100, .85]], [35, [140, 210, 50, .88]], [40, [245, 220, 40, .9]], [45, [250, 150, 30, .92]], [50, [235, 60, 40, .94]], [55, [200, 30, 100, .95]], [60, [190, 50, 200, .96]], [70, [255, 210, 255, .98]]];
+function olahRadar(img) {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const c = cv.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0); const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const z = UB_DBZ.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    if (z == null) { d[i + 3] = 0; continue }
+    const w = warnaSkala(WARNA_DBZ, z); d[i] = w[0]; d[i + 1] = w[1]; d[i + 2] = w[2]; d[i + 3] = Math.round(w[3] * 255);
+  }
+  c.putImageData(im, 0, 0); return cv;
+}
 const satIso = t => new Date(t).toISOString().slice(0, 19) + 'Z';
 const SAT_T = (t, z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/${satIso(t)}/GoogleMapsCompatible_Level6/${z}/${y}/${x}.png`;
 async function siapkanObservasi() {
@@ -2116,7 +2157,7 @@ async function siapkanObservasi() {
   const rad = (CU.radarFrames || []).slice(-13);
   const waktu = [...new Set(sat.concat(rad.map(f => f.time * 1000)))].sort((a, b) => a - b).filter(t => t >= Date.now() - 150 * 60000);
   sat.forEach(t => { const id = 'sat-' + t; map.addSource(id, { type: 'raster', tiles: [SAT_T(t, '{z}', '{x}', '{y}').replace('https://', 'satx://')], tileSize: 256, maxzoom: 9 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.sat ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, 'jangkar-sat'); CUW.obsLapis.push(id) });
-  rad.forEach(f => { const id = 'rad-' + f.time; map.addSource(id, { type: 'raster', tiles: [`${CU.radarHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`], tileSize: 256, maxzoom: 7 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.radar ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0 } }, 'jangkar-radar'); CUW.obsLapis.push(id) });
+  rad.forEach(f => { const id = 'rad-' + f.time; map.addSource(id, { type: 'raster', tiles: [`${CU.radarHost}${f.path}/256/{z}/{x}/{y}/2/0_0.png`.replace('https://', 'radx://')], tileSize: 256, maxzoom: 7 }); map.addLayer({ id, type: 'raster', source: id, layout: { visibility: CU.radar ? 'visible' : 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 0 }, 'raster-fade-duration': 0 } }, 'jangkar-radar'); CUW.obsLapis.push(id) });
   CUW.obs = waktu.map(t => { const s = sat.filter(v => v <= t).pop() || sat[0], r = rad.filter(v => v.time * 1000 <= t).pop() || rad[0]; return { t, sat: s ? 'sat-' + s : null, rad: r ? 'rad-' + r.time : null, satT: s, radT: r ? r.time * 1000 : null } });
   CUW.oi = Math.max(0, CUW.obs.length - 1); tampilObs(); obsUi();
   clearInterval(CUW.tick); CUW.tick = setInterval(() => { if (!CUW.main || view() !== 'cuaca' || !CUW.obs.length) return; CUW.oi = (CUW.oi + 1) % CUW.obs.length; tampilObs(); obsUi() }, 700);
@@ -2128,7 +2169,7 @@ function tampilObs() {
 function obsUi() {
   const o = CUW.obs[CUW.oi], s = $('#cu-obs'), t = $('#cu-obst'), b = $('#cu-main');
   if (s) { s.max = Math.max(0, CUW.obs.length - 1); s.value = CUW.oi } if (b) b.textContent = CUW.main ? '⏸' : '▶';
-  if (t) t.textContent = o ? `${jamDari(o.t)}${o.satT ? ' · sat ' + jamDari(o.satT) : ''}${o.radT ? ' · radar ' + jamDari(o.radT) : ''}` : 'nunggu data...';
+  if (t) t.textContent = o ? jamDari(o.t) + (CUW.oi === CUW.obs.length - 1 ? ' · terbaru' : '') : '…';
 }
 function renderModel() {
   const map = CUW.map; if (!map || !CUW.siap) return;
@@ -2201,7 +2242,7 @@ async function pasangPetaCuaca() {
   const wrap = $('#cu-wrap'); if (!wrap) return;
   if (!CUW.el) {
     CUW.el = document.createElement('div'); CUW.el.className = 'cu-map';
-    CUW.el.innerHTML = `<div class="cu-gl"></div><canvas class="cu-angin"></canvas><button type="button" class="trk-pas cu-btn-pas" data-cupas>⌖ Pas</button><span class="cu-attr">© OpenStreetMap · OpenFreeMap · NASA GIBS · RainViewer · Open-Meteo</span>`;
+    CUW.el.innerHTML = `<div class="cu-gl"></div><canvas class="cu-angin"></canvas>`;
   }
   wrap.append(CUW.el);
   if (CUW.map) { CUW.map.resize(); syncLapisan(); return }
@@ -2245,11 +2286,18 @@ function statusCuacaHtml() {
   const D = CU.data;
   return `${CU.gagal ? `<span class="trk-putus" style="margin:0">${esc(CU.gagal)}</span>` : ''}${D ? `<span class="redup">Prakiraan model diambil ${jamDari(D.t)} WIB</span>` : ''}`;
 }
+const LEG_RADAR = { nama: 'Radar', sat: 'dBZ', tick: [10, 20, 30, 40, 50, 60], skala: WARNA_DBZ };
+const LEG_SAT = { nama: 'Satelit', sat: '°C', tick: [0, -20, -40, -60, -80], warna: ['#8c8c8c', '#3fa9f5', '#43c35c', '#f2d43a', '#e0342b'] };
+function barHtml(L) {
+  const t = L.tick, grad = L.warna ? L.warna.map((w, i) => `${w} ${Math.round(i / (L.warna.length - 1) * 100)}%`).join(',') : t.map((v, i) => { const w = warnaSkala(L.skala, v); return `rgba(${w.slice(0, 3).map(Math.round).join(',')},${Math.max(.45, w[3])}) ${Math.round(i / (t.length - 1) * 100)}%` }).join(',');
+  return `<div class="cu-bar" style="background:linear-gradient(90deg,${grad})"><span>${L.sat}</span>${t.map(v => `<span>${v.toLocaleString('id-ID')}</span>`).join('')}</div>`;
+}
 function legendaHtml() {
-  const kw = CU_WARNA[CU.warna]; if (!kw || !kw.skala.length) return '';
-  const t = kw.tick, grad = t.map((v, i) => { const w = warnaSkala(kw.skala, v); return `rgba(${w.slice(0, 3).map(Math.round).join(',')},${Math.max(.35, w[3])}) ${Math.round(i / (t.length - 1) * 100)}%` }).join(',');
-  return `<div class="cu-leg2"><div class="baris"><b>${esc(kw.nama)}</b><span class="redup">${esc(kw.ket || '')}</span></div>
-    <div class="cu-bar" style="background:linear-gradient(90deg,${grad})"><span>${kw.sat}</span>${t.map(v => `<span>${v.toLocaleString('id-ID')}</span>`).join('')}</div></div>`;
+  const kw = CU_WARNA[CU.warna], out = [];
+  if (kw && kw.skala.length) out.push(barHtml(kw));
+  if (CU.radar) out.push(barHtml(LEG_RADAR));
+  else if (CU.sat && !out.length) out.push(barHtml(LEG_SAT));
+  return out.join('');
 }
 // file radial yang udah di-upload ke Windy (sekali aja, dipakai semua orang). Link tempelan user tetap bisa nimpa.
 const WINDY_UPLOAD = { KNO: '6b0db8555b392998b3ba47ef', DTB: '6b0db8955b392998b3ba47f0' };
@@ -2265,12 +2313,23 @@ H.cuaca = () => {
   const D = CU.data;
   return `<div class="tumpuk">
     <div class="baris"><div class="judul" style="flex:1"><span class="label">Satelit · radar · prakiraan · butuh internet</span><h1>Cuaca</h1></div><button type="button" class="chip" data-curefresh>↻ Muat ulang</button></div>
-    <section class="kartu tumpuk" style="gap:10px">
-      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Lapisan</span>${Object.entries(CU_WARNA).map(([k, v]) => `<button type="button" class="chip" data-cuwarna="${k}" aria-pressed="${CU.warna === k}">${v.nama}</button>`).join('')}</div>
-      <div class="baris" style="gap:6px"><span class="redup" style="font-size:12px;font-weight:600">Tampilkan</span>${[['sat', '🛰 Satelit'], ['radar', '☔ Radar'], ['angin', '〰 Partikel angin']].map(([k, n]) => `<button type="button" class="chip" data-cutog="${k}" aria-pressed="${!!CU[k]}">${n}</button>`).join('')}${['KNO', 'DTB'].map(rk => `<button type="button" class="chip" data-curad="${rk}" aria-pressed="${radialNyala(rk)}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${rk === 'KNO' ? '#FF5F5F' : '#5AD7FF'}"></i>Radial ${rk}</button>`).join('')}</div>
-      <div class="cu-wrap" id="cu-wrap"></div>
-      <div class="cu-player"><button type="button" class="cu-main" id="cu-main" data-cumain aria-label="Putar/jeda animasi">${CUW.main ? '⏸' : '▶'}</button><div><span class="label">Rekaman Satelit & Radar</span><input type="range" id="cu-obs" min="0" max="${Math.max(0, CUW.obs.length - 1)}" value="${CUW.oi}"></div><b class="mono" id="cu-obst"></b></div>
-      ${legendaHtml()}
+    <section class="kartu tumpuk cu-kartu" style="gap:10px">
+      <div class="cu-wrap" id="cu-wrap">
+        <div class="cu-ov">
+          <button type="button" class="cu-lapis" data-culapis aria-expanded="${!!U.cuMenu}"><small>Lapisan</small><b>${esc((CU_WARNA[CU.warna] || CU_WARNA.mati).nama)}</b><i>▾</i></button>
+          ${U.cuMenu ? `<div class="cu-menu" role="menu">${Object.entries(CU_WARNA).map(([k, v]) => `<button type="button" role="menuitemradio" data-cuwarna="${k}" aria-checked="${CU.warna === k}"><b>${v.nama}</b>${v.ket ? `<small>${esc(v.ket)}</small>` : ''}</button>`).join('')}</div>` : ''}
+          <div class="cu-sisi">
+            ${[['sat', '🛰', 'Satelit'], ['radar', '☔', 'Radar'], ['angin', '〰', 'Angin']].map(([k, ik, n]) => `<button type="button" data-cutog="${k}" aria-pressed="${!!CU[k]}" aria-label="${n}"><span>${ik}</span><small>${n}</small></button>`).join('')}
+            ${['KNO', 'DTB'].map(rk => `<button type="button" data-curad="${rk}" aria-pressed="${radialNyala(rk)}" aria-label="Radial ${rk}"><span style="color:${rk === 'KNO' ? '#FF5F5F' : '#5AD7FF'}">◎</span><small>${rk}</small></button>`).join('')}
+            <button type="button" data-cupas aria-label="Balik ke base"><span>⌖</span><small>Pas</small></button>
+          </div>
+          <div class="cu-bawah">
+            <div class="cu-player"><button type="button" class="cu-main" id="cu-main" data-cumain aria-label="Putar/jeda rekaman satelit & radar">${CUW.main ? '⏸' : '▶'}</button><input type="range" id="cu-obs" min="0" max="${Math.max(0, CUW.obs.length - 1)}" value="${CUW.oi}" aria-label="Waktu rekaman satelit & radar"><b class="mono" id="cu-obst"></b></div>
+            ${legendaHtml()}
+          </div>
+          <button type="button" class="trk-info cu-i" data-cuinfo aria-label="Sumber data">i</button><span class="trk-atr cu-atr2" id="cu-atr" hidden>© OpenStreetMap · OpenFreeMap · NASA GIBS (Himawari) · RainViewer · Open-Meteo</span>
+        </div>
+      </div>
       ${D ? `<div class="cu-jam"><span class="redup">Prakiraan<br><small>lapisan & angin</small></span><input type="range" id="cu-jam" min="0" max="${D.jam.length - 1}" value="${CU.jam}"><b class="mono" id="cu-jamt">${D.jam[CU.jam].slice(11, 16)} (+${CU.jam}j)</b></div>
       <p class="redup" style="font-size:11.5px;margin-top:-4px">${CU.warna === 'mati' && !CU.angin ? 'Pilih salah satu lapisan (mis. Hujan atau Indeks CAPE) atau nyalain Partikel angin, baru slider ini kelihatan efeknya.' : 'Geser buat lihat perkiraan beberapa jam ke depan. Satelit & Radar ga ikut berubah karena itu rekaman yang udah terjadi.'}</p>` : ''}
       <div id="cu-status" class="cu-status">${statusCuacaHtml()}</div>
@@ -2387,7 +2446,8 @@ document.addEventListener('click', async e => {
   if ('lapsalin' in d) { salinTeks(teksLaporan()).then(() => {}); return }
   if ('lapbagi' in d) { const t = teksLaporan(); try { if (navigator.share) { await navigator.share({ text: t }); return } } catch (er) { if (er && er.name === 'AbortError') return } location.href = 'https://wa.me/?text=' + encodeURIComponent(t); return }
   if (d.rekaptab) { U.rekapTab = d.rekaptab; if (view() !== 'rekap') location.hash = 'rekap'; else render(); return }
-  if (d.cuwarna) { CU.warna = d.cuwarna; simpanCU(); render(); return }
+  if (d.cuwarna) { CU.warna = d.cuwarna; U.cuMenu = false; simpanCU(); render(); return }
+  if ('culapis' in d) { U.cuMenu = !U.cuMenu; render(); return }
   if (d.cutog) { CU[d.cutog] = !CU[d.cutog]; simpanCU(); render(); return }
   if ('cupas' in d) { const B = BASE_OMC[baseRadial() || 'KNO']; if (CUW.map) CUW.map.flyTo({ center: [B.lon, B.lat], zoom: 5.6 }); return }
   if ('cuarea' in d) { muatAreaIni(); return }
@@ -2505,7 +2565,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-080010';
+const VERSI = '20261201-080713';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
