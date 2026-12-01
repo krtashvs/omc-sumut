@@ -543,6 +543,7 @@ H.kalender = () => {
   const daSel = proj && c.dihitung(U.sel), aSel = c.absen.get(U.sel);
   const nilai = Math.round(mS * c.cfg.fhRate / 60) + (daSel ? c.cfg.dailyRate : 0);
   return `<div class="tumpuk">
+    <a class="btn garis penuh" href="#terbang" data-terbangdi="${c.t}">✍️ Catat sortie / block time${SW ? ' · stopwatch jalan' : ''}</a>
     <section class="kartu">
       <div class="bulan"><h2>${esc(namaB)}</h2><button class="ikon" type="button" data-bulan="-1" aria-label="Bulan sebelumnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ikon" type="button" data-bulan="1" aria-label="Bulan berikutnya"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="kal">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<span class="hd">${h}</span>`).join('')}${sel}</div>
@@ -578,7 +579,7 @@ H.terbang = () => {
       <button type="button" class="tbl ${SW ? 'jalan' : ''}" data-sw>${SW ? `BLOCK ON<small>ketuk pas parkir</small>` : `BLOCK OFF<small>ketuk pas mulai jalan</small>`}</button>
       <p class="redup" style="text-align:center;font-size:12px;margin-top:12px">${SW ? `Mulai ${jamDari(SW.t0)}. Tetap jalan walau HP dikunci atau ga ada sinyal.` : 'Stopwatch pakai jam HP, jadi aman tanpa sinyal. Buka aplikasinya sebelum block off.'}</p>`;
   return `<div class="tumpuk">
-    <div class="baris"><a class="chip" href="#track">← Track</a></div>
+    <div class="baris"><a class="chip" href="#kalender">← Kalender</a></div>
     <div class="judul"><span class="label">Catat sortie manual · block time</span><h1>${SW ? 'Lagi terbang' : 'Terbang hari ini?'}</h1></div>
     <section class="kartu">${sw}</section>
     <div class="atau">atau isi manual</div>
@@ -1589,7 +1590,6 @@ function catatDariTrack(jenis) {
 H.track = () => {
   const ada = TRK.pts.length > 0, adaUdara = ada && !TRK.aktif && trackStat().naik;
   return `<div class="tumpuk">
-    <div class="baris"><span class="spasi"></span><a class="chip" href="#terbang">✍️ Catat sortie manual / block time</a></div>
     <div class="judul"><span class="label">Track GPS</span><h1>${TRK.jeda ? 'Track dijeda' : TRK.aktif ? 'Lagi ngerekam jalur' : ada ? 'Track terakhir' : 'Rekam jalur terbang'}</h1></div>
     <section class="kartu gpsbar" id="gps">${gpsHtml()}</section>
     <section class="kartu tumpuk" style="gap:12px">
@@ -2368,7 +2368,7 @@ function render(gulir) {
   const fokus = document.activeElement && document.activeElement.id;
   try { hal.innerHTML = H[v]() }
   catch (e) { console.error(e); hal.innerHTML = `<div class="tumpuk"><div class="judul"><span class="label">Ada yang error</span><h1>Halaman ini gagal kebuka</h1></div><div class="kartu tumpuk" style="gap:10px"><p class="redup" style="font-size:13px">Data lu aman. Coba buka halaman lain, atau tutup lalu buka lagi aplikasinya. Kalau masih, screenshot ini & kirim ke yang bikin.</p><pre class="lap-teks" style="max-height:120px">${esc(String(e && e.message || e))}</pre><a class="btn garis" href="#beranda">Ke Beranda</a></div></div>` }
-  const tabAktif = { terbang: 'track', transfer: 'rekap', laporan: 'track' }[v] || v;
+  const tabAktif = { terbang: 'kalender', transfer: 'rekap', laporan: 'track' }[v] || v;
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === tabAktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
   if (v === 'atur') $('#ke-atur').setAttribute('aria-current', 'page'); else $('#ke-atur').removeAttribute('aria-current');
   if (v === 'kamera') $('#ke-kamera').setAttribute('aria-current', 'page'); else $('#ke-kamera').removeAttribute('aria-current');
@@ -2565,7 +2565,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-080749';
+const VERSI = '20261201-083955';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
