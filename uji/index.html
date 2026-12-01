@@ -28,7 +28,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Geist+Mono:wght@500;700&family=Roboto:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Geist+Mono:wght@500;700&family=Roboto:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@400;500;600;700;800&display=swap">
 <style>
 /* Tracker flight scientist, gaya aurora malam (sengaja gelap saja).
    Tata letak: satu kolom aplikasi + tab bar bawah. Beranda = cincin orbit, Kalender = peta panas,
@@ -368,6 +368,142 @@ video.hasilfoto { background: #000; max-height: 70vh }
 .offline-bar span { font-size: 11.5px; color: var(--redup) }
 .versi-baru { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: grid; gap: 1px; padding: 10px 20px; border-radius: 16px; background: var(--terang); color: var(--bg); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 14px; white-space: nowrap }
 .versi-baru span { font-size: 12px; opacity: .75 }
+
+/* ===== tema prototipe: Sheet (peta penuh + panel bawah) & Timeline (kartu penerbangan) ===== */
+body[data-tema="sheet"] { --bg: #000; --panel: #161619; --panel-2: #2A2A2F; --garis: #2C2C31; --ink: #F5F5F7; --redup: #A1A1A8; --redup-2: #8E8E96; --terang: #F5F5F7; --mint: #C6F432; --mint-t: #E4FF8F; --ungu: #0A84FF; --ungu-t: #9CCBFF; --biru: #0A84FF; --merah: #FF453A; --aksen-ink: #0E0F0A; --f: 'Inter', system-ui, sans-serif; --mono: 'Inter', system-ui, sans-serif }
+body[data-tema="timeline"] { --bg: #0A0E14; --panel: #121823; --panel-2: #1A2230; --garis: #1E2735; --ink: #EEF2F7; --redup: #9AA6B8; --redup-2: #7D8A9C; --terang: #EEF2F7; --mint: #4DA3FF; --mint-t: #A8D1FF; --ungu: #4DA3FF; --ungu-t: #A8D1FF; --biru: #4DA3FF; --merah: #FF6B6B; --amber: #FFB547; --aksen-ink: #06121F; --f: 'Inter Tight', system-ui, sans-serif; --mono: 'Inter Tight', system-ui, sans-serif }
+body[data-tema="sheet"], body[data-tema="timeline"] { font-variant-numeric: tabular-nums }
+body[data-tema="sheet"] .latar, body[data-tema="timeline"] .latar { display: none }
+body[data-tema="sheet"] .kartu, body[data-tema="timeline"] .kartu { background: var(--panel); border-color: var(--garis); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 20px }
+body[data-tema="sheet"] .label, body[data-tema="timeline"] .label { font: 600 11.5px var(--f); letter-spacing: .04em; color: var(--redup-2) }
+body[data-tema="sheet"] .judul h1, body[data-tema="timeline"] .judul h1 { font-weight: 800; letter-spacing: -.025em }
+body[data-tema="sheet"] .btn.mint, body[data-tema="timeline"] .btn.mint { background: var(--mint); color: var(--aksen-ink) }
+body[data-tema="sheet"] .btn.utama, body[data-tema="timeline"] .btn.utama { background: var(--ink); color: var(--bg) }
+body[data-tema="sheet"] .btn.garis, body[data-tema="timeline"] .btn.garis { border-color: var(--garis); background: var(--panel) }
+body[data-tema="sheet"] .btn.merah, body[data-tema="timeline"] .btn.merah { background: var(--merah) }
+body[data-tema="sheet"] .grad, body[data-tema="timeline"] .grad { background: none; color: var(--ink) }
+body[data-tema="sheet"] .chip, body[data-tema="timeline"] .chip { border-color: var(--garis); background: var(--panel) }
+body[data-tema="sheet"] .chip[aria-pressed="true"], body[data-tema="timeline"] .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+body[data-tema="sheet"] input.in, body[data-tema="sheet"] textarea.in, body[data-tema="sheet"] select.in, body[data-tema="timeline"] input.in, body[data-tema="timeline"] textarea.in, body[data-tema="timeline"] select.in { background: var(--panel); border-color: var(--garis) }
+body[data-tema="sheet"] .radial-box, body[data-tema="timeline"] .radial-box, body[data-tema="sheet"] .duit, body[data-tema="timeline"] .duit, body[data-tema="sheet"] .catat, body[data-tema="timeline"] .catat, body[data-tema="sheet"] .caption-box, body[data-tema="timeline"] .caption-box { background: var(--panel); border-color: var(--garis) }
+body[data-tema="sheet"] .tstat, body[data-tema="sheet"] .stat, body[data-tema="timeline"] .tstat, body[data-tema="timeline"] .stat { background: var(--panel); border-color: var(--garis) }
+body[data-tema="sheet"] .item, body[data-tema="timeline"] .item { background: var(--panel); border-color: var(--garis) }
+body[data-tema="sheet"] .item .no, body[data-tema="timeline"] .item .no { background: var(--panel-2); color: var(--ink) }
+body[data-tema="sheet"] .hariini.perlu, body[data-tema="timeline"] .hariini.perlu { border-color: var(--mint); box-shadow: none }
+body[data-tema="sheet"] .denyut, body[data-tema="timeline"] .denyut { background: var(--merah); animation: none }
+body[data-tema="sheet"] .c.l3, body[data-tema="timeline"] .c.l3 { box-shadow: none }
+body[data-tema="sheet"] .toast, body[data-tema="timeline"] .toast { background: var(--ink); color: var(--bg) }
+body[data-tema="sheet"] .tbl, body[data-tema="timeline"] .tbl { background: var(--mint); color: var(--aksen-ink); box-shadow: none }
+body[data-tema="sheet"] .tbl.jalan, body[data-tema="timeline"] .tbl.jalan { background: var(--merah); color: #fff; box-shadow: none }
+body[data-tema="sheet"] .tabbar { background: rgba(12,12,14,.94); border-color: #232327 }
+body[data-tema="timeline"] .tabbar { background: rgba(10,14,20,.95); border-color: var(--garis) }
+body[data-tema="sheet"] .tabbar a[aria-current="page"], body[data-tema="timeline"] .tabbar a[aria-current="page"] { color: var(--mint) }
+body[data-tema="sheet"] .tabbar a.tengah .bul, body[data-tema="timeline"] .tabbar a.tengah .bul { width: auto; height: auto; margin: 0; background: none; box-shadow: none; color: inherit; animation: none }
+body[data-tema="sheet"] .tabbar a.tengah.jalan, body[data-tema="timeline"] .tabbar a.tengah.jalan { color: var(--merah) }
+body[data-tema="sheet"] .ikon.rek::after, body[data-tema="timeline"] .ikon.rek::after { box-shadow: none }
+body.fokus .atas, body.fokus .tabbar { display: none }
+body.fokus .wrap { padding-bottom: 0 }
+/* ikon garis */
+.ik { width: 1em; height: 1em; flex: none; vertical-align: -.15em }
+/* --- Sheet: track --- */
+.sh-petawrap { position: fixed; inset: 0; z-index: 0 }
+.sh-petawrap .trk-peta { height: 100%; border-radius: 0; border: 0; background: #0b0b0d }
+.sh-petawrap .trk-pas { top: calc(env(safe-area-inset-top, 0px) + 112px); right: 12px; padding: 9px 13px; background: rgba(18,18,20,.9); border-color: #2C2C31 }
+.sh-petawrap .trk-info { top: calc(env(safe-area-inset-top, 0px) + 160px); right: 22px; bottom: auto }
+.sh-petawrap .trk-atr { top: calc(env(safe-area-inset-top, 0px) + 158px); bottom: auto; right: 50px }
+.sh-atas { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none }
+.sh-atas > * { pointer-events: auto }
+.sh-bul { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(18,18,20,.9); color: #F5F5F7; font-size: 20px; text-decoration: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px) }
+.sh-pill { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 10px; border-radius: 19px; background: rgba(18,18,20,.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-weight: 700; font-size: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.4) }
+.sh-pill i { width: 16px; height: 16px; border-radius: 50%; background: #FF453A; box-shadow: 0 0 0 4px rgba(255,69,58,.25) }
+.sh-pill.jeda i { background: #FFD60A; box-shadow: 0 0 0 4px rgba(255,214,10,.25) }
+.sh-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; max-width: 560px; margin: 0 auto; max-height: 58vh; overflow-y: auto; overscroll-behavior: contain; background: rgba(22,22,25,.97); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 28px 28px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.5); padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px }
+.sh-grab { width: 38px; height: 5px; border-radius: 3px; background: #48484E; margin: 8px auto 0 }
+.sh-rad { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px }
+.sh-rad small { font-size: 13px; font-weight: 600; color: var(--redup-2) }
+.sh-rad b { display: block; font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; white-space: nowrap }
+.sh-rad b i { font-style: normal; color: #5C5C63; font-weight: 500 } .sh-rad b em { font-style: normal; font-size: 19px; color: var(--redup-2) }
+.sh-rad .ka { text-align: right; padding-bottom: 5px }
+.sh-met { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.sh-met div { padding: 0 10px; border-left: 1px solid var(--garis); min-width: 0 } .sh-met div:first-child { border-left: 0; padding-left: 0 }
+.sh-met small { display: block; font-size: 11px; font-weight: 600; color: var(--redup-2); letter-spacing: .02em; white-space: nowrap }
+.sh-met b { display: block; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .sh-met b em { font-style: normal; font-size: 11.5px; color: var(--redup-2); font-weight: 600 }
+.sh-qa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 12px; border-top: 1px solid var(--garis) }
+.sh-qa button { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 600 }
+.sh-qa button span { width: 52px; height: 52px; border-radius: 50%; background: var(--panel-2); display: grid; place-items: center; font-size: 22px }
+.sh-aksi { display: grid; grid-template-columns: 1fr 54px 1fr; gap: 10px }
+.sh-aksi button { height: 54px; border-radius: 16px; background: var(--panel-2); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px }
+.sh-aksi .stop { background: #FF453A; color: #fff }
+.sh-aksi .ik { font-size: 20px }
+.sh-sub { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--redup-2) }
+/* --- Sheet: beranda & log --- */
+.sh-judul { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.sh-judul h1 { font-size: 34px; font-weight: 800; letter-spacing: -.025em }
+.sh-chip { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--panel); display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--mint); white-space: nowrap }
+.sh-list { background: var(--panel); border-radius: 20px; overflow: hidden }
+.sh-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; position: relative }
+.sh-row + .sh-row::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; height: 1px; background: var(--garis) }
+.sh-ik { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: 18px }
+.sh-row b { display: block; font-size: 15px; font-weight: 600 } .sh-row small { font-size: 13px; color: var(--redup-2) }
+.sh-row .kn { font-size: 15px; font-weight: 600; color: var(--redup-2); text-align: right; white-space: nowrap }
+.sh-total { display: flex; justify-content: space-between; padding: 14px 16px; font-weight: 700; font-size: 15px; border-top: 1px solid var(--garis) }
+.sh-mulai { display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 18px; background: var(--mint); color: var(--aksen-ink); font-weight: 800; font-size: 17px; text-decoration: none }
+.sh-sortie { background: var(--panel); border-radius: 22px; overflow: hidden }
+.sh-sortie svg { display: block; width: 100%; height: 130px; background: #0E0E10 }
+.sh-sortie .sh-met { padding: 14px 16px }
+.sh-bagian { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--redup-2); padding: 0 4px }
+.sh-bagian button, .sh-bagian a { color: var(--mint); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; text-decoration: none }
+body[data-tema="sheet"] .tanda-list .ev, body[data-tema="timeline"] .tanda-list .ev { background: none; padding: 0 }
+body[data-tema="sheet"] .tanda-list .ev-isi b, body[data-tema="timeline"] .tanda-list .ev-isi b { display: block; width: auto; height: auto; border-radius: 0; background: none; color: inherit; font-size: 15px; font-weight: 600; text-align: left }
+body[data-tema="sheet"] .tanda-list .th-ev > div, body[data-tema="timeline"] .tanda-list .th-ev > div { padding: 0; background: none; border-radius: 0 }
+body[data-tema="sheet"] .tanda-list span:last-child, body[data-tema="timeline"] .tanda-list span:last-child { text-align: left }
+.th-ev { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center; padding: 8px 0 !important; border-radius: 0 !important; border-top: 1px solid var(--garis) }
+.th-ev .ev-isi b { display: block; font-size: 15px; font-weight: 600 } .th-ev .ev-isi small { font-size: 13px; color: var(--redup-2) }
+.th-ev .sh-ik { width: 30px; height: 30px; border-radius: 8px; font-size: 16px }
+/* --- Timeline --- */
+.tl-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 4px }
+.tl-head h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em }
+.tl-head a { color: var(--mint); text-decoration: none; font-weight: 600; font-size: 15px }
+.tl-status { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px; background: #3A2A0A; color: var(--amber); font-size: 13px; font-weight: 700; white-space: nowrap }
+.tl-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.tl-status.darat { background: var(--panel-2); color: var(--redup) } .tl-status.jeda { background: #2A2A12; color: #FFD60A }
+.tl-kartu { padding: 16px; border-radius: 22px; background: var(--panel); border: 1px solid var(--garis); display: grid; gap: 12px }
+.tl-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px }
+.tl-top b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap }
+.tl-top small { font-size: 13px; color: var(--redup-2) } .tl-top small b { display: inline; font-size: 13px; color: var(--ink); font-weight: 600; letter-spacing: 0 }
+.tl-top .ka { text-align: right }
+.tl-bar { position: relative; height: 22px }
+.tl-bar > i { position: absolute; left: 0; right: 0; top: 10px; height: 3px; border-radius: 2px; background: #243044 }
+.tl-bar > em { position: absolute; top: 10px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--mint), var(--amber)) }
+.tl-bar > s { position: absolute; top: 7px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; border: 2px solid var(--panel); text-decoration: none }
+.tl-bar > u { position: absolute; top: 0; right: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; color: var(--amber); font-size: 15px; text-decoration: none }
+.tl-bawah { display: flex; justify-content: space-between; font-size: 13px; color: var(--redup-2) } .tl-bawah b { color: var(--ink); font-weight: 700 }
+.tl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.tl-tile { padding: 10px 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--garis); min-width: 0 }
+.tl-tile small { display: block; font-size: 12px; color: var(--redup-2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.tl-tile b { display: block; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .tl-tile b em { font-style: normal; font-size: 12px; color: var(--redup-2) }
+.tl-tile.kecil b { font-size: 15px }
+.tl-qa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.tl-qa button { height: 48px; border-radius: 14px; background: var(--panel); border: 1px solid var(--garis); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 700 }
+.tl-peta .trk-peta { height: 190px; border-radius: 18px; border-color: var(--garis) }
+.tl-aksi { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(10,14,20,0), #0A0E14 30%) }
+.tl-aksi button { height: 54px; border-radius: 16px; background: var(--panel); border: 1px solid #2A3547; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px }
+.tl-aksi .stop { background: #2A1215; border-color: #5A2128; color: var(--merah); font-weight: 800 }
+.tl-aksi .utama { background: var(--mint); border-color: var(--mint); color: var(--aksen-ink); font-weight: 800 }
+.tl-ruang { height: 84px }
+.tl-ev { display: grid !important; grid-template-columns: 44px 14px minmax(0, 1fr) auto !important; gap: 10px !important; align-items: start; padding: 8px 0 !important; border-radius: 0 !important; position: relative }
+.tl-ev .jam { font-size: 13px; color: var(--redup-2); font-weight: 600; padding-top: 1px }
+.tl-ev .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; box-shadow: 0 0 0 3px var(--bg); position: relative; z-index: 1 }
+.tl-ev .ev-isi b { display: block; font-size: 15px; font-weight: 600 } .tl-ev .ev-isi small { font-size: 13px; color: var(--redup-2) }
+body[data-tema="timeline"] .tanda-list { position: relative }
+body[data-tema="timeline"] .tanda-list.tl-garis::before { content: ""; position: absolute; left: 62px; top: 14px; bottom: 14px; width: 2px; background: var(--garis) }
+.tl-judul { padding-top: 6px } .tl-judul small { font-size: 13px; color: var(--redup-2); font-weight: 600; letter-spacing: .02em }
+.tl-judul h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px } .tl-judul h1 span { color: var(--redup-2) }
+.tl-gbar { height: 6px; border-radius: 3px; background: #243044; overflow: hidden } .tl-gbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--mint), var(--amber)) }
+.tema-pilih { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.tema-pilih button { padding: 12px 8px; border-radius: 14px; border: 1px solid var(--garis); background: var(--panel); display: grid; gap: 4px; justify-items: center; font-weight: 700; font-size: 13px }
+.tema-pilih button[aria-pressed="true"] { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint) }
+.tema-pilih i { width: 100%; height: 34px; border-radius: 8px }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
 </style>
 
@@ -437,6 +573,14 @@ let SW = ls.get('omc-sw', null);            // stopwatch block time yang lagi ja
 const now0 = hariIni();
 const U = { orbit: null, sel: now0, bulan: now0.slice(0, 7), fDate: now0, h: 2, m: 0, note: '', hasil: null, amt: 0, pDate: now0, pComp: 'fh', pNote: '', hz: null, calc: 150, rp2: '', sJam: 10, sHari: 7, ubah: null, ubahM: 0, pulih: '', tampil: {}, kCat: '', gps: null, gpsErr: '', foto: null };
 document.body.classList.toggle('tutup', !!ls.get('omc-tutup', false));
+const TEMA_OK = ['klasik', 'sheet', 'timeline'];
+let TEMA = (() => { let t = null; try { t = new URLSearchParams(location.search).get('tema') } catch (e) {} if (TEMA_OK.includes(t)) { ls.set('omc-tema', t); return t } const x = ls.get('omc-tema', 'klasik'); return TEMA_OK.includes(x) ? x : 'klasik' })();
+document.body.dataset.tema = TEMA;
+const IKP = { angin: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>', suhu: '<path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z"/><path d="M12 9v6"/>', awan: '<path d="M17.5 19H8a5 5 0 1 1 .9-9.9A6 6 0 0 1 20 11.5a3.75 3.75 0 0 1-2.5 7.5z"/>', catatan: '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/>', hujan: '<path d="M17.5 15H8a5 5 0 1 1 .9-9.9A6 6 0 0 1 20 7.5 3.75 3.75 0 0 1 17.5 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>', pin: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>', jeda: '<path d="M9 6v12M15 6v12"/>', lanjut: '<path d="M8 5l11 7-11 7z"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>', kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', kiri: '<path d="M15 5l-7 7 7 7"/>', pesawat: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor" stroke="none"/>', arah: '<path d="M3 11l18-8-8 18-2-8z"/>', cek: '<path d="M5 12l5 5 9-10"/>', mata: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', unduh: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>' };
+const ik = (n, w = 2) => `<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKP[n] || ''}</svg>`;
+const WARNA_LOG = { angin: '#0A84FF', suhu: '#FF9F0A', awan: '#BF5AF2', hujan: '#64D2FF', catatan: '#30D158', tanda: '#FFD23F' };
+const WARNA_TRK = () => TEMA === 'sheet' ? '#C6F432' : TEMA === 'timeline' ? '#FFB547' : '#2DE2B4';
+function setTema(t) { if (!TEMA_OK.includes(t)) return; TEMA = t; ls.set('omc-tema', t); document.body.dataset.tema = t; render() }
 
 /* ---------- suara & toast ---------- */
 let AC = null;
@@ -522,6 +666,8 @@ const swKartu = () => SW ? `<a class="kartu hariini" href="#terbang" style="text
 
 const pengingatBackup = c => { if (D.mode !== 'lokal' || !semuaEntri().length) return ''; const t = ls.get('omc-backup-t', 0); if (Date.now() - t < 3 * 86400000) return ''; return `<div class="kartu hariini perlu"><div><span class="label">Backup data</span><b>${t ? 'Udah ' + Math.floor((Date.now() - t) / 86400000) + ' hari belum backup' : 'Belum pernah backup'}</b><small class="redup">Simpan file backup ke Files biar data aman kalau HP penuh atau aplikasi kereset.</small></div><button type="button" class="btn mint" data-cadfile>Backup</button></div>` };
 H.beranda = () => {
+  if (TEMA === 'sheet') return shBeranda();
+  if (TEMA === 'timeline') return tlBeranda();
   const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
   const R = [104, 80, 56], ks = ['fh', 'daily', 'transport'];
   const pr = k => c.hak[k] ? Math.min(1, c.bayar[k] / c.hak[k]) : 0;
@@ -539,6 +685,7 @@ H.beranda = () => {
     </section>
     <div class="tiga"><div class="stat"><small>Total hak</small><b class="uang angka">${jt(c.hakT)}</b></div><div class="stat"><small>Udah cair</small><b class="uang angka" style="color:var(--mint-t)">${jt(c.bayarT)}</b></div><div class="stat"><small>Jam terbang</small><b class="angka">${dur(c.menit)}</b></div></div>
     ${kartuHariIni(c, nIni, mIni)}
+    ${pengingatBackup(c)}
   </div>`;
 };
 function kartuHariIni(c, nIni, mIni) {
@@ -675,6 +822,9 @@ H.atur = () => {
   const lokal = D.mode === 'lokal';
   return `<div class="tumpuk">
     <div class="judul"><span class="label">Pengaturan</span><h1>${cfgAktif() ? 'Proyek lu' : 'Selamat datang'}</h1></div>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Tampilan (prototipe)</span>
+      <div class="tema-pilih">${[['klasik', 'Klasik', 'linear-gradient(135deg,#2DE2B4,#7B5CFF)'], ['sheet', 'Sheet', 'linear-gradient(#161619 60%,#C6F432 60%)'], ['timeline', 'Timeline', 'linear-gradient(90deg,#4DA3FF,#FFB547)']].map(([k, n, bg]) => `<button type="button" data-tema="${k}" aria-pressed="${TEMA === k}"><i style="background:${bg}"></i>${n}</button>`).join('')}</div>
+      <p class="redup" style="font-size:12px">Datanya sama, cuma tampilannya yang beda. Sheet: peta penuh + panel bawah pas track. Timeline: sortie kayak kartu penerbangan.</p></section>
     ${!cfgAktif() ? `<section class="kartu"><p>Ini tracker pribadi buat flight scientist OMC: flight hour, daily allowance, transport, dan transfer yang udah cair. Isi tanggal mulai proyek, cek tarifnya, terus simpan.</p>${lokal ? '<p class="redup" style="margin-top:8px;font-size:12.5px">Data lu disimpen di HP ini aja, ga ada orang lain yang bisa lihat.</p>' : ''}</section>` : ''}
     <section class="kartu tumpuk" style="gap:12px">
       <div class="dua"><label class="isi">Mulai proyek<input class="in" type="date" id="c-start" value="${esc(g.startDate || '')}"></label><label class="isi">Selesai<input class="in" type="date" id="c-end" value="${esc(g.endDate || '')}"></label></div>
@@ -1401,10 +1551,11 @@ function gambarTrack() {
   if (RB && semua.length) semua.push([RB.lat, RB.lon]);
   if (!semua.length) { c.fillStyle = 'rgba(255,255,255,.45)'; c.font = '13px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(TRK.aktif ? 'Nunggu titik GPS...' : 'Jalur bakal muncul di sini', W / 2, Hh / 2); return }
   let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const p of semua) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]) }
+  const padB = TEMA === 'sheet' && TRK.aktif ? (($('.sh-sheet') || {}).offsetHeight || 0) : 0;
   // tampilan peta: otomatis pas sama jalur, atau sesuai cubit/geser user
   if (!PETA.manual) {
-    let z = 17; while (z > 2) { const a = merc(la1, lo0, z), b = merc(la0, lo1, z); if (b[0] - a[0] <= W - 40 && b[1] - a[1] <= Hh - 40) break; z-- }
-    const tl = merc(la1, lo0, 0), br = merc(la0, lo1, 0); PETA.z = z; PETA.cx = (tl[0] + br[0]) / 2; PETA.cy = (tl[1] + br[1]) / 2;
+    let z = 17; while (z > 2) { const a = merc(la1, lo0, z), b = merc(la0, lo1, z); if (b[0] - a[0] <= W - 40 && b[1] - a[1] <= Hh - padB - 60) break; z-- }
+    const tl = merc(la1, lo0, 0), br = merc(la0, lo1, 0); PETA.z = z; PETA.cx = (tl[0] + br[0]) / 2; PETA.cy = (tl[1] + br[1]) / 2 + (padB / 2 - (padB ? 20 : 0)) / 2 ** z;
   }
   const z = PETA.z, sk = 2 ** z, cx = PETA.cx * sk, cy = PETA.cy * sk;
   const XY = (la, lo) => { const m = merc(la, lo, 0); return [W / 2 + m[0] * sk - cx, Hh / 2 + m[1] * sk - cy] };
@@ -1431,13 +1582,13 @@ function gambarTrack() {
   // skala
   const mPerPx = 156543.03 * Math.cos((la0 + la1) / 2 * Math.PI / 180) / sk;
   const km = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100].find(v => v * 1000 / mPerPx > 50) || 100, px = km * 1000 / mPerPx;
-  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(12, Hh - 12); c.lineTo(12 + px, Hh - 12); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.65)'; c.font = '10px ui-monospace, monospace'; c.textAlign = 'left'; c.fillText((km < 1 ? km * 1000 + ' m' : km + ' km'), 12, Hh - 17);
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(12, Hh - 12 - padB); c.lineTo(12 + px, Hh - 12 - padB); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.65)'; c.font = '10px ui-monospace, monospace'; c.textAlign = 'left'; c.fillText((km < 1 ? km * 1000 + ' m' : km + ' km'), 12, Hh - 17 - padB);
   c.lineJoin = c.lineCap = 'round'; c.lineWidth = 2.6;
   for (let i = 1; i < P.length; i++) {
     const awalSeg = TRK.seg.includes(i);
     const loncat = awalSeg || (P[i][3] - P[i - 1][3] > 30000 && jarakM({ lat: P[i][0], lon: P[i][1] }, { lat: P[i - 1][0], lon: P[i - 1][1] }) > 300);
-    c.setLineDash(loncat ? [5, 6] : []); c.strokeStyle = awalSeg ? 'rgba(255,255,255,.35)' : loncat ? 'rgba(255,107,122,.85)' : '#2DE2B4';
+    c.setLineDash(loncat ? [5, 6] : []); c.strokeStyle = awalSeg ? 'rgba(255,255,255,.35)' : loncat ? 'rgba(255,107,122,.85)' : WARNA_TRK();
     const a = XY(P[i - 1][0], P[i - 1][1]), b = XY(P[i][0], P[i][1]);
     c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
   }
@@ -1593,7 +1744,143 @@ async function simpanGambarTrack() {
   const a = document.createElement('a'); a.href = g.url; a.download = g.nama; document.body.append(a); a.click(); a.remove();
 }
 async function salinTeks(t) { try { await navigator.clipboard.writeText(t); toast('Disalin') } catch (e) { toast('Ga bisa nyalin otomatis, tahan teksnya terus Salin') } }
+const jamL = s => { s = Math.round(s); return `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` };
+const posisiTrk = () => { const g = gpsSegar(); return g && (TRK.aktif || !TRK.pts.length) ? g : TRK.pts.length ? { lat: TRK.pts[TRK.pts.length - 1][0], lon: TRK.pts[TRK.pts.length - 1][1] } : g };
+const radTeks = rd => rd ? `${String(Math.round(rd.brg) % 360).padStart(3, '0')}°` : '–';
+const nmTeks = rd => rd ? (rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(rd.nm < 100 ? 1 : 0)) : '–';
+const ktDari = g => g && g.spd != null ? Math.round(g.spd * 1.94384) : null;
+const suhuSkr = () => { const g = gpsSegar(); return g && g.alt != null ? suhuPerkiraan(g.lat, g.lon, g.alt) : null };
+const oatAkhir = () => { const su = TRK.suhu || []; return su.length ? su.reduce((a, b) => (b.t || 0) > (a.t || 0) ? b : a) : null };
+function shAtas() {
+  const st = trackStat();
+  return `<div class="sh-atas"><a class="sh-bul" href="#beranda" aria-label="Ke beranda">${ik('kiri', 2.4)}</a><span class="sh-pill${TRK.jeda ? ' jeda' : ''}"><i></i><span>${jamL(st.lama)}</span><span style="color:var(--redup-2)">·</span>S${TRK.s}${TRK.bahan ? ' ' + esc(TRK.bahan) : ''}</span><a class="sh-bul" href="#kamera" aria-label="Kamera">${ik('kamera', 2)}</a></div>`;
+}
+function shRadial() {
+  const g = gpsSegar(), rd = radialDari(posisiTrk()), st = trackStat(), sv = suhuSkr(), kt = ktDari(g), oa = oatAkhir();
+  const alt = g && g.alt != null ? ftAlt(g.alt).toLocaleString('id-ID') : '–';
+  return `<div class="sh-grab"></div>
+    ${g ? '' : `<div class="sh-sub" style="color:#FFD60A">${U.gpsErr ? 'GPS ga aktif: ' + esc(U.gpsErr) : 'Nyari sinyal GPS...'}</div>`}
+    <div class="sh-rad"><div><small>${rd ? `Dari ${esc(BASE_OMC[rd.base].nama)} (${rd.base})` : 'Radial mati · pilih base di Pengaturan'}</small><b>${radTeks(rd)} <i>/</i> ${nmTeks(rd)}<em> NM</em></b></div><div class="ka"><small>${rd ? (rd.nm * 1.852).toFixed(1).replace('.', ',') + ' km dari base' : ''}${oa ? `<br>OAT ${suhuTeks(oa.c)}°C · ${jamDari(oa.t)}` : ''}</small></div></div>
+    <div class="sh-met"><div><small>${TRK.kalib && TRK.kalib.k ? 'ALT' : 'ALT GPS'}</small><b>${alt}<em> ft</em></b></div><div><small>GS</small><b>${kt == null ? '–' : kt}<em> kt</em></b></div><div><small>SUHU ≈</small><b>${sv == null ? '–' : suhuTeks(Math.round(sv)) + '°'}<em> C</em></b></div><div><small>DI UDARA</small><b>${st.naik ? dur((st.turun - st.naik) / 60000).replace(' ', '') : '–'}</b></div></div>`;
+}
+function tlRadial() {
+  const g = gpsSegar(), rd = radialDari(posisiTrk()), st = trackStat(), now = TRK.jeda ? (TRK.t1 || Date.now()) : Date.now(), t0 = TRK.t0 || now, span = Math.max(60000, now - t0), x = t => Math.max(0, Math.min(100, (t - t0) / span * 100));
+  const terbang = g && g.spd != null && g.spd * 3.6 > 100;
+  const status = TRK.jeda ? ['jeda', 'Dijeda'] : terbang ? ['', 'Mengudara'] : ['darat', g ? 'Di darat' : 'Nyari GPS'];
+  const ev = []; for (const k of ['angin', 'suhu', 'awan', 'catatan']) (TRK[k] || []).forEach(e => e.t && ev.push([e.t, WARNA_LOG[k]])); TRK.wpt.forEach(w => ev.push([w[3], WARNA_LOG.tanda]));
+  const udara = st.naik ? `<em style="left:${x(st.naik)}%;width:${Math.max(1, x(st.turun || now) - x(st.naik))}%"></em>` : '';
+  return `<div class="tl-head"><div style="display:flex;align-items:center;gap:12px"><a href="#beranda" aria-label="Ke beranda" style="font-size:22px">${ik('kiri', 2.4)}</a><h1>Sortie ${TRK.s}</h1></div><span class="tl-status ${status[0]}"><i></i>${status[1]}</span></div>
+    <div class="tl-kartu">
+      <div class="tl-top"><div><b>${rd ? rd.base : 'TRK'}</b><small>Block off <b>${jamDari(t0)}</b></small></div><div class="ka"><b>${rd ? radTeks(rd) + '/' + nmTeks(rd) : '–'}</b><small>${g ? 'posisi sekarang · NM' : esc(U.gpsErr || 'nyari sinyal GPS...')}</small></div></div>
+      <div class="tl-bar"><i></i>${udara}${ev.map(([t, c]) => `<s style="left:${x(t)}%;background:${c}"></s>`).join('')}<u>${ik('pesawat')}</u></div>
+      <div class="tl-bawah"><span>Airborne <b>${st.naik ? jamDari(st.naik) : '–'}</b></span><b>${jamL(st.lama)}</b><span>Tanda <b>${TRK.wpt.length}</b></span></div>
+    </div>`;
+}
+function tlStat() {
+  const g = gpsSegar(), st = trackStat(), sv = suhuSkr(), kt = ktDari(g), oa = oatAkhir();
+  const tile = (l, v, u = '', k = '') => `<div class="tl-tile ${k}"><small>${l}</small><b>${v}${u ? `<em> ${u}</em>` : ''}</b></div>`;
+  return `<div class="tl-tiles">${tile(TRK.kalib && TRK.kalib.k ? 'Ketinggian (alt.)' : 'Ketinggian', g && g.alt != null ? ftAlt(g.alt).toLocaleString('id-ID') : '–', 'ft')}${tile('Kecepatan', kt == null ? '–' : kt, 'kt')}${tile('Suhu ≈', sv == null ? '–' : suhuTeks(Math.round(sv)) + '°', oa ? 'OAT ' + suhuTeks(oa.c) + '°' : 'C')}</div>
+    <div class="tl-tiles" style="margin-top:8px">${tile('Jarak', (st.jarak / 1000).toFixed(1).replace('.', ','), 'km', 'kecil')}${tile('Di udara', st.naik ? dur((st.turun - st.naik) / 60000) : '–', '', 'kecil')}${tile('Alt maks', st.altMax != null ? ftAlt(st.altMax).toLocaleString('id-ID') : '–', 'ft', 'kecil')}</div>
+    ${daftarCatatHtml()}
+    ${TRK.putus.length ? `<p class="trk-putus">Sempat putus ${TRK.putus.length}x: ${TRK.putus.slice(-3).map(([a, b]) => `${jamDari(a)} (${lamaDetik((b - a) / 1000)})`).join(', ')}</p>` : ''}
+    ${TRK.jeda ? '<p class="trk-layar">Lagi dijeda. Ketuk Lanjut buat nyatet lagi.</p>' : kunciLayar ? '' : `<p class="trk-layar">${bisaKunciLayar() ? 'Layar belum ketahan nyala. Ketuk di mana aja di layar.' : 'Set Auto-Lock ke Never biar layar ga mati.'}</p>`}`;
+}
+function shStat() {
+  const st = trackStat();
+  return `${daftarCatatHtml()}
+    <div class="sh-sub"><span>Jarak ${(st.jarak / 1000).toFixed(1).replace('.', ',')} km · ${st.n} titik</span><span>Tanda ${TRK.wpt.length}${st.altMax != null ? ' · maks ' + ftAlt(st.altMax).toLocaleString('id-ID') + ' ft' : ''}</span></div>
+    ${TRK.putus.length ? `<p class="trk-putus" style="margin:0">Sempat putus ${TRK.putus.length}x: ${TRK.putus.slice(-3).map(([a, b]) => `${jamDari(a)} (${lamaDetik((b - a) / 1000)})`).join(', ')}</p>` : ''}
+    ${TRK.jeda ? '<p class="trk-layar" style="margin:0">Lagi dijeda. Ketuk Lanjut buat nyatet lagi.</p>' : kunciLayar ? '' : `<p class="trk-layar" style="margin:0">${bisaKunciLayar() ? 'Layar belum ketahan nyala. Ketuk di mana aja di layar.' : 'Set Auto-Lock ke Never biar layar ga mati.'}</p>`}`;
+}
+const kalibChip = () => `<button type="button" class="chip kalib-chip" data-catat="kalib">${TRK.kalib && TRK.kalib.k ? `Ketinggian udah disamain altimeter (${TRK.kalib.k > 1 ? '+' : ''}${Math.round((TRK.kalib.k - 1) * 100)}%) · ubah` : 'Samain ketinggian sama altimeter pesawat'}</button>`;
+const petaTrkHtml = kls => `<div class="trk-wrap ${kls}"><canvas class="trk-peta" id="trk-peta" aria-label="Peta jalur. Cubit buat zoom, geser buat pindah."></canvas><button type="button" class="trk-pas" id="trk-pas" data-tpas hidden>⌖ Pas</button><button type="button" class="trk-info" data-tinfo aria-label="Sumber peta">i</button><span class="trk-atr" id="trk-atr" hidden>Peta © OpenStreetMap contributors</span></div>`;
+function shTrack() {
+  return `${petaTrkHtml('sh-petawrap')}<div id="sh-atas">${shAtas()}</div>
+  <section class="sh-sheet" aria-label="Panel track">
+    <div id="trk-rad" style="display:grid;gap:14px">${shRadial()}</div>
+    <div class="sh-qa">${[['angin', 'Angin'], ['suhu', 'Suhu'], ['awan', 'Awan'], ['catatan', 'Catatan']].map(([k, n]) => `<button type="button" data-catat="${k}"><span>${ik(k)}</span>${n}</button>`).join('')}</div>
+    ${catatHtml()}
+    <div class="sh-aksi"><button type="button" data-ttanda><span style="color:var(--mint)">${ik('pin')}</span>Tandai</button><button type="button" data-tjeda aria-label="${TRK.jeda ? 'Lanjut' : 'Jeda'}">${ik(TRK.jeda ? 'lanjut' : 'jeda', 2.4)}</button><button type="button" class="stop" data-tstop>${ik('stop')}Selesai</button></div>
+    ${kalibChip()}
+    <div id="trk-stat" style="display:grid;gap:10px">${shStat()}</div>
+  </section>`;
+}
+function tlTrack() {
+  return `<div class="tumpuk" style="gap:12px">
+    <div id="trk-rad" class="tumpuk" style="gap:12px">${tlRadial()}</div>
+    <div class="tl-qa">${[['angin', 'Angin'], ['suhu', 'Suhu'], ['awan', 'Awan'], ['catatan', 'Catat']].map(([k, n]) => `<button type="button" data-catat="${k}"><span style="color:${WARNA_LOG[k]};display:inline-flex">${ik(k)}</span>${n}</button>`).join('')}</div>
+    ${catatHtml()}
+    ${petaTrkHtml('tl-peta')}
+    ${kalibChip()}
+    <div id="trk-stat">${tlStat()}</div>
+    <div class="tl-ruang"></div>
+  </div>
+  <div class="tl-aksi"><button type="button" class="utama" data-ttanda>${ik('pin')}Tandai</button><button type="button" data-tjeda>${ik(TRK.jeda ? 'lanjut' : 'jeda', 2.4)}${TRK.jeda ? 'Lanjut' : 'Jeda'}</button><button type="button" class="stop" data-tstop>Stop</button></div>`;
+}
+/* beranda bertema */
+function ringkasTrack(r) {
+  if (!r || !r.pts || !r.pts.length) return null;
+  const P = r.pts; let j = 0; for (let i = 1; i < P.length; i++) if (!(r.seg || []).includes(i)) j += jarakM({ lat: P[i - 1][0], lon: P[i - 1][1] }, { lat: P[i][0], lon: P[i][1] });
+  const ak = P[P.length - 1], rd = radialDari({ lat: ak[0], lon: ak[1] });
+  return { r, km: j / 1000, rd, lama: ((r.t1 || ak[3]) - r.t0) / 60000 };
+}
+function miniJalur(r, warna) {
+  const P = r.pts.filter((_, i) => i % Math.max(1, Math.floor(r.pts.length / 300)) === 0).concat([r.pts[r.pts.length - 1]]);
+  const rk = baseRadial(), RB = rk && BASE_OMC[rk], semua = RB ? P.concat([[RB.lat, RB.lon]]) : P;
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; for (const p of semua) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]) }
+  const W = 358, Hh = 130, k = Math.min((W - 40) / Math.max(1e-6, lo1 - lo0), (Hh - 30) / Math.max(1e-6, la1 - la0)), ox = (W - (lo1 - lo0) * k) / 2, oy = (Hh - (la1 - la0) * k) / 2;
+  const XY = p => [(ox + (p[1] - lo0) * k).toFixed(1), (oy + (la1 - p[0]) * k).toFixed(1)];
+  let cin = ''; if (RB) { const b = XY([RB.lat, RB.lon]); for (const n of [10, 20, 30, 40, 50]) cin += `<circle cx="${b[0]}" cy="${b[1]}" r="${(n * 1852 / 111320 * k).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.12)"/>`; cin += `<circle cx="${b[0]}" cy="${b[1]}" r="4" fill="#111" stroke="#fff" stroke-width="1.5"/>` }
+  const e = XY(P[P.length - 1]);
+  return `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${cin}<polyline points="${P.map(XY).map(q => q.join(',')).join(' ')}" fill="none" stroke="${warna}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="5" fill="${warna}" stroke="#000" stroke-width="2"/></svg>`;
+}
+const sortieBerikut = () => { const c = ls.get('omc-track-n', {}); return c.tgl === hariIni() ? c.n + 1 : 1 };
+function shBeranda() {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const nHari = c.hari.length, mIni = c.mHari(c.t), nIni = (c.perHari[c.t] || []).length;
+  const tr = ringkasTrack(TRK.aktif ? null : (TRK.pts.length ? TRK : riwayat()[0]));
+  const row = (ikn, warna, t, s, kn) => `<div class="sh-row"><span class="sh-ik" style="background:${warna}">${ik(ikn, 2.2)}</span><div><b>${t}</b><small>${s}</small></div><span class="kn">${kn}</span></div>`;
+  return `<div class="tumpuk">
+    <div style="padding-top:4px"><div style="font-size:13px;font-weight:600;color:var(--redup-2)">${esc(tglP(c.t))}</div><div class="sh-judul"><h1>Hari ini</h1><span class="sh-chip">${esc(c.cfg.base || 'Base')} · hari ${nHari}</span></div></div>
+    ${TRK.aktif ? `<a class="kartu hariini perlu" href="#track" style="text-decoration:none;color:inherit"><div><span class="label"><span class="denyut"></span>&nbsp; Track lagi jalan · S${TRK.s}</span><b>${jamL((Date.now() - TRK.t0) / 1000)} sejak ${jamDari(TRK.t0)}</b></div><span class="btn mint">Buka</span></a>` : ''}
+    ${swKartu()}
+    ${kartuHariIni(c, nIni, mIni)}
+    ${tr ? `<a class="sh-sortie" href="#track" style="text-decoration:none;color:inherit;position:relative">${miniJalur(tr.r, '#C6F432')}<span style="position:absolute;left:12px;top:10px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:8px;background:rgba(0,0,0,.65)">Sortie ${tr.r.s}${tr.r.bahan ? ' · ' + esc(tr.r.bahan) : ''} · ${jamDari(tr.r.t0)}–${jamDari(tr.r.t1 || tr.r.t0)}</span><div class="sh-met" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>DURASI</small><b>${dur(tr.lama)}</b></div><div><small>JARAK</small><b>${Math.round(tr.km)}<em> km</em></b></div><div><small>POSISI AKHIR</small><b>${tr.rd ? radTeks(tr.rd) + '/' + Math.round(tr.rd.nm) : '–'}</b></div></div></a>` : ''}
+    ${TRK.aktif ? '' : `<a class="sh-mulai" href="#track">${ik('arah', 2.2)}Mulai sortie ${sortieBerikut()}</a>`}
+    <div class="sh-bagian"><span>REKAP PROYEK</span><button type="button" data-mata>${ik('mata')}${document.body.classList.contains('tutup') ? 'Tampilkan' : 'Sembunyiin'}</button></div>
+    <div class="sh-list">
+      ${row('pesawat', '#0A84FF', 'Flight hour', dur(c.menit) + ' · ' + c.fl.length + ' sortie', `<span class="uang">${rp(Math.max(0, sisaK(c, 'fh')))}</span>`)}
+      ${row('cek', '#30D158', 'Daily allowance', (c.modeAbsen ? c.absen.size + ' hari absen' : c.hari.length + ' hari'), `<span class="uang">${rp(Math.max(0, sisaK(c, 'daily')))}</span>`)}
+      ${row('arah', '#FF9F0A', 'Transport', 'sekali per proyek', `<span class="uang">${rp(Math.max(0, sisaK(c, 'transport')))}</span>`)}
+      <div class="sh-total"><span>Belum dibayar</span><span class="uang">${rp(c.sisa)}</span></div>
+    </div>
+    ${pengingatBackup(c)}
+    <div class="sh-bagian"><a href="#rekap">Rekap lengkap ›</a><a href="#atur">Ganti tampilan</a></div>
+  </div>`;
+}
+function tlBeranda() {
+  const c = hitung(); if (!c) return D.mode === 'memuat' ? memuat() : belumAtur();
+  const nHari = c.hari.length, mIni = c.mHari(c.t), nIni = (c.perHari[c.t] || []).length;
+  const tr = ringkasTrack(TRK.aktif ? null : (TRK.pts.length ? TRK : riwayat()[0]));
+  const kal = TRK.aktif ? `Lagi sortie ${TRK.s},<br><span>${jamL((Date.now() - TRK.t0) / 1000)} sejak block off.</span>` : nIni ? `${nIni} sortie selesai,<br><span>siap untuk S${sortieBerikut()}.</span>` : `Belum ada sortie,<br><span>standby di ${esc(c.cfg.base || 'base')}.</span>`;
+  const tile = (l, v) => `<div class="tl-tile"><small>${l}</small><b>${v}</b><small class="uang">${rp(Math.max(0, sisaK(c, l === 'Flight hour' ? 'fh' : l === 'Daily' ? 'daily' : 'transport')))}</small></div>`;
+  return `<div class="tumpuk">
+    <div class="tl-judul"><small>${esc(tglP(c.t).toUpperCase())} · ${esc(c.cfg.base || '')} · HARI ${nHari}</small><h1>${kal}</h1></div>
+    ${TRK.aktif ? `<a class="sh-mulai" href="#track">${ik('arah', 2.2)}Buka track yang lagi jalan</a>` : ''}
+    ${swKartu()}
+    ${kartuHariIni(c, nIni, mIni)}
+    ${tr ? `<a class="tl-kartu" href="#track" style="text-decoration:none;color:inherit"><div class="tl-bawah"><span>S${tr.r.s}${tr.r.bahan ? ' · ' + esc(tr.r.bahan) : ''}${GT.reg ? ' · ' + esc(GT.reg) : ''}</span><span>${jamDari(tr.r.t0)} – ${jamDari(tr.r.t1 || tr.r.t0)}</span></div><div class="tl-top"><b>${dur(tr.lama).replace('j ', ':').replace('m', '')}</b><small style="text-align:right">${Math.round(tr.km)} km · ${tr.r.wpt.length} tanda<br>${tr.rd ? radTeks(tr.rd) + '/' + Math.round(tr.rd.nm) + ' NM' : ''}</small></div><div class="tl-gbar"><i style="width:100%"></i></div></a>` : ''}
+    ${TRK.aktif ? '' : `<a class="sh-mulai" href="#track">${ik('arah', 2.2)}Mulai sortie ${sortieBerikut()}</a>`}
+    <div class="sh-bagian"><span>PROYEK</span><button type="button" data-mata>${document.body.classList.contains('tutup') ? 'Tampilkan Rp' : 'Sembunyiin Rp'}</button></div>
+    <div class="tl-tiles">${tile('Flight hour', dur(c.menit).replace('j ', ':').replace('m', ''))}${tile('Daily', (c.modeAbsen ? c.absen.size : c.hari.length) + ' hari')}${tile('Transport', '1×')}</div>
+    <div class="tl-kartu" style="grid-template-columns:1fr auto;align-items:center"><span style="font-weight:700">Belum dibayar</span><b class="uang" style="font-size:18px">${rp(c.sisa)}</b></div>
+    ${pengingatBackup(c)}
+    <div class="sh-bagian"><a href="#rekap">Rekap lengkap ›</a><a href="#atur">Ganti tampilan</a></div>
+  </div>`;
+}
 function trackRadialHtml() {
+  if (TRK.aktif && TEMA === 'sheet') return shRadial();
+  if (TRK.aktif && TEMA === 'timeline') return tlRadial();
   const g = gpsSegar(), posisi = g && (TRK.aktif || !TRK.pts.length) ? g : TRK.pts.length ? { lat: TRK.pts[TRK.pts.length - 1][0], lon: TRK.pts[TRK.pts.length - 1][1] } : g;
   const rd = radialDari(posisi); if (!rd) return '';
   return `<div class="radial-box"><div><span class="label">${posisi === g ? 'Posisi sekarang' : 'Posisi terakhir'} dari ${rd.base} (${BASE_OMC[rd.base].nama})</span>
@@ -1601,6 +1888,8 @@ function trackRadialHtml() {
       <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>`;
 }
 function trackStatHtml() {
+  if (TRK.aktif && TEMA === 'sheet') return shStat();
+  if (TRK.aktif && TEMA === 'timeline') return tlStat();
   const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
   const kotak = (l, v, k) => `<div class="tstat"><span class="label">${l}</span><b class="mono">${v}</b>${k ? `<small class="redup">${k}</small>` : ''}</div>`;
   const jamL = s => { s = Math.round(s); return `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` };
@@ -1628,6 +1917,7 @@ function trackUi() {
   if (!TRK.aktif && !TRK.pts.length) { jadwalGambarTrack(); return }
   const el = $('#trk-stat'); if (el) el.innerHTML = trackStatHtml();
   const er = $('#trk-rad'); if (er) er.innerHTML = trackRadialHtml();
+  const ea = $('#sh-atas'); if (ea) ea.innerHTML = shAtas();
   if (Date.now() - trkUiT > 2500 || !TRK.aktif) { trkUiT = Date.now(); gambarTrack() }
   const ik = $('#tab-terbang'); if (ik) ik.classList.toggle('jalan', !!SW || TRK.aktif);
 }
@@ -1638,6 +1928,8 @@ function catatDariTrack(jenis) {
   U.hasil = { m: Math.max(1, Math.round((on - off) / 60000)), off, on, tgl }; location.hash = 'terbang';
 }
 H.track = () => {
+  if (TRK.aktif && TEMA === 'sheet') return shTrack();
+  if (TRK.aktif && TEMA === 'timeline') return tlTrack();
   const ada = TRK.pts.length > 0, adaUdara = ada && !TRK.aktif && trackStat().naik;
   return `<div class="tumpuk">
     <div class="judul"><span class="label">Track GPS</span><h1>${TRK.jeda ? 'Track dijeda' : TRK.aktif ? 'Lagi ngerekam jalur' : ada ? 'Track terakhir' : 'Rekam jalur terbang'}</h1></div>
@@ -1897,6 +2189,14 @@ function catatHtml() {
     ${c.pakaiPos ? '' : '<label class="isi">Radial/nm lokasi hujan<input class="in" id="ct-pos" placeholder="171°/28,6" style="font-size:16px"></label>'}
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
 }
+function isiLog(k, x) {
+  const ft = v => v ? angkaId(v, 0) + ' ft' : '';
+  if (k === 'angin') return { t: `Angin ${deg3(x.dir)}°/${x.kt} kt`, s: [ft(x.ft), x.pos].filter(Boolean).join(' · ') };
+  if (k === 'suhu') return { t: `Suhu ${suhuTeks(x.c)}°C`, s: [ft(x.ft), x.pos].filter(Boolean).join(' · ') };
+  if (k === 'awan') return { t: AWAN_PENDEK(x.jenis || 'awan'), s: [x.base ? 'base ' + angkaId(x.base, 0) : '', x.top ? 'top ' + angkaId(x.top, 0) : '', x.pos].filter(Boolean).join(' · ') };
+  if (k === 'hujan') return { t: 'Presipitasi ' + (x.intens || ''), s: x.pos || '' };
+  return { t: x.teks || '', s: x.pos || '' };
+}
 const LOG_JENIS = [['angin', '🌬', 'Angin'], ['suhu', '🌡', 'Suhu'], ['awan', '☁️', 'Awan'], ['hujan', '🌧', 'Hujan'], ['catatan', '📝', 'Catatan']];
 function daftarCatatHtml() {
   const semua = []; LOG_JENIS.forEach(([k]) => (TRK[k] || []).forEach((x, i) => semua.push({ k, i, x })));
@@ -1905,6 +2205,9 @@ function daftarCatatHtml() {
   const list = (tab === 'semua' ? semua : semua.filter(e => e.k === tab)).sort((a, b) => (b.x.t || 0) - (a.x.t || 0));
   const hapus = e => `<button type="button" class="hapus-ev" data-evhapus="${e.k}:${e.i}" aria-label="Hapus">✕</button>`;
   const baris = e => { const x = e.x, j = x.t ? jamDari(x.t) : (x.jam || '');
+    if (TEMA !== 'klasik') { const L = isiLog(e.k, x), btn = e.k === 'hujan' ? `<span class="ev-isi"><b>${esc(L.t)}</b><small>${esc(L.s)}</small></span>` : `<button type="button" class="ev-isi" data-evedit="${e.k}:${e.i}"><b>${esc(L.t).replace(/\n/g, '<br>')}</b><small>${esc(L.s)}</small></button>`;
+      if (TEMA === 'timeline') return `<div class="ev tl-ev"><span class="jam">${j}</span><span class="dot" style="background:${WARNA_LOG[e.k]}"></span>${btn}${hapus(e)}</div>`;
+      return `<div class="ev th-ev"><span class="sh-ik" style="background:${WARNA_LOG[e.k]}">${ik(e.k === 'catatan' ? 'catatan' : e.k, 2.2)}</span><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center">${btn}<span style="font-size:13px;color:var(--redup-2)">${j}</span></div>${hapus(e)}</div>`; }
     if (e.k === 'catatan') return `<div class="ev cat"><b>📝</b><button type="button" class="ev-isi" data-evedit="catatan:${e.i}"><span class="mono">${j}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</button>${hapus(e)}</div>`;
     const isi = e.k === 'angin' ? `${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft`
       : e.k === 'suhu' ? `${suhuTeks(x.c)}°C · ${x.ft ? angkaId(x.ft, 0) + ' ft' : '…'}`
@@ -1913,7 +2216,7 @@ function daftarCatatHtml() {
     return `<div class="ev"><b>${LOG_JENIS.find(q => q[0] === e.k)[1]}</b>${e.k === 'hujan' ? `<span class="mono">${j} · ${isi}</span>` : `<button type="button" class="ev-isi" data-evedit="${e.k}:${e.i}"><span class="mono">${j} · ${isi}</span></button>`}${hapus(e)}</div>` };
   const ada = LOG_JENIS.filter(([k]) => (TRK[k] || []).length);
   return `<div class="baris log-tab"><button type="button" class="chip" data-logtab="semua" aria-pressed="${tab === 'semua'}">Semua <i>${semua.length}</i></button>${ada.map(([k, ic, n]) => `<button type="button" class="chip" data-logtab="${k}" aria-pressed="${tab === k}" aria-label="${n}">${ic} <i>${TRK[k].length}</i></button>`).join('')}</div>
-  <div class="tanda-list" style="margin-top:6px">${list.map(baris).join('')}</div><p class="redup" style="font-size:11.5px;margin-top:4px">Ketuk catatan buat ngedit.</p>`;
+  <div class="tanda-list${TEMA === 'timeline' ? ' tl-garis' : ''}" style="margin-top:6px">${list.map(baris).join('')}</div><p class="redup" style="font-size:11.5px;margin-top:4px">Ketuk catatan buat ngedit.</p>`;
 }
 H.laporan = () => {
   if (!TRK.pts.length && !TRK.t0) return `<div class="tumpuk"><div class="judul"><span class="label">Laporan sortie</span><h1>Belum ada track</h1></div><div class="kosong">Rekam track dulu di halaman track, abis itu laporannya bisa dibikin di sini.</div><a class="btn garis" href="#track">Ke halaman track</a></div>`;
@@ -2517,7 +2820,8 @@ const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) 
 function render(gulir) {
   const v = view();
   const fokus = document.activeElement && document.activeElement.id;
-  try { hal.innerHTML = H[v]() }
+  document.body.classList.toggle('fokus', TEMA !== 'klasik' && v === 'track' && TRK.aktif);
+  try { let h = H[v](); if (TEMA !== 'klasik' && v !== 'cuaca' && v !== 'kamera') h = h.replace(/(?:\p{Extended_Pictographic}\uFE0F?)(?:\u200D\p{Extended_Pictographic}\uFE0F?)*\s?/gu, ''); hal.innerHTML = h }
   catch (e) { console.error(e); hal.innerHTML = `<div class="tumpuk"><div class="judul"><span class="label">Ada yang error</span><h1>Halaman ini gagal kebuka</h1></div><div class="kartu tumpuk" style="gap:10px"><p class="redup" style="font-size:13px">Data lu aman. Coba buka halaman lain, atau tutup lalu buka lagi aplikasinya. Kalau masih, screenshot ini & kirim ke yang bikin.</p><pre class="lap-teks" style="max-height:120px">${esc(String(e && e.message || e))}</pre><a class="btn garis" href="#beranda">Ke Beranda</a></div></div>` }
   const tabAktif = { terbang: 'kalender', transfer: 'rekap', laporan: 'track' }[v] || v;
   $$('.tabbar a').forEach(a => { if (a.dataset.tab === tabAktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
@@ -2553,6 +2857,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button, a'); if (!b) return;
   const d = b.dataset;
   if (b.id === 'mata') { const on = !document.body.classList.contains('tutup'); document.body.classList.toggle('tutup', on); b.setAttribute('aria-pressed', String(on)); ls.set('omc-tutup', on); return }
+  if (d.tema) { setTema(d.tema); toast('Tampilan: ' + ({ klasik: 'Klasik', sheet: 'Sheet', timeline: 'Timeline' })[d.tema]); return }
+  if ('mata' in d) { $('#mata').click(); render(); return }
   if (d.orbit) { U.orbit = U.orbit === d.orbit ? null : d.orbit; bunyi(560, .05, .06); render(); return }
   if (d.tagih) { U.pComp = d.tagih; return }
   if (d.hari) { U.sel = d.hari; render(); return }
@@ -2746,7 +3052,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-195818';
+const VERSI = '20261201-224836';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
