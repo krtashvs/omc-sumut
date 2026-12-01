@@ -358,9 +358,10 @@ video.hasilfoto { background: #000; max-height: 70vh }
 .tabbar svg { width: 23px; height: 23px }
 .tabbar a.tengah .bul { width: 54px; height: 54px; margin-top: -24px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, var(--mint-t), var(--mint) 50%, #11806A); color: #04221A; box-shadow: 0 0 24px rgba(45,226,180,.5) }
 .tabbar a.tengah.jalan .bul { background: radial-gradient(circle at 35% 30%, #FFD0E8, var(--pink) 50%, #7A1E44); color: #fff; box-shadow: 0 0 24px rgba(255,122,184,.55) }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 99px; font-weight: 700; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
-.toast button { padding: 7px 12px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
+.toast { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 12px; align-items: center; background: var(--terang); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 18px; font-weight: 700; font-size: 13.5px; line-height: 1.35; max-width: 440px; box-shadow: 0 16px 34px -14px rgba(0,0,0,.7); animation: masuk .25s }
+.toast button { flex: none; white-space: nowrap; padding: 9px 14px; border-radius: 99px; background: var(--bg); color: var(--terang); font-weight: 700; font-size: 12.5px }
 .toast span:only-child { padding-right: 6px }
+.toast:has(span:only-child) { border-radius: 99px }
 .offline-bar { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: center; margin: 0 0 12px; padding: 9px 14px; border-radius: 14px; background: rgba(255,184,107,.12); border: 1px solid rgba(255,184,107,.35); color: #FFD2A1 }
 .offline-bar i { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: #FFB86B; box-shadow: 0 0 0 3px rgba(255,184,107,.25) }
 .offline-bar b { font-size: 13.5px }
@@ -1305,7 +1306,7 @@ function trackStop() {
   if (Date.now() - trkStopT > 3000) { trkStopT = Date.now(); toast('Ketuk Stop sekali lagi buat ngakhirin track'); return }
   trkStopT = 0; TRK.aktif = false; TRK.jeda = false; TRK.t1 = Date.now(); trkSimpan(true); layarLepas();
   if (TRK.pts.length) simpanRiwayat([JSON.parse(JSON.stringify(TRK))].concat(riwayat().filter(r => r.t0 !== TRK.t0)).slice(0, RIWAYAT_MAX)); bunyi(500, .12); if (view() !== 'kamera') gpsStop(); render();
-  if (TRK.pts.length) setTimeout(() => toast('Track selesai. Amankan dulu: simpan GPX ke Files', { label: 'Simpan GPX', fn: simpanGPX }), 300);
+  if (TRK.pts.length) setTimeout(() => toast('Track selesai. Simpan GPX dulu biar aman.', { label: 'Simpan GPX', fn: simpanGPX }), 300);
 }
 // habis GPX aman, tawarin backup data fee (kalau udah >12 jam belum backup)
 const tawarBackup = () => { if (D.mode === 'lokal' && semuaEntri().length && Date.now() - ls.get('omc-backup-t', 0) > 432e5) setTimeout(() => toast('GPX aman. Sekalian backup data catatan?', { label: 'Backup', fn: simpanFileBackup }), 400) };
@@ -2745,7 +2746,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-183139';
+const VERSI = '20261201-195818';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
