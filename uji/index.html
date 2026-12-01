@@ -193,11 +193,16 @@ label.isi { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color:
 .empat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
 .trk-tombol .btn.tb4 { flex-direction: column; gap: 1px; min-height: 58px; font-size: 13px; padding: 4px 2px }
 .tb4 span { font-size: 19px; line-height: 1.1 }
+.rb-kanan { display: grid; justify-items: end; gap: 3px; text-align: right }
+.suhu-kecil { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #FFC07A; white-space: nowrap }
+.suhu-kecil .redup { font-weight: 500 }
 .suhu-bar { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 9px 14px; margin: -2px 0 8px; border-radius: 14px; background: rgba(255,170,60,.08); border: 1px solid rgba(255,170,60,.28); font-size: 12.5px }
 .suhu-bar b { font-size: 18px; color: #FFC07A }
-.log-tab { margin-top: 10px; gap: 6px }
-.log-tab .chip { min-height: 32px; padding: 0 11px }
-.log-tab .chip i { font-style: normal; opacity: .6; margin-left: 2px }
+.log-tab { margin-top: 10px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+.log-tab::-webkit-scrollbar { display: none }
+.log-tab .chip { min-height: 32px; padding: 0 11px; flex: none; gap: 5px }
+.log-tab .chip i { font-style: normal; font-size: 11.5px; line-height: 1; opacity: .65 }
+.ev-isi { text-align: left; color: inherit; font: inherit; background: none; border: 0; padding: 0; min-width: 0; cursor: pointer }
 .stat { padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--garis); display: grid; gap: 2px; min-width: 0 }
 .stat b { font-size: 17px; font-weight: 700; letter-spacing: -.01em }
 .stat small { color: var(--redup); font-size: 11.5px }
@@ -1591,8 +1596,8 @@ function trackRadialHtml() {
   const g = gpsSegar(), posisi = g && (TRK.aktif || !TRK.pts.length) ? g : TRK.pts.length ? { lat: TRK.pts[TRK.pts.length - 1][0], lon: TRK.pts[TRK.pts.length - 1][1] } : g;
   const rd = radialDari(posisi); if (!rd) return '';
   return `<div class="radial-box"><div><span class="label">${posisi === g ? 'Posisi sekarang' : 'Posisi terakhir'} dari ${rd.base} (${BASE_OMC[rd.base].nama})</span>
-      <b class="mono">R${String(Math.round(rd.brg) % 360).padStart(3, '0')}° <i>/</i> ${rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(0)} NM</b></div>
-      <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>${suhuBarHtml()}`;
+      <b class="mono">R${String(Math.round(rd.brg) % 360).padStart(3, '0')}° <i>/</i> ${rd.nm < 10 ? rd.nm.toFixed(1) : rd.nm.toFixed(0)} NM</b>${suhuKecil()}</div>
+      <small class="redup">${(rd.nm * 1.852).toFixed(1)} km</small></div>`;
 }
 function trackStatHtml() {
   const st = trackStat(), g = gpsSegar(), skr = TRK.aktif && g;
@@ -1795,6 +1800,13 @@ function suhuPerkiraan(lat, lon, altM, t = Date.now()) {
   let sw = 0, sv = 0; for (const { p, d } of ds) { const v = suhuTitik(p, altM, t); if (v == null) continue; const w = 1 / Math.max(d, .05) ** 2; sw += w; sv += w * v }
   return sw ? sv / sw : null;
 }
+function suhuKecil() {
+  if (!TRK.aktif) return '';
+  const g = gpsSegar(), su = TRK.suhu || [], akhir = su.length ? su.reduce((a, b) => (b.t || 0) > (a.t || 0) ? b : a) : null;
+  const v = g && g.alt != null ? suhuPerkiraan(g.lat, g.lon, g.alt) : null;
+  const oat = akhir && akhir.c !== '' && akhir.c != null ? `OAT ${suhuTeks(akhir.c)}°` : '';
+  return `<span class="suhu-kecil">🌡 ${v == null ? '<span class="redup">perkiraan suhu belum ada</span>' : '≈' + suhuTeks(Math.round(v)) + '°C <span class="redup">perkiraan</span>'}${oat ? ` <span class="redup">· ${oat}</span>` : ''}</span>`;
+}
 function suhuBarHtml() {
   if (!TRK.aktif) return '';
   const g = gpsSegar(), su = TRK.suhu || [], akhir = su.length ? su.reduce((a, b) => (b.t || 0) > (a.t || 0) ? b : a) : null;
@@ -1804,7 +1816,7 @@ function suhuBarHtml() {
   return `<div class="suhu-bar">🌡 <b class="mono">≈${suhuTeks(Math.round(v))}°C</b><span class="redup">perkiraan di ${ftAlt(g.alt).toLocaleString('id-ID')} ft</span>${oat}</div>`;
 }
 const suhuTeks = v => v === '' || v == null || isNaN(v) ? '…' : String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−');
-const AWAN_JENIS = [['cumulus humilis', 'Cu humilis'], ['cumulus mediocris', 'Cu mediocris'], ['cumulus congestus', 'Cu congestus'], ['cumulonimbus', 'Cb'], ['stratocumulus', 'Sc'], ['altocumulus', 'Ac']];
+const AWAN_JENIS = [['cumulus', 'cumulus'], ['cumulus humilis', 'Cu humilis'], ['cumulus mediocris', 'Cu mediocris'], ['cumulus congestus', 'Cu congestus'], ['cumulonimbus', 'Cb'], ['stratocumulus', 'Sc'], ['altocumulus', 'Ac']];
 const AWAN_PENDEK = k => (AWAN_JENIS.find(x => x[0] === k) || [k, k])[1];
 const suhuAngka = t => { const x = String(t || '').trim().replace(',', '.').replace(/[−–]/g, '-').replace(/[^\d.-]/g, ''); return x === '' || x === '-' || isNaN(+x) ? '' : +x };
 /* catat angin, suhu & presipitasi pas terbang */
@@ -1819,10 +1831,11 @@ function catatMulai(jenis) {
 function catatSimpan() {
   const c = U.catat; if (!c) return;
   const posPesawat = c.lat != null ? posisiTeks(c.lat, c.lon) : '';
+  const taruh = (k, o) => { const arr = TRK[k] = TRK[k] || [], lama = c.edit != null ? arr[c.edit] : null; if (lama) { delete o.t; delete o.lat; delete o.lon; delete o.pos; Object.assign(lama, o) } else arr.push(o); return !!lama };
   if (c.jenis === 'catatan') {
     const teks = (($('#ct-teks') || {}).value || '').trim(); if (!teks) { toast('Catatannya masih kosong'); return }
-    (TRK.catatan = TRK.catatan || []).push({ t: c.t, lat: c.lat, lon: c.lon, pos: posPesawat, teks }); U.draftCat = '';
-    U.catat = null; trkSimpanLap(); bunyi(880, .08); toast('Catatan kesimpen'); render(); return;
+    const ubah = taruh('catatan', { t: c.t, lat: c.lat, lon: c.lon, pos: posPesawat, teks }); U.draftCat = '';
+    U.catat = null; trkSimpanLap(); bunyi(880, .08); toast(ubah ? 'Catatan diubah' : 'Catatan kesimpen'); render(); return;
   }
   if (c.jenis === 'kalib') {
     const alt = +String(($('#ct-alt') || {}).value || '').replace(/\D/g, ''), g = gpsSegar(), gm = g && g.alt != null ? g.alt : c.alt, gft = gm * 3.28084;
@@ -1832,22 +1845,21 @@ function catatSimpan() {
     TRK.kalib = { k, t: Date.now(), alt, gps: Math.round(gft) }; U.catat = null; trkSimpan(true); toast(`Ketinggian disamain: GPS ${Math.round(gft).toLocaleString('id-ID')} ft = altimeter ${alt.toLocaleString('id-ID')} ft`); render(); return;
   }
   if (c.jenis === 'awan') {
-    if (!c.awan) { toast('Pilih jenis awannya'); return }
     const num = id => +String(($(id) || {}).value || '').replace(/\D/g, '') || '';
-    (TRK.awan = TRK.awan || []).push({ t: c.t, lat: c.lat, lon: c.lon, pos: posPesawat, jenis: c.awan, base: num('#ct-base'), top: num('#ct-top') });
-    toast('Awan kecatat');
+    const jenis = (($('#ct-jenis') || {}).value || '').trim(), base = num('#ct-base'), top = num('#ct-top');
+    if (!jenis && !base && !top) { toast('Isi jenis awannya'); return }
+    toast(taruh('awan', { t: c.t, lat: c.lat, lon: c.lon, pos: posPesawat, jenis, base, top }) ? 'Awan diubah' : 'Awan kecatat');
   } else if (c.jenis === 'suhu') {
     let v = suhuAngka(($('#ct-c') || {}).value), ft = ($('#ct-ft') || {}).value;
     if (v === '') { toast('Isi suhunya'); return }
     if (c.neg && v > 0) v = -v;
+    if (!c.neg && c.edit != null && v > 0) v = Math.abs(v);
     if (v < -60 || v > 50) { toast('Suhunya ga masuk akal, cek lagi'); return }
-    (TRK.suhu = TRK.suhu || []).push({ t: c.t, lat: c.lat, lon: c.lon, c: v, ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat });
-    toast(`Suhu ${suhuTeks(v)}°C kecatat`);
+    toast(`Suhu ${suhuTeks(v)}°C ${taruh('suhu', { t: c.t, lat: c.lat, lon: c.lon, c: v, ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat }) ? 'diubah' : 'kecatat'}`);
   } else if (c.jenis === 'angin') {
     const dir = ($('#ct-dir') || {}).value, kt = ($('#ct-kt') || {}).value, ft = ($('#ct-ft') || {}).value;
     if (dir === '' || kt === '') { toast('Isi arah & kecepatan anginnya'); return }
-    (TRK.angin = TRK.angin || []).push({ t: c.t, lat: c.lat, lon: c.lon, dir: +dir, kt: +kt, ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat });
-    toast(`Angin ${deg3(dir)}°/${kt} kt kecatat`);
+    toast(`Angin ${deg3(dir)}°/${kt} kt ${taruh('angin', { t: c.t, lat: c.lat, lon: c.lon, dir: +dir, kt: +String(kt).replace(',', '.'), ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat }) ? 'diubah' : 'kecatat'}`);
   } else {
     const posM = ($('#ct-pos') || {}).value || '';
     (TRK.hujan = TRK.hujan || []).push({ t: c.t, lat: c.lat, lon: c.lon, intens: c.intens, jam: jamDari(c.t), pos: c.pakaiPos ? posPesawat : posM.trim() });
@@ -1858,7 +1870,7 @@ function catatSimpan() {
 function catatHtml() {
   const c = U.catat; if (!c) return '';
   const pos = c.lat != null ? posisiTeks(c.lat, c.lon) : '';
-  if (c.jenis === 'catatan') return `<div class="catat"><b>📝 Catatan · ${jamDari(c.t)}${pos ? ' · posisi ' + pos + ' nm' : ''}</b>
+  if (c.jenis === 'catatan') return `<div class="catat"><b>📝 ${c.edit != null ? 'Edit catatan' : 'Catatan'} · ${jamDari(c.t)}${pos ? ' · posisi ' + pos + ' nm' : ''}</b>
     <textarea class="in" id="ct-teks" rows="4" placeholder="Tulis bebas..." style="font-size:16px;resize:vertical">${esc(U.draftCat || '')}</textarea>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
   if (c.jenis === 'kalib') { const g = gpsSegar(), gft = Math.round(((g && g.alt != null) ? g.alt : c.alt) * 3.28084); return `<div class="catat"><b>⚖ Samain sama altimeter pesawat</b>
@@ -1866,17 +1878,17 @@ function catatHtml() {
     <label class="isi">Altimeter pesawat (ft)<input class="in" id="ct-alt" inputmode="numeric" maxlength="6" placeholder="10000" style="font-size:16px"></label>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div>
     ${TRK.kalib ? '<button class="btn garis" type="button" data-kalibhapus>Balikin ke GPS murni</button>' : ''}</div>` }
-  if (c.jenis === 'awan') return `<div class="catat"><b>☁️ Catat awan · ${jamDari(c.t)} · posisi ${pos} nm</b>
-    <div class="baris">${AWAN_JENIS.map(([k, n]) => `<button type="button" class="chip" data-ctawan="${k}" aria-pressed="${c.awan === k}">${n}</button>`).join('')}</div>
-    <div class="dua"><label class="isi">Base (ft)<input class="in" id="ct-base" inputmode="numeric" maxlength="6" placeholder="5000"></label><label class="isi">Top (ft)<input class="in" id="ct-top" inputmode="numeric" maxlength="6" placeholder="8000"></label></div>
-    <p class="redup" style="font-size:12px">Base & top boleh dikosongin. Jenis, base, dan top otomatis masuk ke bagian Awan di laporan.</p>
+  if (c.jenis === 'awan') return `<div class="catat"><b>☁️ ${c.edit != null ? 'Edit' : 'Catat'} awan · ${jamDari(c.t)} · posisi ${pos} nm</b>
+    <label class="isi">Jenis awan<input class="in" id="ct-jenis" list="awan-list" autocapitalize="none" autocomplete="off" value="${esc(c.awan != null ? c.awan : ((TRK.awan || []).slice(-1)[0] || {}).jenis || '')}" placeholder="cumulus" style="font-size:16px"></label><datalist id="awan-list">${AWAN_JENIS.map(([k]) => `<option value="${k}">`).join('')}</datalist>
+    <div class="dua"><label class="isi">Base (ft)<input class="in" id="ct-base" inputmode="numeric" maxlength="6" placeholder="5000" value="${c.base ?? ''}"></label><label class="isi">Top (ft)<input class="in" id="ct-top" inputmode="numeric" maxlength="6" placeholder="8000" value="${c.top ?? ''}"></label></div>
+    <p class="redup" style="font-size:12px">Ketik bebas, mis. cumulus. Base & top boleh dikosongin. Semuanya otomatis masuk ke bagian Awan di laporan.</p>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
-  if (c.jenis === 'suhu') return `<div class="catat"><b>🌡 Catat suhu udara · ${jamDari(c.t)} · posisi ${pos} nm</b>
-    <div class="dua"><label class="isi">Suhu (°C)<span style="display:flex;gap:6px"><button type="button" class="chip" data-ctneg aria-pressed="${!!c.neg}" aria-label="Minus" style="min-width:48px;font-size:18px">${c.neg ? '−' : '+'}</button><input class="in" id="ct-c" inputmode="decimal" maxlength="5" placeholder="${(() => { const g = gpsSegar(), v = g && g.alt != null ? suhuPerkiraan(g.lat, g.lon, g.alt) : null; return v == null ? '12' : '≈' + Math.abs(Math.round(v)) })()}" style="min-width:0"></span></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
+  if (c.jenis === 'suhu') return `<div class="catat"><b>🌡 ${c.edit != null ? 'Edit' : 'Catat'} suhu udara · ${jamDari(c.t)} · posisi ${pos} nm</b>
+    <div class="dua"><label class="isi">Suhu (°C)<span style="display:flex;gap:6px"><button type="button" class="chip" data-ctneg aria-pressed="${!!c.neg}" aria-label="Minus" style="min-width:48px;font-size:18px">${c.neg ? '−' : '+'}</button><input class="in" id="ct-c" inputmode="decimal" maxlength="5" value="${c.vc ?? ''}" placeholder="${(() => { const g = gpsSegar(), v = g && g.alt != null ? suhuPerkiraan(g.lat, g.lon, g.alt) : null; return v == null ? '12' : '≈' + Math.abs(Math.round(v)) })()}" style="min-width:0"></span></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
     <p class="redup" style="font-size:12px">Ambil dari OAT di panel pesawat. Ketuk +/− kalau suhunya di bawah nol.</p>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
-  if (c.jenis === 'angin') return `<div class="catat"><b>🌬 Catat angin · ${jamDari(c.t)} · posisi ${pos} nm</b>
-    <div class="tiga"><label class="isi">Arah (°)<input class="in" id="ct-dir" inputmode="numeric" maxlength="3" placeholder="333"></label><label class="isi">Knot<input class="in" id="ct-kt" inputmode="decimal" maxlength="4" placeholder="7"></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
+  if (c.jenis === 'angin') return `<div class="catat"><b>🌬 ${c.edit != null ? 'Edit' : 'Catat'} angin · ${jamDari(c.t)} · posisi ${pos} nm</b>
+    <div class="tiga"><label class="isi">Arah (°)<input class="in" id="ct-dir" inputmode="numeric" maxlength="3" placeholder="333" value="${c.dir ?? ''}"></label><label class="isi">Knot<input class="in" id="ct-kt" inputmode="decimal" maxlength="4" placeholder="7" value="${c.kt ?? ''}"></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
   return `<div class="catat"><b>🌧 Catat presipitasi · ${jamDari(c.t)}</b>
     <div class="baris">${['ringan', 'sedang', 'lebat'].map(k => `<button type="button" class="chip" data-ctint="${k}" aria-pressed="${c.intens === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
@@ -1892,15 +1904,15 @@ function daftarCatatHtml() {
   const list = (tab === 'semua' ? semua : semua.filter(e => e.k === tab)).sort((a, b) => (b.x.t || 0) - (a.x.t || 0));
   const hapus = e => `<button type="button" class="hapus-ev" data-evhapus="${e.k}:${e.i}" aria-label="Hapus">✕</button>`;
   const baris = e => { const x = e.x, j = x.t ? jamDari(x.t) : (x.jam || '');
-    if (e.k === 'catatan') return `<div class="ev cat"><b>📝</b><span><span class="mono">${j}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span>${hapus(e)}</div>`;
+    if (e.k === 'catatan') return `<div class="ev cat"><b>📝</b><button type="button" class="ev-isi" data-evedit="catatan:${e.i}"><span class="mono">${j}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</button>${hapus(e)}</div>`;
     const isi = e.k === 'angin' ? `${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft`
       : e.k === 'suhu' ? `${suhuTeks(x.c)}°C · ${x.ft ? angkaId(x.ft, 0) + ' ft' : '…'}`
-      : e.k === 'awan' ? `${esc(AWAN_PENDEK(x.jenis))}${x.base ? ' · base ' + angkaId(x.base, 0) : ''}${x.top ? ' · top ' + angkaId(x.top, 0) : ''}${x.base || x.top ? ' ft' : ''}`
+      : e.k === 'awan' ? `${esc(AWAN_PENDEK(x.jenis || 'awan'))}${x.base ? ' · base ' + angkaId(x.base, 0) : ''}${x.top ? ' · top ' + angkaId(x.top, 0) : ''}${x.base || x.top ? ' ft' : ''}`
       : `${esc(x.intens || '')} · ${esc(x.pos || '')}`;
-    return `<div class="ev"><b>${LOG_JENIS.find(q => q[0] === e.k)[1]}</b><span class="mono">${j} · ${isi}</span>${hapus(e)}</div>` };
+    return `<div class="ev"><b>${LOG_JENIS.find(q => q[0] === e.k)[1]}</b>${e.k === 'hujan' ? `<span class="mono">${j} · ${isi}</span>` : `<button type="button" class="ev-isi" data-evedit="${e.k}:${e.i}"><span class="mono">${j} · ${isi}</span></button>`}${hapus(e)}</div>` };
   const ada = LOG_JENIS.filter(([k]) => (TRK[k] || []).length);
-  return `<div class="baris log-tab"><button type="button" class="chip" data-logtab="semua" aria-pressed="${tab === 'semua'}">Semua <i>${semua.length}</i></button>${ada.map(([k, ic, n]) => `<button type="button" class="chip" data-logtab="${k}" aria-pressed="${tab === k}">${ic} ${n} <i>${TRK[k].length}</i></button>`).join('')}</div>
-  <div class="tanda-list" style="margin-top:6px">${list.map(baris).join('')}</div>`;
+  return `<div class="baris log-tab"><button type="button" class="chip" data-logtab="semua" aria-pressed="${tab === 'semua'}">Semua <i>${semua.length}</i></button>${ada.map(([k, ic, n]) => `<button type="button" class="chip" data-logtab="${k}" aria-pressed="${tab === k}" aria-label="${n}">${ic} <i>${TRK[k].length}</i></button>`).join('')}</div>
+  <div class="tanda-list" style="margin-top:6px">${list.map(baris).join('')}</div><p class="redup" style="font-size:11.5px;margin-top:4px">Ketuk catatan buat ngedit.</p>`;
 }
 H.laporan = () => {
   if (!TRK.pts.length && !TRK.t0) return `<div class="tumpuk"><div class="judul"><span class="label">Laporan sortie</span><h1>Belum ada track</h1></div><div class="kosong">Rekam track dulu di halaman track, abis itu laporannya bisa dibikin di sini.</div><a class="btn garis" href="#track">Ke halaman track</a></div>`;
@@ -2572,7 +2584,16 @@ document.addEventListener('click', async e => {
   if ('thapus' in d) { trackHapus(); return }
   if (d.trad) { RAD.base = d.trad; ls.set('omc-radial', RAD); PETA.manual = false; render(); return }
   if (d.catat) { catatMulai(d.catat); return }
-  if ('ctbatal' in d) { if (U.catat && U.catat.jenis === 'catatan') U.draftCat = ($('#ct-teks') || {}).value || ''; U.catat = null; render(); return }
+  if ('ctbatal' in d) { if (U.catat && U.catat.jenis === 'catatan') U.draftCat = U.catat.edit != null ? '' : ($('#ct-teks') || {}).value || ''; U.catat = null; render(); return }
+  if (d.evedit) {
+    const [k, i] = d.evedit.split(':'), x = (TRK[k] || [])[+i]; if (!x) return;
+    const c = { jenis: k, edit: +i, t: x.t, lat: x.lat, lon: x.lon };
+    if (k === 'angin') Object.assign(c, { dir: x.dir, kt: x.kt, ft: x.ft ?? '' });
+    if (k === 'suhu') Object.assign(c, { vc: x.c === '' || x.c == null ? '' : String(Math.abs(x.c)).replace('.', ','), neg: x.c < 0, ft: x.ft ?? '' });
+    if (k === 'awan') Object.assign(c, { awan: x.jenis || '', base: x.base, top: x.top });
+    if (k === 'catatan') U.draftCat = x.teks || '';
+    U.catat = c; render(); setTimeout(() => { const f = $('.catat'); if (f) f.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, 30); return;
+  }
   if ('kalibhapus' in d) { TRK.kalib = null; U.catat = null; trkSimpan(true); toast('Balik ke ketinggian GPS'); render(); return }
   if ('catsalin' in d) { salinTeks((TRK.catatan || []).map(x => `${jamDari(x.t)}${x.pos ? ' (' + x.pos + ' nm)' : ''}: ${x.teks}`).join('\n')); return }
   if ('ctsimpan' in d) { catatSimpan(); return }
@@ -2724,7 +2745,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-170738';
+const VERSI = '20261201-183139';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
