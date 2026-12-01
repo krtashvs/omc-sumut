@@ -130,6 +130,7 @@ select.in option { color: #111 }
 .hapus-ev { width: 28px; height: 28px; border-radius: 8px; color: var(--redup); font-size: 13px }
 .lv { display: grid; grid-template-columns: 1fr 1fr 1.2fr 2fr auto; gap: 6px; align-items: center }
 .lv.hj { grid-template-columns: 1.3fr 1fr 2fr auto }
+.lv.su { grid-template-columns: 1fr 1.2fr 2fr auto }
 .lv .in { padding: 9px 8px; font-size: 15px; min-width: 0 }
 .lap-teks { margin: 0; white-space: pre-wrap; font: 13.5px/1.5 var(--f, system-ui); padding: 14px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--garis); max-height: 60vh; overflow: auto; user-select: text; -webkit-user-select: text }
 .caption-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--garis) }
@@ -1266,7 +1267,7 @@ async function simpanGPX() {
 function trackMulai() {
   if (TRK.pts.length && !TRK.disimpan && Date.now() - trkBuangT > 4000) { trkBuangT = Date.now(); toast('Track sebelumnya belum disimpan. Ketuk Mulai lagi buat buang & mulai baru.'); return }
   const tgl = hariIni(), c = ls.get('omc-track-n', {}), s = c.tgl === tgl ? c.n + 1 : 1; ls.set('omc-track-n', { tgl, n: s });
-  Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], catatan: [], lap: {}, kalib: null, s, disimpan: false });
+  Object.assign(TRK, { aktif: true, jeda: false, t0: Date.now(), t1: 0, hidup: Date.now(), pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], suhu: [], catatan: [], lap: {}, kalib: null, s, disimpan: false });
   PETA.manual = false; trkStopT = 0; trkSimpan(true); gpsMulai(); layarNyala(); trackTambah(gpsSegar()); sukses(); render();
 }
 function trackLanjut() {
@@ -1281,7 +1282,7 @@ function trackHapus() {
   if (Date.now() - hapusTrkT > 3500) { hapusTrkT = Date.now(); toast('Ketuk Hapus sekali lagi buat ngehapus track ini (GPX, tanda tempat, laporan)'); return }
   const t0 = TRK.t0;
   simpanRiwayat(riwayat().filter(r => r.t0 !== t0));
-  Object.assign(TRK, { aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], catatan: [], lap: {}, kalib: null, disimpan: true });
+  Object.assign(TRK, { aktif: false, jeda: false, t0: 0, t1: 0, hidup: 0, pts: [], wpt: [], putus: [], seg: [], angin: [], hujan: [], suhu: [], catatan: [], lap: {}, kalib: null, disimpan: true });
   if (U.gbr && U.gbr.url) URL.revokeObjectURL(U.gbr.url); U.gbr = null;
   trkSimpan(true); toast('Track dihapus'); render(true);
 }
@@ -1632,7 +1633,7 @@ H.track = () => {
         <button type="button" class="trk-info" data-tinfo aria-label="Sumber peta">i</button><span class="trk-atr" id="trk-atr" hidden>Peta © OpenStreetMap contributors</span></div>
       <div id="trk-rad">${trackRadialHtml()}</div>
       ${TRK.aktif ? `<div class="tiga trk-tombol"><button class="btn garis" type="button" data-ttanda>📍 Tandai</button><button class="btn garis" type="button" data-tjeda>${TRK.jeda ? '▶ Lanjut' : '⏸ Jeda'}</button><button class="btn merah" type="button" data-tstop>Stop</button></div>
-        <div class="tiga trk-tombol"><button class="btn garis" type="button" data-catat="angin">🌬 Angin</button><button class="btn garis" type="button" data-catat="hujan">🌧 Hujan</button><button class="btn garis" type="button" data-catat="catatan">📝 Catatan</button></div>
+        <div class="tiga trk-tombol"><button class="btn garis" type="button" data-catat="angin">🌬 Angin</button><button class="btn garis" type="button" data-catat="suhu">🌡 Suhu</button><button class="btn garis" type="button" data-catat="catatan">📝 Catatan</button></div>
         <button type="button" class="chip kalib-chip" data-catat="kalib">${TRK.kalib && TRK.kalib.k ? `⚖ Ketinggian udah disamain altimeter (${TRK.kalib.k > 1 ? '+' : ''}${Math.round((TRK.kalib.k - 1) * 100)}%) · ubah` : '⚖ Samain ketinggian sama altimeter pesawat'}</button>${catatHtml()}`
         : `${ada ? `<div class="dua"><button class="btn garis" type="button" data-tlanjut>▶ Lanjutin track</button><button class="btn garis bahaya" type="button" data-thapus>🗑 Hapus track</button></div><button class="btn garis" type="button" data-catat="catatan">📝 Tambah catatan</button>${catatHtml()}` : ''}<button class="btn mint penuh" type="button" data-tmulai style="min-height:56px">${ada ? 'Mulai track baru' : 'Mulai track'}</button>`}
       <div id="trk-stat">${trackStatHtml()}</div>
@@ -1717,6 +1718,8 @@ function teksLaporan() {
   }
   const ang = (TRK.angin || []).slice().sort((a, b) => (a.ft || 0) - (b.ft || 0));
   if (ang.length) p.push('Kecepatan angin di beberapa level ketinggian:\n' + ang.map(x => `- ${x.dir !== '' && x.dir != null ? deg3(x.dir) : '…'}°/${x.kt !== '' && x.kt != null ? x.kt : '…'} knot di ketinggian ${x.ft ? angkaId(x.ft, 0) : '…'} feet dengan posisi pesawat ${titik(x.pos)} nm`).join('\n'));
+  const suh = (TRK.suhu || []).slice().sort((a, b) => (a.ft || 0) - (b.ft || 0));
+  if (suh.length) p.push('Suhu udara di beberapa level ketinggian:\n' + suh.map(x => `- ${suhuTeks(x.c)}°C di ketinggian ${x.ft ? angkaId(x.ft, 0) : '…'} feet dengan posisi pesawat ${titik(x.pos)} nm`).join('\n'));
   const huj = (TRK.hujan || []).slice().sort((a, b) => a.t - b.t);
   if (huj.length) p.push(huj.map(x => `Terdapat kejadian presipitasi dengan intensitas ${x.intens || 'sedang'} pada pukul ${titik(x.jam)} yang berlokasikan ${titik(x.pos)} nm`).join('\n'));
   p.push('Terima kasih.');
@@ -1741,7 +1744,9 @@ async function cariWilayahSemai() {
   TRK.lap = TRK.lap || {}; TRK.lap.wilayah = 'Overhead ' + (nama.length > 1 ? nama.slice(0, -1).join(', ') + ' dan ' + nama[nama.length - 1] : nama[0]);
   trkSimpanLap(); render();
 }
-/* catat angin & presipitasi pas terbang */
+const suhuTeks = v => v === '' || v == null || isNaN(v) ? '…' : String(Math.round(v * 10) / 10).replace('.', ',').replace('-', '−');
+const suhuAngka = t => { const x = String(t || '').trim().replace(',', '.').replace(/[−–]/g, '-').replace(/[^\d.-]/g, ''); return x === '' || x === '-' || isNaN(+x) ? '' : +x };
+/* catat angin, suhu & presipitasi pas terbang */
 function catatMulai(jenis) {
   const g = gpsSegar();
   if (jenis === 'catatan') { U.catat = { jenis, t: Date.now(), lat: g ? g.lat : null, lon: g ? g.lon : null }; render(); setTimeout(() => { const t = $('#ct-teks'); if (t) t.focus() }, 50); return }
@@ -1765,7 +1770,14 @@ function catatSimpan() {
     const k = alt / gft; if (k < .7 || k > 1.3) { toast('Bedanya kegedean, cek lagi angkanya'); return }
     TRK.kalib = { k, t: Date.now(), alt, gps: Math.round(gft) }; U.catat = null; trkSimpan(true); toast(`Ketinggian disamain: GPS ${Math.round(gft).toLocaleString('id-ID')} ft = altimeter ${alt.toLocaleString('id-ID')} ft`); render(); return;
   }
-  if (c.jenis === 'angin') {
+  if (c.jenis === 'suhu') {
+    let v = suhuAngka(($('#ct-c') || {}).value), ft = ($('#ct-ft') || {}).value;
+    if (v === '') { toast('Isi suhunya'); return }
+    if (c.neg && v > 0) v = -v;
+    if (v < -60 || v > 50) { toast('Suhunya ga masuk akal, cek lagi'); return }
+    (TRK.suhu = TRK.suhu || []).push({ t: c.t, lat: c.lat, lon: c.lon, c: v, ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat });
+    toast(`Suhu ${suhuTeks(v)}°C kecatat`);
+  } else if (c.jenis === 'angin') {
     const dir = ($('#ct-dir') || {}).value, kt = ($('#ct-kt') || {}).value, ft = ($('#ct-ft') || {}).value;
     if (dir === '' || kt === '') { toast('Isi arah & kecepatan anginnya'); return }
     (TRK.angin = TRK.angin || []).push({ t: c.t, lat: c.lat, lon: c.lon, dir: +dir, kt: +kt, ft: +String(ft).replace(/\D/g, '') || '', pos: posPesawat });
@@ -1788,6 +1800,10 @@ function catatHtml() {
     <label class="isi">Altimeter pesawat (ft)<input class="in" id="ct-alt" inputmode="numeric" maxlength="6" placeholder="10000" style="font-size:16px"></label>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div>
     ${TRK.kalib ? '<button class="btn garis" type="button" data-kalibhapus>Balikin ke GPS murni</button>' : ''}</div>` }
+  if (c.jenis === 'suhu') return `<div class="catat"><b>🌡 Catat suhu udara · ${jamDari(c.t)} · posisi ${pos} nm</b>
+    <div class="dua"><label class="isi">Suhu (°C)<span style="display:flex;gap:6px"><button type="button" class="chip" data-ctneg aria-pressed="${!!c.neg}" aria-label="Minus" style="min-width:48px;font-size:18px">${c.neg ? '−' : '+'}</button><input class="in" id="ct-c" inputmode="decimal" maxlength="5" placeholder="12" style="min-width:0"></span></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
+    <p class="redup" style="font-size:12px">Ambil dari OAT di panel pesawat. Ketuk +/− kalau suhunya di bawah nol.</p>
+    <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
   if (c.jenis === 'angin') return `<div class="catat"><b>🌬 Catat angin · ${jamDari(c.t)} · posisi ${pos} nm</b>
     <div class="tiga"><label class="isi">Arah (°)<input class="in" id="ct-dir" inputmode="numeric" maxlength="3" placeholder="333"></label><label class="isi">Knot<input class="in" id="ct-kt" inputmode="decimal" maxlength="4" placeholder="7"></label><label class="isi">Ketinggian ft<input class="in" id="ct-ft" inputmode="numeric" maxlength="6" value="${c.ft}"></label></div>
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
@@ -1798,8 +1814,8 @@ function catatHtml() {
     <div class="dua"><button class="btn garis" type="button" data-ctbatal>Batal</button><button class="btn mint" type="button" data-ctsimpan>Simpan</button></div></div>`;
 }
 function daftarCatatHtml() {
-  const a = TRK.angin || [], h = TRK.hujan || [], n = TRK.catatan || []; if (!a.length && !h.length && !n.length) return '';
-  return `<div class="tanda-list">${a.map((x, i) => `<div class="ev"><b>🌬</b><span class="mono">${jamDari(x.t)} · ${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft</span><button type="button" class="hapus-ev" data-evhapus="angin:${i}" aria-label="Hapus">✕</button></div>`).join('')}${h.map((x, i) => `<div class="ev"><b>🌧</b><span class="mono">${x.jam} · ${x.intens} · ${esc(x.pos || '')}</span><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}${n.map((x, i) => `<div class="ev cat"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span><button type="button" class="hapus-ev" data-evhapus="catatan:${i}" aria-label="Hapus">✕</button></div>`).join('')}</div>`;
+  const a = TRK.angin || [], h = TRK.hujan || [], n = TRK.catatan || [], su = TRK.suhu || []; if (!a.length && !h.length && !n.length && !su.length) return '';
+  return `<div class="tanda-list">${su.map((x, i) => `<div class="ev"><b>🌡</b><span class="mono">${jamDari(x.t)} · ${suhuTeks(x.c)}°C · ${x.ft ? angkaId(x.ft, 0) + ' ft' : '…'}</span><button type="button" class="hapus-ev" data-evhapus="suhu:${i}" aria-label="Hapus">✕</button></div>`).join('')}${a.map((x, i) => `<div class="ev"><b>🌬</b><span class="mono">${jamDari(x.t)} · ${deg3(x.dir)}°/${x.kt} kt · ${angkaId(x.ft, 0)} ft</span><button type="button" class="hapus-ev" data-evhapus="angin:${i}" aria-label="Hapus">✕</button></div>`).join('')}${h.map((x, i) => `<div class="ev"><b>🌧</b><span class="mono">${x.jam} · ${x.intens} · ${esc(x.pos || '')}</span><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}${n.map((x, i) => `<div class="ev cat"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span><button type="button" class="hapus-ev" data-evhapus="catatan:${i}" aria-label="Hapus">✕</button></div>`).join('')}</div>`;
 }
 H.laporan = () => {
   if (!TRK.pts.length && !TRK.t0) return `<div class="tumpuk"><div class="judul"><span class="label">Laporan sortie</span><h1>Belum ada track</h1></div><div class="kosong">Rekam track dulu di halaman track, abis itu laporannya bisa dibikin di sini.</div><a class="btn garis" href="#track">Ke halaman track</a></div>`;
@@ -1825,12 +1841,14 @@ H.laporan = () => {
       <div class="dua">${isian('ad1', 'Arah dari (°)', '005', 'numeric')}${isian('ad2', 'sampai (°)', '023', 'numeric')}</div>
       <div class="dua">${isian('ak1', 'Kecepatan min (kt)', '3', 'decimal')}${isian('ak2', 'maks (kt)', '8', 'decimal')}</div>
       <p class="redup" style="font-size:12px">Kata arahnya (utara, timur laut, ...) keisi sendiri dari angka derajat.</p></section>
-    <section class="kartu tumpuk" style="gap:10px"><span class="label">Angin per level & presipitasi</span>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Angin, suhu per level & presipitasi</span>
       ${(TRK.angin || []).map((x, i) => `<div class="lv"><input class="in" data-ang="${i}:dir" value="${x.dir ?? ''}" inputmode="numeric" placeholder="arah°"><input class="in" data-ang="${i}:kt" value="${x.kt ?? ''}" inputmode="decimal" placeholder="kt"><input class="in" data-ang="${i}:ft" value="${x.ft ?? ''}" inputmode="numeric" placeholder="ft"><input class="in" data-ang="${i}:pos" value="${esc(x.pos || '')}" placeholder="posisi 138°/8"><button type="button" class="hapus-ev" data-evhapus="angin:${i}" aria-label="Hapus">✕</button></div>`).join('')}
       <button class="btn garis" type="button" data-lapadd="angin">+ Angin per level</button>
+      ${(TRK.suhu || []).map((x, i) => `<div class="lv su"><input class="in" data-suh="${i}:c" value="${x.c === '' || x.c == null ? '' : suhuTeks(x.c)}" placeholder="°C"><input class="in" data-suh="${i}:ft" value="${x.ft ?? ''}" inputmode="numeric" placeholder="ft"><input class="in" data-suh="${i}:pos" value="${esc(x.pos || '')}" placeholder="posisi 138°/8"><button type="button" class="hapus-ev" data-evhapus="suhu:${i}" aria-label="Hapus">✕</button></div>`).join('')}
+      <button class="btn garis" type="button" data-lapadd="suhu">+ Suhu per level</button>
       ${(TRK.hujan || []).map((x, i) => `<div class="lv hj"><select class="in" data-huj="${i}:intens">${['ringan', 'sedang', 'lebat'].map(k => `<option ${x.intens === k ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in" data-huj="${i}:jam" value="${esc(x.jam || '')}" placeholder="22.14"><input class="in" data-huj="${i}:pos" value="${esc(x.pos || '')}" placeholder="171°/28,6"><button type="button" class="hapus-ev" data-evhapus="hujan:${i}" aria-label="Hapus">✕</button></div>`).join('')}
       <button class="btn garis" type="button" data-lapadd="hujan">+ Kejadian presipitasi</button>
-      <p class="redup" style="font-size:12px">Yang dicatat pakai tombol 🌬/🌧 pas terbang udah otomatis masuk sini, lengkap sama posisinya.</p></section>
+      <p class="redup" style="font-size:12px">Yang dicatat pakai tombol 🌬/🌡 pas terbang udah otomatis masuk sini, lengkap sama posisinya.</p></section>
     ${(TRK.catatan || []).length ? `<section class="kartu tumpuk" style="gap:10px"><span class="label">Catatan lu selama terbang (rujukan)</span>
       <div class="tanda-list">${TRK.catatan.map(x => `<div class="ev cat" style="grid-template-columns:22px 1fr"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span></div>`).join('')}</div>
       <button class="btn garis" type="button" data-catsalin>Salin semua catatan</button></section>` : ''}
@@ -1871,7 +1889,7 @@ function bacaGPX(teks, namaFile) {
   if (pts.length < 2) throw new Error('jalurnya ga ketemu di file ini');
   wpt.sort((a, b) => a[3] - b[3]);
   const m = String(namaFile || '').match(/S(\d)/i), b = String(namaFile || '').match(/(NaCl|CaO)/i);
-  return { aktif: false, jeda: false, t0: pts[0][3], t1: pts[pts.length - 1][3], hidup: 0, pts, wpt, putus: [], seg, angin: [], hujan: [], catatan: [], lap: {}, kalib: null, s: m ? +m[1] : 1, bahan: b ? (b[1].toLowerCase() === 'nacl' ? 'NaCl' : 'CaO') : '', disimpan: true, impor: String(namaFile || '') };
+  return { aktif: false, jeda: false, t0: pts[0][3], t1: pts[pts.length - 1][3], hidup: 0, pts, wpt, putus: [], seg, angin: [], hujan: [], suhu: [], catatan: [], lap: {}, kalib: null, s: m ? +m[1] : 1, bahan: b ? (b[1].toLowerCase() === 'nacl' ? 'NaCl' : 'CaO') : '', disimpan: true, impor: String(namaFile || '') };
 }
 async function imporGPX(file) {
   if (TRK.aktif) { toast('Stop track yang lagi jalan dulu'); return }
@@ -2474,10 +2492,11 @@ document.addEventListener('click', async e => {
   if ('catsalin' in d) { salinTeks((TRK.catatan || []).map(x => `${jamDari(x.t)}${x.pos ? ' (' + x.pos + ' nm)' : ''}: ${x.teks}`).join('\n')); return }
   if ('ctsimpan' in d) { catatSimpan(); return }
   if (d.ctint) { U.catat.intens = d.ctint; render(); return }
+  if ('ctneg' in d) { const el = $('#ct-c'), v = el ? el.value : ''; U.catat.neg = !U.catat.neg; render(); const e2 = $('#ct-c'); if (e2) e2.value = v; return }
   if (d.ctpos) { U.catat.pakaiPos = d.ctpos === '1'; render(); return }
   if (d.evhapus) { const [k, i] = d.evhapus.split(':'); (TRK[k] || []).splice(+i, 1); trkSimpanLap(); render(); return }
   if (d.lapset) { const [k, val] = d.lapset.split(':'); TRK.lap = TRK.lap || {}; TRK.lap[k] = val; trkSimpanLap(); render(); return }
-  if (d.lapadd) { (TRK[d.lapadd] = TRK[d.lapadd] || []).push(d.lapadd === 'angin' ? { t: Date.now(), dir: '', kt: '', ft: '', pos: '' } : { t: Date.now(), intens: 'sedang', jam: '', pos: '' }); trkSimpanLap(); render(); return }
+  if (d.lapadd) { (TRK[d.lapadd] = TRK[d.lapadd] || []).push(d.lapadd === 'angin' ? { t: Date.now(), dir: '', kt: '', ft: '', pos: '' } : d.lapadd === 'suhu' ? { t: Date.now(), c: '', ft: '', pos: '' } : { t: Date.now(), intens: 'sedang', jam: '', pos: '' }); trkSimpanLap(); render(); return }
   if ('lapwil' in d) { cariWilayahSemai(); return }
   if ('lapsalin' in d) { salinTeks(teksLaporan()).then(() => {}); return }
   if ('lapbagi' in d) { const t = teksLaporan(); try { if (navigator.share) { await navigator.share({ text: t }); return } } catch (er) { if (er && er.name === 'AbortError') return } location.href = 'https://wa.me/?text=' + encodeURIComponent(t); return }
@@ -2600,6 +2619,7 @@ document.addEventListener('input', e => {
   else if (id === 'live-cat') { U.kCat = el.value }
   else if (id === 'live-teks') { KAM.teks = el.value; simpanKAM() }
   else if (el.dataset && el.dataset.lap) { TRK.lap = TRK.lap || {}; TRK.lap[el.dataset.lap] = el.value; trkSimpanLap(); lapSegarkan() }
+  else if (el.dataset && el.dataset.suh) { const [i, k] = el.dataset.suh.split(':'), x = (TRK.suhu || [])[+i]; if (x) { x[k] = k === 'c' ? suhuAngka(el.value) : k === 'ft' ? (el.value === '' ? '' : +el.value.replace(/\D/g, '')) : el.value; trkSimpanLap(); lapSegarkan() } }
   else if (el.dataset && (el.dataset.ang || el.dataset.huj)) { const [i, k] = (el.dataset.ang || el.dataset.huj).split(':'), arr = TRK[el.dataset.ang ? 'angin' : 'hujan']; if (arr[+i]) { arr[+i][k] = ['dir', 'kt', 'ft'].includes(k) ? (el.value === '' ? '' : +el.value.replace(',', '.').replace(/[^\d.]/g, '')) : el.value; trkSimpanLap(); lapSegarkan() } }
   else if (id === 'ct-teks') { U.draftCat = el.value }
   else if (id === 'lap-fs') { LAPG.fs = el.value; simpanLAPG(); lapSegarkan() }
@@ -2617,7 +2637,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'pulih-file') { const f = el.files && el.files[0]; el.value = ''; if (f) f.text().then(pulihkan); return } if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-145600';
+const VERSI = '20261201-163054';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
