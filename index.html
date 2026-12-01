@@ -90,6 +90,8 @@ small { display: block }
 .cu-status { font-size: 12px; display: grid; gap: 4px }
 .cu-info { display: grid; gap: 8px }
 .cu-sumber { font-size: 12.5px; color: var(--redup) } .cu-sumber summary { cursor: pointer; font-weight: 600; color: var(--ink) } .cu-sumber p { margin: 8px 0 0; line-height: 1.5 }
+select.in { background-color: rgba(255,255,255,.07); color: var(--ink); border: 1px solid var(--garis); border-radius: 14px; padding: 10px 12px; min-height: 46px }
+select.in option { color: #111 }
 .cu-pos-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px } .cu-pos-list .cu-pos b { font-size: 18px; white-space: nowrap } .cu-pos b { display: block; font-size: 22px; margin-top: 2px }
 .cu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
 .cu-grid div { display: grid; gap: 2px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--garis); min-width: 0 }
@@ -1775,7 +1777,7 @@ H.laporan = () => {
       <div class="tanda-list">${TRK.catatan.map(x => `<div class="ev cat" style="grid-template-columns:22px 1fr"><b>📝</b><span><span class="mono">${jamDari(x.t)}${x.pos ? ' · ' + esc(x.pos) : ''}</span><br>${esc(x.teks).replace(/\n/g, '<br>')}</span></div>`).join('')}</div>
       <button class="btn garis" type="button" data-catsalin>Salin semua catatan</button></section>` : ''}
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Penutup</span>
-      <label class="isi">Nama flight scientist<input class="in" id="lap-fs" value="${esc(LAPG.fs)}" placeholder="Nando & Tahta" style="font-size:16px"></label>
+      <label class="isi">Nama flight scientist<input class="in" id="lap-fs" value="${esc(LAPG.fs)}" placeholder="mis. nama FS 1 & FS 2" style="font-size:16px"></label>
       <label class="isi">Perusahaan<input class="in" id="lap-pt" value="${esc(LAPG.pt)}" style="font-size:16px"></label></section>
     <section class="kartu tumpuk" style="gap:12px"><span class="label">Hasil laporan</span>
       <pre class="lap-teks" id="lap-teks">${esc(teksLaporan())}</pre>
@@ -1824,8 +1826,8 @@ async function imporGPX(file) {
   } catch (e) { toast('File ga bisa dibaca: ' + (e.message || e)) }
 }
 /* ---------- ekspor radial (+ track) ke KML buat di-upload ke Windy ---------- */
-function buatKML(pakaiTrack) {
-  const rk = baseRadial() || 'KNO', B = BASE_OMC[rk], f = v => v.toFixed(5);
+function buatKML(pakaiTrack, rk = baseRadial() || 'KNO') {
+  const B = BASE_OMC[rk], f = v => v.toFixed(5);
   const garis = (nama, titik, gaya) => `<Placemark><name>${nama}</name><styleUrl>#${gaya}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${titik.map(q => f(q[1]) + ',' + f(q[0]) + ',0').join(' ')}</coordinates></LineString></Placemark>`;
   const titik = (nama, la, lo, gaya) => `<Placemark><name>${nama}</name><styleUrl>#${gaya}</styleUrl><Point><coordinates>${f(lo)},${f(la)},0</coordinates></Point></Placemark>`;
   const isi = [];
@@ -1838,8 +1840,8 @@ function buatKML(pakaiTrack) {
   const gaya = `<Style id="cincin"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="cincin50"><LineStyle><color>e01e1edc</color><width>2</width></LineStyle></Style><Style id="radial"><LineStyle><color>a03c3cff</color><width>1</width></LineStyle></Style><Style id="track"><LineStyle><color>ffe01fe2</color><width>4</width></LineStyle></Style><Style id="label"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff3c3cff</color></LabelStyle></Style><Style id="bandara"><IconStyle><color>ff2000b0</color></IconStyle></Style><Style id="tanda"><IconStyle><color>ffc44f1d</color></IconStyle></Style>`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Radial ${rk}${pakaiTrack && TRK.pts.length > 1 ? ' + ' + namaTrack() : ''}</name>${gaya}\n${isi.join('\n')}\n</Document></kml>\n`;
 }
-async function simpanKML(pakaiTrack) {
-  const rk = baseRadial() || 'KNO', nama = `Radial_${rk}${pakaiTrack && TRK.pts.length > 1 ? '_' + namaTrack() : ''}.kml`, isi = buatKML(pakaiTrack);
+async function simpanKML(pakaiTrack, rk = baseRadial() || 'KNO') {
+  const nama = `Radial_${rk}${pakaiTrack && TRK.pts.length > 1 ? '_' + namaTrack() : ''}.kml`, isi = buatKML(pakaiTrack, rk);
   for (const type of ['application/vnd.google-earth.kml+xml', 'application/octet-stream']) { const f = new File([isi], nama, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return } } catch (e) { if (e && e.name === 'AbortError') return; break } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: 'application/vnd.google-earth.kml+xml' })); a.download = nama; document.body.append(a); a.click(); a.remove();
 }
@@ -1847,7 +1849,7 @@ async function simpanKML(pakaiTrack) {
 // Data model: Open-Meteo (gratis, tanpa kunci). Radar hujan: RainViewer. Tampilan lengkap: embed Windy.
 const CU = Object.assign({ manual: false, z: 7, cx: 128, cy: 128, warna: 'awanRendah', radar: true, angin: true, radial: true, sat: true, jam: 0, windy: 'radar' }, ls.get('omc-cu', {}), { data: null, pilih: null, muat: false, gagal: '', radarMeta: null });
 CU.manual = false;
-const simpanCU = () => ls.set('omc-cu', { warna: CU.warna, radar: CU.radar, angin: CU.angin, radial: CU.radial, radKNO: CU.radKNO, radDTB: CU.radDTB, sat: CU.sat, windy: CU.windy });
+const simpanCU = () => ls.set('omc-cu', { warna: CU.warna, radar: CU.radar, angin: CU.angin, radial: CU.radial, radKNO: CU.radKNO, radDTB: CU.radDTB, sat: CU.sat, windy: CU.windy, wrad: CU.wrad, windyOv: CU.windyOv });
 // radial per bandara: kalau belum pernah dipilih, ikut base di pengaturan
 const radialNyala = rk => CU['rad' + rk] != null ? CU['rad' + rk] : (CU.radial !== false && (baseRadial() || 'KNO') === rk);
 const CU_VAR = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation', 'temperature_2m', 'dew_point_2m', 'cape', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa'];
@@ -2233,6 +2235,7 @@ function legendaHtml() {
 // file radial yang udah di-upload ke Windy (sekali aja, dipakai semua orang). Link tempelan user tetap bisa nimpa.
 const WINDY_UPLOAD = { KNO: '6b0db8555b392998b3ba47ef', DTB: '6b0db8955b392998b3ba47f0' };
 const windyUploadId = rk => ((ls.get('omc-windy-up', {}) || {})[rk]) || WINDY_UPLOAD[rk] || null;
+const urlWindyRadial = (rk, ov) => { const id = windyUploadId(rk), B = BASE_OMC[rk]; return id ? `https://www.windy.com/upload/${id}?${ov},${B.lat},${B.lon},8` : 'https://www.windy.com/uploader' };
 const WINDY_OV = [['radar', 'Radar'], ['satellite', 'Satelit'], ['rain', 'Hujan/petir'], ['clouds', 'Awan'], ['cape', 'CAPE'], ['wind', 'Angin'], ['temp', 'Suhu']];
 function windyUrl() {
   const B = BASE_OMC[baseRadial() || 'KNO'];
@@ -2263,15 +2266,19 @@ H.cuaca = () => {
       <div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<button type="button" class="chip" data-cuwindy="${k}" aria-pressed="${CU.windy === k}">${n}</button>`).join('')}</div>
       <iframe class="windy" id="cu-windy" src="${windyUrl()}" title="Peta Windy" loading="lazy" allowfullscreen></iframe>
       <a class="btn garis" href="https://www.windy.com/?${CU.windy},${(BASE_OMC[baseRadial() || 'KNO']).lat},${(BASE_OMC[baseRadial() || 'KNO']).lon},7" target="_blank" rel="noopener">Buka di Windy ↗</a>
-      <p class="redup" style="font-size:12px">Peta Windy di sini ga bisa ditumpuk radial kita. Buat numpuk radial di Windy (kayak link Tahta), pakai tombol di bawah.</p></section>
-    <section class="kartu tumpuk" style="gap:10px"><span class="label">Radial di atas Windy</span>
-      <p class="redup" style="font-size:12.5px;line-height:1.5">1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/uploader</b> (login akun Windy kalau diminta) → <b>Choose a file</b> → pilih file-nya.<br>3. Windy nampilin lingkaran NM & radial ${baseRadial() || 'KNO'} di atas radar/satelit, dan ngasih link yang bisa di-share ke grup.</p>
-      ${(() => { const rk = baseRadial() || 'KNO', id = windyUploadId(rk), B = BASE_OMC[rk], tempelan = !!((ls.get('omc-windy-up', {}) || {})[rk]);
-        return id ? `<div class="baris" style="gap:6px">${WINDY_OV.map(([k, n]) => `<a class="chip" href="https://www.windy.com/upload/${esc(id)}?${k},${B.lat},${B.lon},8" target="_blank" rel="noopener">${n} + radial ${rk} ↗</a>`).join('')}</div>
-          <p class="redup" style="font-size:12px">Ketuk salah satu, Windy kebuka lengkap sama radial ${rk}. ${tempelan ? `<button type="button" class="chip" data-windyhapus="${rk}" style="min-height:28px">Balik ke link bawaan</button>` : ''}</p>`
-          : `<label class="isi">Udah upload? Tempel link Windy-nya di sini (radial ${rk})<input class="in" id="windy-link" placeholder="https://www.windy.com/upload/..." style="font-size:16px"></label>` })()}
-      <div class="dua"><button class="btn mint" type="button" data-kml="0">Simpan radial ${baseRadial() || 'KNO'}</button><button class="btn garis" type="button" data-kml="1" ${TRK.pts.length > 1 ? '' : 'disabled'}>Radial + track</button></div>
-      <a class="btn garis" href="https://www.windy.com/uploader" target="_blank" rel="noopener">Buka windy.com/uploader ↗</a></section>
+      <p class="redup" style="font-size:12px">Peta Windy di sini ga bisa ditumpuk radial kita. Buat Windy lengkap sama radial, pakai bagian di bawah.</p></section>
+    <section class="kartu tumpuk" style="gap:10px"><span class="label">Windy + radial</span>
+      <div class="dua">${['KNO', 'DTB'].map(rk => `<button type="button" class="btn ${CU.wrad === rk ? 'mint' : 'garis'}" data-wrad="${rk}" aria-pressed="${CU.wrad === rk}">Windy + radial ${rk}</button>`).join('')}</div>
+      ${CU.wrad ? `<label class="isi">Lapisan cuaca<select class="in" id="windy-ov" style="font-size:16px">${WINDY_OV.map(([k, n]) => `<option value="${k}" ${CU.windyOv === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <a class="btn utama penuh" id="windy-buka" href="${esc(urlWindyRadial(CU.wrad, CU.windyOv || 'radar'))}" target="_blank" rel="noopener">Buka Windy + radial ${CU.wrad} ↗</a>
+        ${(ls.get('omc-windy-up', {}) || {})[CU.wrad] ? `<button type="button" class="chip" data-windyhapus="${CU.wrad}" style="justify-self:start">Balik ke link radial ${CU.wrad} bawaan</button>` : ''}`
+        : '<p class="redup" style="font-size:12px">Pilih bandaranya dulu, terus pilih lapisan cuacanya (radar, satelit, awan, CAPE, dll).</p>'}
+      <details class="cu-sumber"><summary>Link radial mati / mau upload ulang?</summary>
+        <p>1. Simpan file radial di bawah (ke Files).<br>2. Buka <b>windy.com/uploader</b> (login akun Windy kalau diminta) → <b>Choose a file</b> → pilih file-nya.<br>3. Salin link Windy-nya (yang ada <b>/upload/</b>), terus tempel di sini.</p>
+        <label class="isi" style="margin-top:8px">Link radial ${CU.wrad || baseRadial() || 'KNO'} yang baru<input class="in" id="windy-link" placeholder="https://www.windy.com/upload/..." style="font-size:16px"></label>
+        <div class="dua" style="margin-top:8px">${['KNO', 'DTB'].map(rk => `<button class="btn garis" type="button" data-kml="0" data-kmlrk="${rk}">Simpan radial ${rk}</button>`).join('')}</div>
+        <div class="dua" style="margin-top:8px"><button class="btn garis" type="button" data-kml="1" ${TRK.pts.length > 1 ? '' : 'disabled'}>Radial + track</button><a class="btn garis" href="https://www.windy.com/uploader" target="_blank" rel="noopener">windy.com/uploader ↗</a></div></details>
+    </section>
   </div>`;
 };
 
@@ -2370,7 +2377,8 @@ document.addEventListener('click', async e => {
   if ('curefresh' in d) { muatCuaca(true); return }
   if ('cuinfo' in d) { const a = $('#cu-atr'); a.hidden = !a.hidden; return }
   if (d.windyhapus) { const m = ls.get('omc-windy-up', {}) || {}; delete m[d.windyhapus]; ls.set('omc-windy-up', m); render(); return }
-  if (d.kml) { simpanKML(d.kml === '1'); return }
+  if (d.kml) { simpanKML(d.kml === '1', d.kmlrk || baseRadial() || 'KNO'); return }
+  if (d.wrad) { CU.wrad = CU.wrad === d.wrad ? null : d.wrad; simpanCU(); render(); return }
   if (d.cuwindy) { CU.windy = d.cuwindy; simpanCU(); render(); return }
   if ('gtbuat' in d) { buatGambarTrack(); return }
   if ('gtsimpan' in d) { simpanGambarTrack(); return }
@@ -2465,7 +2473,8 @@ document.addEventListener('input', e => {
   else if (id === 'ct-teks') { U.draftCat = el.value }
   else if (id === 'lap-fs') { LAPG.fs = el.value; simpanLAPG(); lapSegarkan() }
   else if (id === 'lap-pt') { LAPG.pt = el.value; simpanLAPG(); lapSegarkan() }
-  else if (id === 'windy-link') { const m = el.value.match(/windy\.com\/(?:upload|uploader)\/([A-Za-z0-9]+)/); if (m) { const s = ls.get('omc-windy-up', {}) || {}; s[baseRadial() || 'KNO'] = m[1]; ls.set('omc-windy-up', s); toast('Link Windy kesimpen'); render() } }
+  else if (id === 'windy-ov') { CU.windyOv = el.value; simpanCU(); const a = $('#windy-buka'); if (a && CU.wrad) a.href = urlWindyRadial(CU.wrad, CU.windyOv) }
+  else if (id === 'windy-link') { const m = el.value.match(/windy\.com\/(?:upload|uploader)\/([A-Za-z0-9]+)/); if (m) { const s = ls.get('omc-windy-up', {}) || {}; s[CU.wrad || baseRadial() || 'KNO'] = m[1]; ls.set('omc-windy-up', s); toast('Link Windy kesimpen'); render() } }
   else if (id === 'cu-jam') { CU.jam = +el.value; const t = $('#cu-jamt'); if (t && CU.data) t.textContent = CU.data.jam[CU.jam].slice(11, 16) + ' (+' + CU.jam + 'j)'; cuacaUi() }
   else if (id === 'cu-obs') { CUW.main = false; CUW.oi = +el.value; tampilObs(); obsUi() }
   else if (id === 'gt-reg') { GT.reg = el.value.toUpperCase(); simpanGT(); const cp = $('#gt-cap'); if (cp) cp.textContent = captionTrack(); lapSegarkan() }
@@ -2477,7 +2486,7 @@ $('#mata').setAttribute('aria-pressed', String(document.body.classList.contains(
 document.addEventListener('change', e => { const el = e.target; if (el.id === 'gpx-in') { const f = el.files && el.files[0]; el.value = ''; if (f) imporGPX(f); return } if (el.id === 'cam' || el.id === 'gal') { const f = el.files && el.files[0]; el.value = ''; if (f) prosesFoto(f) } else if (el.id === 'logo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) tambahLogo(f) } });
 
 /* ---------- cek versi baru (versi GitHub) ---------- */
-const VERSI = '20261201-022559';
+const VERSI = '20261201-072628';
 let versiT = 0;
 async function cekVersi() {
   if (!/github\.io$/.test(location.hostname) || !navigator.onLine || Date.now() - versiT < 60000 || $('#versi-baru')) return;
